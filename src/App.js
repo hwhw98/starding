@@ -251,7 +251,7 @@ function App() {
       <header className="top-bar">
         <div className="top-bar-brand">
           <img className="top-bar-logo-img" src="/favicon.ico" alt="logo" />
-          <span className="top-bar-title">정처기<span className="top-bar-title-en">certy</span></span>
+          <span className="top-bar-title">정처기<span className="top-bar-title-en">Certy</span></span>
         </div>
         <div className="top-bar-right">
           {userProfile?.is_admin && (
