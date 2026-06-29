@@ -104,7 +104,7 @@ function App() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => {
       setSession(s);
       if (s) fetchProfile(s.user.id);
-      else { setUserProfile(null); setAuthLoading(false); window.location.hash = ''; }
+      else { setUserProfile(null); setAuthLoading(false); setTheorySortBy('unit'); window.location.hash = ''; }
     });
     return () => subscription.unsubscribe();
   }, []);
@@ -171,7 +171,7 @@ function App() {
 
   useEffect(() => {
     if (mainRef.current) mainRef.current.scrollTop = 0;
-  }, [category, subTab, selectedChapterId, openCodingGroup]);
+  }, [category, subTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
 
   const currentProblems = category === 'theory' ? theoryProblemList :
@@ -326,11 +326,11 @@ function App() {
                 <div className="toc-list">
                   <div className="toc-sort-bar">
                     <button className={`toc-sort-btn ${theorySortBy === 'unit' ? 'active' : ''}`} onClick={() => setTheorySortBy('unit')}>단원별</button>
-                    <button className={`toc-sort-btn ${theorySortBy === 'freq' ? 'active' : ''}`} onClick={() => setTheorySortBy('freq')}>출제빈도별</button>
+                    <button className={`toc-sort-btn ${theorySortBy === 'freq' ? 'active' : ''}`} onClick={() => { if (isSubscribed) setTheorySortBy('freq'); }} disabled={!isSubscribed}>출제빈도별{!isSubscribed && ' 🔒'}</button>
                   </div>
                   {(() => {
                     const freqOrder = [10,7,8,6,1,3,0,4,9,11,5,2];
-                    const indices = theorySortBy === 'freq' ? freqOrder : unitNames.map((_, i) => i);
+                    const indices = (theorySortBy === 'freq' && isSubscribed) ? freqOrder : unitNames.map((_, i) => i);
                     return indices.map(idx => {
                     const name = unitNames[idx];
                     const unitNum = idx + 1;
@@ -374,11 +374,11 @@ function App() {
                   <div className="toc-list">
                     <div className="toc-sort-bar">
                       <button className={`toc-sort-btn ${theorySortBy === 'unit' ? 'active' : ''}`} onClick={() => setTheorySortBy('unit')}>단원별</button>
-                      <button className={`toc-sort-btn ${theorySortBy === 'freq' ? 'active' : ''}`} onClick={() => setTheorySortBy('freq')}>출제빈도별</button>
+                      <button className={`toc-sort-btn ${theorySortBy === 'freq' ? 'active' : ''}`} onClick={() => { if (isSubscribed) setTheorySortBy('freq'); }} disabled={!isSubscribed}>출제빈도별{!isSubscribed && ' 🔒'}</button>
                     </div>
                     {(() => {
                       const freqOrder = [10,7,8,6,1,3,0,4,9,11,5,2];
-                      const indices = theorySortBy === 'freq' ? freqOrder : unitNames.map((_, i) => i);
+                      const indices = (theorySortBy === 'freq' && isSubscribed) ? freqOrder : unitNames.map((_, i) => i);
                       return indices.map(si => {
                       const name = unitNames[si];
                       const unitNum = si + 1;
@@ -426,23 +426,29 @@ function App() {
                       </button>
                       {openCodingGroup === group.label && group.isCommon && (
                         <div className="toc-subtopics">
-                          {codingTheory.chapters.filter(ch => ch.language === 'common' && !ch.title.includes('개요')).slice(0, isSubscribed ? undefined : 1).map(ch => (
-                            <button key={ch.id} className="toc-subtopic"
-                              onClick={() => scrollTo(`common-theory-${ch.id}`)}>
-                              <span className="toc-subtopic-label">{ch.title.replace(/^\(\d+\)\s*/, '')}</span>
-                            </button>
-                          ))}
+                          {codingTheory.chapters.filter(ch => ch.language === 'common' && !ch.title.includes('개요')).map((ch, idx) => {
+                            const locked = !isSubscribed && idx > 0;
+                            return (
+                              <button key={ch.id} className={`toc-subtopic ${locked ? 'toc-locked' : ''}`}
+                                onClick={() => { if (!locked) scrollTo(`common-theory-${ch.id}`); }}
+                                disabled={locked}>
+                                <span className="toc-subtopic-label">{locked ? '🔒 ' : ''}{ch.title.replace(/^\(\d+\)\s*/, '')}</span>
+                              </button>
+                            );
+                          })}
                         </div>
                       )}
                       {openCodingGroup === group.label && !group.isCommon && (
                         <div className="toc-subtopics">
-                          {group.ids.slice(0, isSubscribed ? undefined : 1).map(id => {
+                          {group.ids.map((id, idx) => {
                             const unit = codingData.units.find(u => u.id === id);
                             if (!unit) return null;
+                            const locked = !isSubscribed && idx > 0;
                             return (
-                              <button key={id} className="toc-subtopic"
-                                onClick={() => scrollTo(`coding-${id}`)}>
-                                <span className="toc-subtopic-label">{unit.title.replace(/^(C |Java |Python )/, '')}</span>
+                              <button key={id} className={`toc-subtopic ${locked ? 'toc-locked' : ''}`}
+                                onClick={() => { if (!locked) scrollTo(`coding-${id}`); }}
+                                disabled={locked}>
+                                <span className="toc-subtopic-label">{locked ? '🔒 ' : ''}{unit.title.replace(/^(C |Java |Python )/, '')}</span>
                               </button>
                             );
                           })}
@@ -551,7 +557,7 @@ function App() {
               onClick={() => setPanelMode('code')}>코드</button>
           </div>
           <div className="rp-content">
-            {panelMode === 'memo' ? <MemoPanel /> : <CodeRunner isSubscribed={isSubscribed} />}
+            {panelMode === 'memo' ? <MemoPanel /> : <CodeRunner isSubscribed={isSubscribed} userId={session?.user?.id} />}
           </div>
           {(() => {
             let problems, label;

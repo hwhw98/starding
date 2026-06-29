@@ -924,7 +924,6 @@ function getEditFields(tab) {
       { key: 'question', label: '문제', type: 'textarea' },
       { key: 'answer', label: '답', type: 'textarea' },
       { key: 'explanation', label: '해설', type: 'textarea' },
-      { key: 'hint', label: '힌트', type: 'textarea' },
     ],
     coding_theory: [
       { key: 'language', label: '언어', type: 'select', options: ['c', 'java', 'python', 'common'] },
@@ -951,7 +950,6 @@ function getEditFields(tab) {
       { key: 'question', label: '문제', type: 'textarea' },
       { key: 'answer', label: '답', type: 'textarea' },
       { key: 'explanation', label: '해설', type: 'textarea' },
-      { key: 'hint', label: '힌트', type: 'textarea' },
     ],
     users: [
       { key: 'name', label: '이름', type: 'text' },

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 const LANGUAGES = [
   { label: 'C', value: 'c', template: '#include <stdio.h>\n\nint main() {\n    printf("Hello, World!\\n");\n    return 0;\n}' },
@@ -8,27 +8,31 @@ const LANGUAGES = [
 
 const API_URL = process.env.REACT_APP_RUNNER_URL || 'http://localhost:8000/run';
 
-function getRunKey(lang) {
+function getRunKey(lang, userId) {
   const today = new Date().toISOString().slice(0, 10);
-  return `cr_run_${lang}_${today}`;
+  return `cr_run_${userId || 'anon'}_${lang}_${today}`;
 }
 
-function hasUsedToday(lang) {
-  return localStorage.getItem(getRunKey(lang)) === '1';
+function hasUsedToday(lang, userId) {
+  return localStorage.getItem(getRunKey(lang, userId)) === '1';
 }
 
-function markUsedToday(lang) {
-  localStorage.setItem(getRunKey(lang), '1');
+function markUsedToday(lang, userId) {
+  localStorage.setItem(getRunKey(lang, userId), '1');
 }
 
-export default function CodeRunner({ isSubscribed }) {
+export default function CodeRunner({ isSubscribed, userId }) {
   const [lang, setLang] = useState(LANGUAGES[0]);
   const [code, setCode] = useState(LANGUAGES[0].template);
   const [output, setOutput] = useState('');
   const [running, setRunning] = useState(false);
   const [usedLangs, setUsedLangs] = useState(() =>
-    LANGUAGES.reduce((acc, l) => ({ ...acc, [l.value]: hasUsedToday(l.value) }), {})
+    LANGUAGES.reduce((acc, l) => ({ ...acc, [l.value]: hasUsedToday(l.value, userId) }), {})
   );
+
+  useEffect(() => {
+    setUsedLangs(LANGUAGES.reduce((acc, l) => ({ ...acc, [l.value]: hasUsedToday(l.value, userId) }), {}));
+  }, [userId]);
 
   const limitReached = !isSubscribed && usedLangs[lang.value];
 
@@ -51,7 +55,7 @@ export default function CodeRunner({ isSubscribed }) {
       const out = (data.stdout || '') + (data.stderr || '');
       setOutput(out || '(출력 없음)');
       if (!isSubscribed) {
-        markUsedToday(lang.value);
+        markUsedToday(lang.value, userId);
         setUsedLangs(prev => ({ ...prev, [lang.value]: true }));
       }
     } catch {

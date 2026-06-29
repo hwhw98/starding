@@ -13,7 +13,6 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
   });
   const [userAnswer, setUserAnswer] = useState((userAnswers && userAnswers[stateId]) || '');
   const [isCorrect, setIsCorrect] = useState(null);
-  const [showHint, setShowHint] = useState(false);
   const [showAnswer, setShowAnswer] = useState(false);
   const [showExplanation, setShowExplanation] = useState(false);
 
@@ -131,7 +130,6 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
   const handleRetry = () => {
     setUserAnswer('');
     setIsCorrect(null);
-    setShowHint(false);
     setShowAnswer(false);
   };
 
@@ -185,19 +183,14 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
           </table>
         );
       })}
-      {showHint && (
-        <div className="dk-hint-box">
-          <span className="dk-hint-label">HINT</span> {question.hint}
-        </div>
-      )}
       {showAnswer && (
         <div className="dk-answer-reveal">
           <span className="dk-answer-label">정답</span> {question.answer}
         </div>
       )}
-      {showExplanation && question.explanation && (
+      {showExplanation && (
         <div className="dk-explanation-box">
-          <span className="dk-explanation-label">해설</span> {question.explanation}
+          <span className="dk-explanation-label">해설</span> {question.explanation || '해설 없음'}
         </div>
       )}
       <div className="dk-answer-row">
@@ -213,17 +206,12 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
           <button className="dk-btn-retry" onClick={handleRetry}>다시</button>
         ) : (
           <>
-            <button className="dk-btn-hint" onClick={() => setShowHint(!showHint)}>
-              {showHint ? '숨기기' : '힌트'}
-            </button>
             <button className="dk-btn-show-answer" onClick={() => setShowAnswer(!showAnswer)}>
               {showAnswer ? '숨기기' : '정답'}
             </button>
-            {question.explanation && (
-              <button className="dk-btn-explanation" onClick={() => setShowExplanation(!showExplanation)}>
-                {showExplanation ? '숨기기' : '해설'}
-              </button>
-            )}
+            <button className="dk-btn-explanation" onClick={() => setShowExplanation(!showExplanation)}>
+              {showExplanation ? '숨기기' : '해설'}
+            </button>
             <button className="dk-btn-check" onClick={handleCheck}>확인</button>
           </>
         )}
@@ -507,7 +495,7 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
                     <span className="dk-cat-dot" style={{ background: '#38bdf8' }}></span>
                     🔒 {name}
                   </h4>
-                  <div className="dk-locked-inline">구독 후 이용할 수 있습니다</div>
+                  <div className="dk-locked-inline">구독 후 이용할 수 있습니다 · <button className="dk-subscribe-btn-inline" onClick={() => window.location.hash = '#subscribe'}>구독하기</button></div>
                 </section>
               );
             }
@@ -527,7 +515,8 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
                       if (quizLocked) {
                         return (
                           <div key={`${ch.id}-${q.id}`} className="dk-problem-card dk-problem-locked">
-                            <div className="dk-locked-inline">🔒 구독 전용</div>
+                            <div className="dk-quiz-header"><span className="dk-quiz-num">Q{seqNum}</span></div>
+                            <div className="dk-locked-inline">🔒 구독 후 이용할 수 있습니다</div>
                           </div>
                         );
                       }
@@ -544,6 +533,12 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
             );
           });
         })()}
+        {!isSubscribed && (
+          <div className="dk-subscribe-cta">
+            <p>구독하면 모든 기출문제와 해설을 이용할 수 있습니다</p>
+            <button className="dk-subscribe-btn" onClick={() => window.location.hash = '#subscribe'}>구독하기</button>
+          </div>
+        )}
       </div>
     );
   }
