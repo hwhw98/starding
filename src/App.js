@@ -110,7 +110,20 @@ function App() {
   }, []);
 
   const fetchProfile = async (authId) => {
-    const { data } = await supabase.from('users').select('*').eq('auth_id', authId).single();
+    let { data } = await supabase.from('users').select('*').eq('auth_id', authId).single();
+    if (!data) {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data: newUser } = await supabase.from('users').insert({
+          auth_id: authId,
+          name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'User',
+          email: user.email,
+          is_admin: false,
+          is_subscribed: false,
+        }).select().single();
+        data = newUser;
+      }
+    }
     setUserProfile(data);
     if (data?.is_admin && window.location.hash !== '#admin') window.location.hash = '#admin';
     setAuthLoading(false);
