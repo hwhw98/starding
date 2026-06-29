@@ -69,7 +69,7 @@ function buildProblemLists(data) {
 
 function App() {
   const data = useData();
-  const { quizData, codingData, codingTheory, histCoding, unitNames, quizUnitMap, getUnitQuizCount, theoryData } = data;
+  const { codingData, codingTheory, histCoding, unitNames, quizUnitMap, getUnitQuizCount, theoryData } = data;
   const { theoryProblemList, codingProblemList } = buildProblemLists(data);
 
   const [session, setSession] = useState(null);
@@ -79,7 +79,7 @@ function App() {
   const [category, setCategory] = useState('coding');
   const [subTab, setSubTab] = useState('learn');
   const [sidebarWidth, setSidebarWidth] = useState(280);
-  const [openSectionIdxes, setOpenSectionIdxes] = useState([0]);
+  const [, setOpenSectionIdxes] = useState([0]);
   const [viewSectionIdx, setViewSectionIdx] = useState(0);
   const [selectedChapterId, setSelectedChapterId] = useState(null);
   const [theoryQuizCat, setTheoryQuizCat] = useState('all');
@@ -177,18 +177,6 @@ function App() {
     if (s === 'triangle') return 'st-triangle';
     if (s === 'wrong') return 'st-wrong';
     return 'st-none';
-  };
-
-  const handleSectionToggle = (idx) => {
-    setOpenSectionIdxes(prev =>
-      prev.includes(idx) ? prev.filter(i => i !== idx) : [...prev, idx]
-    );
-    setViewSectionIdx(idx);
-    setSelectedChapterId(null);
-  };
-
-  const handleTopicSelect = (chId) => {
-    setSelectedChapterId(chId);
   };
 
   const scrollTo = (id) => {

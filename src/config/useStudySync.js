@@ -15,6 +15,7 @@ export function useStudySync(userProfile, data) {
   useEffect(() => {
     if (!userId) return;
     loadFromDb();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
 
   async function loadFromDb() {
