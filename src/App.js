@@ -125,7 +125,6 @@ function App() {
       }
     }
     setUserProfile(data);
-    if (data?.is_admin && window.location.hash !== '#admin') window.location.hash = '#admin';
     setAuthLoading(false);
   };
 
