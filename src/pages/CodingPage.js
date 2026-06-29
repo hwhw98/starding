@@ -533,24 +533,23 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
 
       {units.filter(u => !matchedUnitIds.has(u.id)).map(unit => {
         const locked = isCodingUnitLocked && isCodingUnitLocked(unit.id);
+        if (locked) return null;
         return (
           <section key={unit.id} id={`coding-${unit.id}`} className="dk-section">
             <h3 className="dk-section-title">
               {unit.title}
-              {locked ? <span className="dk-unit-count">🔒</span> : <span className="dk-unit-count">{unit.problems.length}문제</span>}
+              <span className="dk-unit-count">{unit.problems.length}문제</span>
             </h3>
-            {locked ? <div className="dk-locked-inline">구독 전용 콘텐츠입니다</div> : (
-              <div className="dk-problems-grid">
-                {unit.problems.map((problem) => {
-                  const idx = langCounter._n++;
-                  return (
-                    <ProblemCard key={`${unit.id}-${problem.id}`} problem={problem} index={idx}
-                      stateId={`cp-${unit.id}-${problem.id}`} problemStates={problemStates} onStateChange={onStateChange}
-                      userAnswers={userAnswers} saveUserAnswer={saveUserAnswer} />
-                  );
-                })}
-              </div>
-            )}
+            <div className="dk-problems-grid">
+              {unit.problems.map((problem) => {
+                const idx = langCounter._n++;
+                return (
+                  <ProblemCard key={`${unit.id}-${problem.id}`} problem={problem} index={idx}
+                    stateId={`cp-${unit.id}-${problem.id}`} problemStates={problemStates} onStateChange={onStateChange}
+                    userAnswers={userAnswers} saveUserAnswer={saveUserAnswer} />
+                );
+              })}
+            </div>
           </section>
         );
       })}

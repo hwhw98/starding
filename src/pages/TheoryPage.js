@@ -495,7 +495,7 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
                     <span className="dk-cat-dot" style={{ background: '#38bdf8' }}></span>
                     🔒 {name}
                   </h4>
-                  <div className="dk-locked-inline">구독 후 이용할 수 있습니다 · <button className="dk-subscribe-btn-inline" onClick={() => window.location.hash = '#subscribe'}>구독하기</button></div>
+                  <div className="dk-locked-inline">구독 후 이용할 수 있습니다</div>
                 </section>
               );
             }
@@ -533,12 +533,6 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
             );
           });
         })()}
-        {!isSubscribed && (
-          <div className="dk-subscribe-cta">
-            <p>구독하면 모든 기출문제와 해설을 이용할 수 있습니다</p>
-            <button className="dk-subscribe-btn" onClick={() => window.location.hash = '#subscribe'}>구독하기</button>
-          </div>
-        )}
       </div>
     );
   }
@@ -842,13 +836,13 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
       </div>
       {unit.sections.map((sec, si) => {
         const secLocked = isSectionLocked && isSectionLocked(sec.id, si);
+        if (secLocked) return null;
         return (
         <div key={si} id={`theory-sec-${unitNum}-${sec.id}`}>
           <div className="dk-section">
             <h3 className="dk-section-title">
-              {secLocked && <span className="dk-lock-icon">🔒</span>}
               {sec.title.replace(/^\(\d+\)\s*/, '')}
-              {!secLocked && getSectionQuizCount(sec.id) > 0 && (() => {
+              {getSectionQuizCount(sec.id) > 0 && (() => {
                 const cnt = getSectionQuizCount(sec.id);
                 const total = getUnitQuizCount(unitNum);
                 const ratio = total > 0 ? cnt / total : 0;
@@ -860,9 +854,6 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
                 );
               })()}
             </h3>
-            {secLocked ? (
-              <div className="dk-locked-inline">구독 후 이용할 수 있습니다</div>
-            ) : (
             <div className="dk-theory-body">
               {sec.contents.map((c, ci) => {
                 const allKw = c.keywords || [];
@@ -879,13 +870,7 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
                 return <div key={ci}>{parts}</div>;
               })}
             </div>
-            )}
-            {!isSubscribed && conceptQuizBySection && conceptQuizBySection[sec.id] && conceptQuizBySection[sec.id].length > 0 && si > 0 ? (
-              <div style={{ marginTop: 16 }}>
-                <div className="dk-inline-quiz-title" style={{ color: '#a855f7', fontSize: 14 }}>연습문제 <span className="dk-unit-count">{conceptQuizBySection[sec.id].length}</span></div>
-                <div className="dk-locked-inline">구독 후 이용할 수 있습니다</div>
-              </div>
-            ) : conceptQuizBySection && conceptQuizBySection[sec.id] && conceptQuizBySection[sec.id].length > 0 && (
+            {conceptQuizBySection && conceptQuizBySection[sec.id] && conceptQuizBySection[sec.id].length > 0 && (
               <div style={{ marginTop: 16 }}>
                 <div className="dk-inline-quiz-title" style={{ color: '#a855f7', fontSize: 14 }}>연습문제 <span className="dk-unit-count">{conceptQuizBySection[sec.id].length}</span></div>
                 <div className="dk-quiz-grid">

@@ -254,6 +254,9 @@ function App() {
           <span className="top-bar-title">정처기<span className="top-bar-title-en">Certy</span></span>
         </div>
         <div className="top-bar-right">
+          {!isSubscribed && (
+            <button className="top-bar-subscribe" onClick={() => window.location.hash = '#subscribe'}>구독하기</button>
+          )}
           {userProfile?.is_admin && (
             <button className="admin-link" onClick={goAdmin}>관리자</button>
           )}
@@ -314,7 +317,7 @@ function App() {
               <button className={`sub-tab-line ${subTab === 'wrong-concepts' ? 'active' : ''}`}
                 onClick={() => setSubTab('wrong-concepts')}>개념</button>
               <button className={`sub-tab-line ${subTab === 'wrong-problems' ? 'active' : ''}`}
-                onClick={() => setSubTab('wrong-problems')}>문제</button>
+                onClick={() => setSubTab('wrong-problems')}>기출학습</button>
             </div>
           )}
         </div>
