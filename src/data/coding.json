@@ -1,0 +1,957 @@
+{
+  "units": [
+    {
+      "id": 1,
+      "title": "C 입출력",
+      "language": "c",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초①",
+          "code": "#include <stdio.h>\nmain() {\n    int x = 10, y = 5;\n    printf(\"%d\", x + y);\n}",
+          "answer": "15"
+        },
+        {
+          "id": 2,
+          "level": "중간①",
+          "code": "#include <stdio.h>\nmain() {\n    int a = 8, b = 3, c = 2;\n    printf(\"%d %d %d\", a + b, a - b, a * c);\n}",
+          "answer": "11 5 16"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "C 연산자",
+      "language": "c",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초①",
+          "code": "#include <stdio.h>\nmain() {\n    int a = 10, b = 5;\n    printf(\"%d\", a + b * 2);\n}",
+          "answer": "20"
+        },
+        {
+          "id": 2,
+          "level": "기초②",
+          "code": "#include <stdio.h>\nmain() {\n    int x = 2, y = 3;\n    printf(\"%d\", x + y * 2 - 1);\n}",
+          "answer": "7"
+        },
+        {
+          "id": 3,
+          "level": "중간①",
+          "code": "#include <stdio.h>\nmain() {\n    int a = 5, b = 2;\n    printf(\"%d\", a > 3 && b < 3 ? 10 : 20);\n}",
+          "answer": "10"
+        },
+        {
+          "id": 4,
+          "level": "중간②",
+          "code": "#include <stdio.h>\nmain() {\n    int x = 6, y = 2;\n    printf(\"%d\", x % 4 + y * 2);\n}",
+          "answer": "6"
+        },
+        {
+          "id": 5,
+          "level": "심화①",
+          "code": "#include <stdio.h>\nmain() {\n    int a = 8, b = 2, c;\n    c = a > 5 && b < 3 ? a - b : b * 3;\n    printf(\"%d\", c);\n}",
+          "answer": "6"
+        },
+        {
+          "id": 6,
+          "level": "심화②",
+          "code": "#include <stdio.h>\nmain() {\n    int x = 4, y = 3, z;\n    z = y % 2 < 1 ? 5 : 2;\n    z = z & z >> 1;\n    printf(\"%d\", z);\n}",
+          "answer": "0"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "C 제어문",
+      "language": "c",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초①",
+          "code": "#include <stdio.h>\nmain() {\n    int x = 8;\n    if (x > 5)\n        printf(\"Big\");\n    else\n        printf(\"Small\");\n}",
+          "answer": "Big"
+        },
+        {
+          "id": 2,
+          "level": "기초②",
+          "code": "#include <stdio.h>\nmain() {\n    int score = 65;\n    if (score >= 70)\n        printf(\"Pass\");\n    else\n        printf(\"Fail\");\n}",
+          "answer": "Fail"
+        },
+        {
+          "id": 3,
+          "level": "중간①",
+          "code": "#include <stdio.h>\nmain() {\n    int sum = 0;\n    for (int i = 1; i <= 4; i++) {\n        sum = sum + i;\n    }\n    printf(\"%d\", sum);\n}",
+          "answer": "10"
+        },
+        {
+          "id": 4,
+          "level": "중간②",
+          "code": "#include <stdio.h>\nmain() {\n    int result = 1;\n    for (int i = 1; i <= 3; i++) {\n        result = result * 2;\n    }\n    printf(\"%d\", result);\n}",
+          "answer": "8"
+        },
+        {
+          "id": 5,
+          "level": "심화①",
+          "code": "#include <stdio.h>\nmain() {\n    int x = 3;\n    switch(x) {\n        case 1: printf(\"One\");\n        case 2: printf(\"Two\");\n        case 3: printf(\"Three\");\n        case 4: printf(\"Four\");\n    }\n}",
+          "answer": "ThreeFour"
+        },
+        {
+          "id": 6,
+          "level": "심화②",
+          "code": "#include <stdio.h>\nmain() {\n    int count = 0;\n    for (int i = 2; i <= 6; i += 2) {\n        if (i % 3 == 0)\n            count++;\n    }\n    printf(\"%d\", count);\n}",
+          "answer": "1"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "C 포인터",
+      "language": "c",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초①",
+          "code": "#include <stdio.h>\nmain() {\n    int num = 25;\n    int *ptr = &num;\n    printf(\"%d\", *ptr);\n}",
+          "answer": "25"
+        },
+        {
+          "id": 2,
+          "level": "기초②",
+          "code": "#include <stdio.h>\nmain() {\n    int x = 12;\n    int *p = &x;\n    *p = 20;\n    printf(\"%d\", x);\n}",
+          "answer": "20"
+        },
+        {
+          "id": 3,
+          "level": "중간①",
+          "code": "#include <stdio.h>\nmain() {\n    int arr[] = {10, 20, 30};\n    int *p = arr;\n    printf(\"%d %d\", *p, *(p+2));\n}",
+          "answer": "10 30"
+        },
+        {
+          "id": 4,
+          "level": "중간②",
+          "code": "#include <stdio.h>\nmain() {\n    int nums[] = {5, 10, 15, 20};\n    int *ptr = nums;\n    printf(\"%d\", *(ptr+1) + *(ptr+2));\n}",
+          "answer": "25"
+        },
+        {
+          "id": 5,
+          "level": "심화①",
+          "code": "#include <stdio.h>\nmain() {\n    char str[] = \"Hello\";\n    char *ptr = str;\n    printf(\"%c %c %c\", ptr[0], *(ptr+2), ptr[4]);\n}",
+          "answer": "H l o"
+        },
+        {
+          "id": 6,
+          "level": "심화②",
+          "code": "#include <stdio.h>\nmain() {\n    int data[] = {2, 4, 6, 8};\n    int *p = data;\n    int result = *(p) + *(p+1) + *(p+3);\n    printf(\"%d\", result);\n}",
+          "answer": "14"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "C 구조체",
+      "language": "c",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초①",
+          "code": "#include <stdio.h>\nstruct Point {\n    int x;\n    int y;\n};\nmain() {\n    struct Point p;\n    p.x = 5;\n    p.y = 3;\n    printf(\"%d %d\", p.x, p.y);\n}",
+          "answer": "5 3"
+        },
+        {
+          "id": 2,
+          "level": "기초②",
+          "code": "#include <stdio.h>\nstruct Student {\n    int id;\n    int score;\n};\nmain() {\n    struct Student s;\n    s.id = 1;\n    s.score = 85;\n    printf(\"%d\", s.score);\n}",
+          "answer": "85"
+        },
+        {
+          "id": 3,
+          "level": "중간①",
+          "code": "#include <stdio.h>\nstruct Data {\n    int a;\n    int b;\n};\nmain() {\n    struct Data d[2] = {{1, 2}, {3, 4}};\n    printf(\"%d\", d[0].a + d[1].b);\n}",
+          "answer": "5"
+        },
+        {
+          "id": 4,
+          "level": "중간②",
+          "code": "#include <stdio.h>\nstruct Book {\n    int pages;\n    int price;\n};\nmain() {\n    struct Book books[2] = {{100, 5000}, {200, 8000}};\n    printf(\"%d\", books[0].pages + books[1].pages);\n}",
+          "answer": "300"
+        },
+        {
+          "id": 5,
+          "level": "심화①",
+          "code": "#include <stdio.h>\nstruct Rect {\n    int width;\n    int height;\n};\nmain() {\n    struct Rect r[2];\n    r[0].width = 5; r[0].height = 3;\n    r[1].width = 4; r[1].height = 2;\n    int area = r[0].width * r[0].height + r[1].width * r[1].height;\n    printf(\"%d\", area);\n}",
+          "answer": "23"
+        },
+        {
+          "id": 6,
+          "level": "심화②",
+          "code": "#include <stdio.h>\nstruct Item {\n    int id;\n    int value;\n    int count;\n};\nmain() {\n    struct Item items[2];\n    items[0].id = 1; items[0].value = 100; items[0].count = 2;\n    items[1].id = 2; items[1].value = 50; items[1].count = 3;\n    int total = items[0].value * items[0].count + items[1].value * items[1].count;\n    printf(\"%d\", total);\n}",
+          "answer": "350"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "C 2차원 배열",
+      "language": "c",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초①",
+          "code": "#include <stdio.h>\nmain() {\n    int arr[2][3] = {{1, 2, 3}, {4, 5, 6}};\n    printf(\"%d\", arr[0][1]);\n}",
+          "answer": "2"
+        },
+        {
+          "id": 2,
+          "level": "기초②",
+          "code": "#include <stdio.h>\nmain() {\n    int matrix[2][2] = {{10, 20}, {30, 40}};\n    printf(\"%d\", matrix[1][0]);\n}",
+          "answer": "30"
+        },
+        {
+          "id": 3,
+          "level": "중간①",
+          "code": "#include <stdio.h>\nmain() {\n    int arr[3][2] = {{1, 2}, {3, 4}, {5, 6}};\n    int sum = 0;\n    for (int i = 0; i < 3; i++) {\n        for (int j = 0; j < 2; j++) {\n            sum = sum + arr[i][j];\n        }\n    }\n    printf(\"%d\", sum);\n}",
+          "answer": "21"
+        },
+        {
+          "id": 4,
+          "level": "중간②",
+          "code": "#include <stdio.h>\nmain() {\n    int data[2][3] = {{10, 20, 30}, {40, 50, 60}};\n    printf(\"%d\", data[1][2] - data[0][0]);\n}",
+          "answer": "50"
+        },
+        {
+          "id": 5,
+          "level": "심화①",
+          "code": "#include <stdio.h>\nmain() {\n    int board[3][3] = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};\n    int total = 0;\n    for (int i = 0; i < 3; i++) {\n        total = total + board[i][i];\n    }\n    printf(\"%d\", total);\n}",
+          "answer": "15"
+        },
+        {
+          "id": 6,
+          "level": "심화②",
+          "code": "#include <stdio.h>\nmain() {\n    int table[2][3] = {{2, 4, 6}, {8, 10, 12}};\n    int result = 0;\n    for (int i = 0; i < 2; i++) {\n        for (int j = 0; j < 3; j++) {\n            if (table[i][j] % 4 == 0) {\n                result = result + table[i][j];\n            }\n        }\n    }\n    printf(\"%d\", result);\n}",
+          "answer": "24"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "C 함수",
+      "language": "c",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초①",
+          "code": "#include <stdio.h>\nint square(int x) {\n    return x * x;\n}\nmain() {\n    printf(\"%d\", square(5));\n}",
+          "answer": "25"
+        },
+        {
+          "id": 2,
+          "level": "기초②",
+          "code": "#include <stdio.h>\nint multiply(int a, int b) {\n    return a * b;\n}\nmain() {\n    int result = multiply(6, 4);\n    printf(\"%d\", result);\n}",
+          "answer": "24"
+        },
+        {
+          "id": 3,
+          "level": "중간①",
+          "code": "#include <stdio.h>\nint power(int base, int exp) {\n    int result = 1;\n    for (int i = 0; i < exp; i++) {\n        result = result * base;\n    }\n    return result;\n}\nmain() {\n    printf(\"%d\", power(2, 3));\n}",
+          "answer": "8"
+        },
+        {
+          "id": 4,
+          "level": "중간②",
+          "code": "#include <stdio.h>\nint factorial(int n) {\n    if (n <= 1) return 1;\n    return n * factorial(n - 1);\n}\nmain() {\n    printf(\"%d\", factorial(5));\n}",
+          "answer": "120"
+        },
+        {
+          "id": 5,
+          "level": "심화①",
+          "code": "#include <stdio.h>\nint fib(int n) {\n    if (n <= 1) return n;\n    return fib(n-1) + fib(n-2);\n}\nmain() {\n    printf(\"%d\", fib(6));\n}",
+          "answer": "8"
+        },
+        {
+          "id": 6,
+          "level": "심화②",
+          "code": "#include <stdio.h>\nint add(int x, int y) {\n    return x + y;\n}\nmain() {\n    int (*fp)(int, int) = add;\n    printf(\"%d\", fp(7, 3));\n}",
+          "answer": "10"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Java 입출력",
+      "language": "java",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초①",
+          "code": "public class Test {\n    public static void main(String[] args) {\n        int a = 10, b = 5;\n        System.out.println(a + b);\n    }\n}",
+          "answer": "15"
+        },
+        {
+          "id": 2,
+          "level": "중간①",
+          "code": "public class Test {\n    public static void main(String[] args) {\n        int num = 6;\n        System.out.printf(\"Double: %d\\n\", num * 2);\n        System.out.println(\"End\");\n    }\n}",
+          "answer": "Double: 12\nEnd"
+        },
+        {
+          "id": 3,
+          "level": "심화①",
+          "code": "public class Test {\n    public static void main(String[] args) {\n        int a = 15, b = 4;\n        System.out.println(a + \" \" + b);\n        System.out.printf(\"%d %d\", a * 2, b / 2);\n    }\n}",
+          "answer": "15 4\n30 2"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Java 제어문",
+      "language": "java",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초①",
+          "code": "public class Test {\n    public static void main(String[] args) {\n        int num = 12;\n        if (num % 2 == 0)\n            System.out.println(\"Even\");\n        else\n            System.out.println(\"Odd\");\n    }\n}",
+          "answer": "Even"
+        },
+        {
+          "id": 2,
+          "level": "기초②",
+          "code": "public class Test {\n    public static void main(String[] args) {\n        int score = 70;\n        if (score >= 80)\n            System.out.println(\"Good\");\n        else\n            System.out.println(\"Need\");\n    }\n}",
+          "answer": "Need"
+        },
+        {
+          "id": 3,
+          "level": "중간①",
+          "code": "public class Test {\n    public static void main(String[] args) {\n        String result = \"\";\n        for (int i = 0; i < 4; i++) {\n            result = result + i;\n        }\n        System.out.println(result);\n    }\n}",
+          "answer": "0123"
+        },
+        {
+          "id": 4,
+          "level": "중간②",
+          "code": "public class Test {\n    public static void main(String[] args) {\n        int sum = 0;\n        for (int i = 1; i <= 5; i++) {\n            sum = sum + i;\n        }\n        System.out.println(sum);\n    }\n}",
+          "answer": "15"
+        },
+        {
+          "id": 5,
+          "level": "심화①",
+          "code": "public class Test {\n    public static void main(String[] args) {\n        int result = 1;\n        for (int i = 1; i <= 4; i++) {\n            result = result * i;\n        }\n        System.out.println(result);\n    }\n}",
+          "answer": "24"
+        },
+        {
+          "id": 6,
+          "level": "심화②",
+          "code": "public class Test {\n    public static void main(String[] args) {\n        for (int i = 1; i <= 3; i++) {\n            for (int j = 1; j <= 2; j++) {\n                System.out.print(i + \" \");\n            }\n        }\n    }\n}",
+          "answer": "1 1 2 2 3 3 "
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Java break/continue",
+      "language": "java",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초①",
+          "code": "public class Test {\n    public static void main(String[] args) {\n        for (int i = 0; i < 5; i++) {\n            if (i == 2) break;\n            System.out.print(i + \" \");\n        }\n    }\n}",
+          "answer": "0 1 "
+        },
+        {
+          "id": 2,
+          "level": "기초②",
+          "code": "public class Test {\n    public static void main(String[] args) {\n        for (int i = 1; i <= 4; i++) {\n            if (i == 3) break;\n            System.out.print(i);\n        }\n    }\n}",
+          "answer": "12"
+        },
+        {
+          "id": 3,
+          "level": "중간①",
+          "code": "public class Test {\n    public static void main(String[] args) {\n        int sum = 0;\n        for (int i = 1; i <= 6; i++) {\n            if (i % 2 == 0) continue;\n            sum = sum + i;\n        }\n        System.out.println(sum);\n    }\n}",
+          "answer": "9"
+        },
+        {
+          "id": 4,
+          "level": "중간②",
+          "code": "public class Test {\n    public static void main(String[] args) {\n        for (int i = 0; i < 6; i++) {\n            if (i % 3 == 0) continue;\n            System.out.print(i + \" \");\n        }\n    }\n}",
+          "answer": "1 2 4 5 "
+        },
+        {
+          "id": 5,
+          "level": "심화①",
+          "code": "public class Test {\n    public static void main(String[] args) {\n        int count = 0;\n        for (int i = 1; i <= 10; i++) {\n            if (i % 2 == 0) continue;\n            if (i > 7) break;\n            count++;\n        }\n        System.out.println(count);\n    }\n}",
+          "answer": "4"
+        },
+        {
+          "id": 6,
+          "level": "심화②",
+          "code": "public class Test {\n    public static void main(String[] args) {\n        String result = \"\";\n        for (int i = 1; i <= 5; i++) {\n            if (i == 2 || i == 4) continue;\n            result = result + i;\n        }\n        System.out.println(result);\n    }\n}",
+          "answer": "135"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Java 클래스 기초",
+      "language": "java",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초①",
+          "code": "class Num {\n    int value = 20;\n}\npublic class Test {\n    public static void main(String[] args) {\n        Num n = new Num();\n        System.out.println(n.value);\n    }\n}",
+          "answer": "20"
+        },
+        {
+          "id": 2,
+          "level": "기초②",
+          "code": "class Box {\n    int size = 100;\n}\npublic class Test {\n    public static void main(String[] args) {\n        Box b = new Box();\n        System.out.println(b.size);\n    }\n}",
+          "answer": "100"
+        },
+        {
+          "id": 3,
+          "level": "중간①",
+          "code": "class Calc {\n    int a = 10;\n    int sum(int b) {\n        return a + b;\n    }\n}\npublic class Test {\n    public static void main(String[] args) {\n        Calc c = new Calc();\n        System.out.println(c.sum(5));\n    }\n}",
+          "answer": "15"
+        },
+        {
+          "id": 4,
+          "level": "중간②",
+          "code": "class Data {\n    int x = 7, y = 3;\n    int getSum() {\n        return x + y;\n    }\n}\npublic class Test {\n    public static void main(String[] args) {\n        Data d = new Data();\n        System.out.println(d.getSum());\n    }\n}",
+          "answer": "10"
+        },
+        {
+          "id": 5,
+          "level": "심화①",
+          "code": "class Counter {\n    static int count = 0;\n    int value;\n    Counter(int v) {\n        value = v;\n        count++;\n    }\n}\npublic class Test {\n    public static void main(String[] args) {\n        Counter c1 = new Counter(10);\n        Counter c2 = new Counter(20);\n        System.out.println(Counter.count);\n    }\n}",
+          "answer": "2"
+        },
+        {
+          "id": 6,
+          "level": "심화②",
+          "code": "class Product {\n    int id;\n    int price;\n    Product(int i, int p) {\n        id = i;\n        price = p;\n    }\n    int getTotal(int count) {\n        return price * count;\n    }\n}\npublic class Test {\n    public static void main(String[] args) {\n        Product p = new Product(1, 5000);\n        System.out.println(p.getTotal(3));\n    }\n}",
+          "answer": "15000"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Java 상속",
+      "language": "java",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초①",
+          "code": "class Animal {\n    void sound() {\n        System.out.println(\"Sound\");\n    }\n}\nclass Dog extends Animal {\n    void sound() {\n        System.out.println(\"Bark\");\n    }\n}\npublic class Test {\n    public static void main(String[] args) {\n        Dog d = new Dog();\n        d.sound();\n    }\n}",
+          "answer": "Bark"
+        },
+        {
+          "id": 2,
+          "level": "기초②",
+          "code": "class Vehicle {\n    void move() {\n        System.out.println(\"Moving\");\n    }\n}\nclass Bike extends Vehicle {\n    void move() {\n        System.out.println(\"Biking\");\n    }\n}\npublic class Test {\n    public static void main(String[] args) {\n        Bike b = new Bike();\n        b.move();\n    }\n}",
+          "answer": "Biking"
+        },
+        {
+          "id": 3,
+          "level": "중간①",
+          "code": "class Parent {\n    int value = 10;\n}\nclass Child extends Parent {\n    int value = 20;\n}\npublic class Test {\n    public static void main(String[] args) {\n        Child c = new Child();\n        System.out.println(c.value);\n    }\n}",
+          "answer": "20"
+        },
+        {
+          "id": 4,
+          "level": "중간②",
+          "code": "class Base {\n    int num = 5;\n    int calc() {\n        return num * 2;\n    }\n}\nclass Derived extends Base {\n    int calc() {\n        return num * 3;\n    }\n}\npublic class Test {\n    public static void main(String[] args) {\n        Derived d = new Derived();\n        System.out.println(d.calc());\n    }\n}",
+          "answer": "15"
+        },
+        {
+          "id": 5,
+          "level": "심화①",
+          "code": "class Shape {\n    int getArea() {\n        return 0;\n    }\n}\nclass Circle extends Shape {\n    int r = 5;\n    int getArea() {\n        return r * r * 3;\n    }\n}\npublic class Test {\n    public static void main(String[] args) {\n        Shape s = new Circle();\n        System.out.println(s.getArea());\n    }\n}",
+          "answer": "75"
+        },
+        {
+          "id": 6,
+          "level": "심화②",
+          "code": "class Appliance {\n    int power = 100;\n    int getPower() {\n        return power;\n    }\n}\nclass TV extends Appliance {\n    int power = 200;\n    int getPower() {\n        return power * 2;\n    }\n}\npublic class Test {\n    public static void main(String[] args) {\n        Appliance a = new TV();\n        System.out.println(a.getPower());\n    }\n}",
+          "answer": "400"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "Java 추상클래스",
+      "language": "java",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초①",
+          "code": "abstract class Animal {\n    abstract void sound();\n}\nclass Cat extends Animal {\n    void sound() {\n        System.out.println(\"Meow\");\n    }\n}\npublic class Test {\n    public static void main(String[] args) {\n        Cat c = new Cat();\n        c.sound();\n    }\n}",
+          "answer": "Meow"
+        },
+        {
+          "id": 2,
+          "level": "기초②",
+          "code": "abstract class Shape {\n    abstract int getArea();\n}\nclass Rectangle extends Shape {\n    int getArea() {\n        return 5 * 3;\n    }\n}\npublic class Test {\n    public static void main(String[] args) {\n        Rectangle r = new Rectangle();\n        System.out.println(r.getArea());\n    }\n}",
+          "answer": "15"
+        },
+        {
+          "id": 3,
+          "level": "중간①",
+          "code": "abstract class Device {\n    String name = \"Device\";\n    abstract void turnOn();\n}\nclass Laptop extends Device {\n    void turnOn() {\n        System.out.println(name + \" on\");\n    }\n}\npublic class Test {\n    public static void main(String[] args) {\n        Laptop l = new Laptop();\n        l.turnOn();\n    }\n}",
+          "answer": "Device on"
+        },
+        {
+          "id": 4,
+          "level": "중간②",
+          "code": "abstract class Base {\n    int x = 10;\n    abstract int getValue();\n}\nclass Impl extends Base {\n    int getValue() {\n        return x + 5;\n    }\n}\npublic class Test {\n    public static void main(String[] args) {\n        Base b = new Impl();\n        System.out.println(b.getValue());\n    }\n}",
+          "answer": "15"
+        },
+        {
+          "id": 5,
+          "level": "심화①",
+          "code": "abstract class Worker {\n    int salary = 3000;\n    abstract void work();\n}\nclass Engineer extends Worker {\n    void work() {\n        System.out.println(\"Coding: \" + salary);\n    }\n}\npublic class Test {\n    public static void main(String[] args) {\n        Worker w = new Engineer();\n        w.work();\n    }\n}",
+          "answer": "Coding: 3000"
+        },
+        {
+          "id": 6,
+          "level": "심화②",
+          "code": "abstract class Calculate {\n    int a = 20, b = 5;\n    abstract int result();\n}\nclass Plus extends Calculate {\n    int result() {\n        return a + b;\n    }\n}\nclass Multiply extends Calculate {\n    int result() {\n        return a * b;\n    }\n}\npublic class Test {\n    public static void main(String[] args) {\n        Multiply m = new Multiply();\n        System.out.println(m.result());\n    }\n}",
+          "answer": "100"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "Python 기초",
+      "language": "python",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초①",
+          "code": "x = 10\ny = 20\nprint(x + y)",
+          "answer": "30"
+        },
+        {
+          "id": 2,
+          "level": "중간①",
+          "code": "name = \"Python\"\nversion = 3.9\nprint(name + \" \" + str(version))",
+          "answer": "Python 3.9"
+        },
+        {
+          "id": 3,
+          "level": "심화①",
+          "code": "a = 5\nb = 3\nprint(\"a={}, b={}\".format(a, b))\nprint(a * b)",
+          "answer": "a=5, b=3\n15"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Python 문자열",
+      "language": "python",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초①",
+          "code": "text = \"Python\"\nprint(text[0])",
+          "answer": "P"
+        },
+        {
+          "id": 2,
+          "level": "기초②",
+          "code": "word = \"Hello\"\nprint(word[1] + word[3])",
+          "answer": "el"
+        },
+        {
+          "id": 3,
+          "level": "중간①",
+          "code": "name = \"JavaScript\"\nresult = \"\"\nfor i in range(0, len(name), 2):\n    result = result + name[i]\nprint(result)",
+          "answer": "Jvcrp"
+        },
+        {
+          "id": 4,
+          "level": "중간②",
+          "code": "items = [\"apple\", \"banana\", \"cherry\"]\nresult = \"\"\nfor item in items:\n    result = result + item[0]\nprint(result)",
+          "answer": "abc"
+        },
+        {
+          "id": 5,
+          "level": "심화①",
+          "code": "s = \"ABCDEF\"\nresult = \"\"\nfor i in range(len(s)):\n    if i % 2 == 1:\n        result = result + s[i]\nprint(result)",
+          "answer": "BDF"
+        },
+        {
+          "id": 6,
+          "level": "심화②",
+          "code": "text = \"CodeTest\"\ncount = 0\nfor ch in text:\n    if ch.isupper():\n        count = count + 1\nprint(count)",
+          "answer": "2"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "Python 슬라이싱",
+      "language": "python",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초①",
+          "code": "s = \"ABCDEF\"\nprint(s[1:4])",
+          "answer": "BCD"
+        },
+        {
+          "id": 2,
+          "level": "기초②",
+          "code": "text = \"Hello\"\nprint(text[-2:])",
+          "answer": "lo"
+        },
+        {
+          "id": 3,
+          "level": "중간①",
+          "code": "word = \"Python\"\nprint(word[0:4:2])",
+          "answer": "Pt"
+        },
+        {
+          "id": 4,
+          "level": "중간②",
+          "code": "text = \"ABCDEFGHIJ\"\nprint(text[1:8:3])",
+          "answer": "BEH"
+        },
+        {
+          "id": 5,
+          "level": "심화①",
+          "code": "s = \"DataScience\"\nprint(s[::-1])",
+          "answer": "ecneicSataD"
+        },
+        {
+          "id": 6,
+          "level": "심화②",
+          "code": "text = \"PROGRAMMING\"\nresult = text[::2] + text[1::2]\nprint(result)",
+          "answer": "PORMIGRGAMN"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "Python 세트/딕셔너리",
+      "language": "python",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초①",
+          "code": "s = {'red', 'blue', 'green'}\ns.add('yellow')\nprint(len(s))",
+          "answer": "4"
+        },
+        {
+          "id": 2,
+          "level": "기초②",
+          "code": "nums = [1, 2, 3]\nd = {i: i*10 for i in nums}\nprint(d[2])",
+          "answer": "20"
+        },
+        {
+          "id": 3,
+          "level": "중간①",
+          "code": "s1 = {1, 2, 3}\ns2 = {2, 3, 4}\nprint(len(s1 | s2))",
+          "answer": "4"
+        },
+        {
+          "id": 4,
+          "level": "중간②",
+          "code": "s1 = {1, 2, 3, 4}\ns2 = {3, 4, 5, 6}\nprint(len(s1 & s2))",
+          "answer": "2"
+        },
+        {
+          "id": 5,
+          "level": "심화①",
+          "code": "d = {'a': 10, 'b': 20, 'c': 30}\ns = set(d.values())\ns.add(10)\nprint(len(s))",
+          "answer": "3"
+        },
+        {
+          "id": 6,
+          "level": "심화②",
+          "code": "lst = [1, 2, 3]\nd = {i: i**2 for i in lst}\ns = set(d.values())\ns.add(10)\nprint(len(s))",
+          "answer": "4"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "Python 람다식",
+      "language": "python",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초①",
+          "code": "f = lambda x: x + 5\nprint(f(3))",
+          "answer": "8"
+        },
+        {
+          "id": 2,
+          "level": "기초②",
+          "code": "square = lambda x: x * x\nprint(square(4))",
+          "answer": "16"
+        },
+        {
+          "id": 3,
+          "level": "중간①",
+          "code": "nums = [1, 2, 3, 4]\nresult = list(map(lambda x: x * 2, nums))\nprint(result[2])",
+          "answer": "6"
+        },
+        {
+          "id": 4,
+          "level": "중간②",
+          "code": "data = [1, 2, 3, 4, 5]\nresult = list(filter(lambda x: x > 2, data))\nprint(len(result))",
+          "answer": "3"
+        },
+        {
+          "id": 5,
+          "level": "심화①",
+          "code": "nums = [2, 3, 4, 5]\nresult = list(map(lambda x: x**2, nums))\nprint(result[1] + result[2])",
+          "answer": "25"
+        },
+        {
+          "id": 6,
+          "level": "심화②",
+          "code": "data = [10, 20, 30, 40, 50]\nresult = list(filter(lambda x: x % 20 == 0, data))\nprint(len(result) + result[0] // 10)",
+          "answer": "4"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "title": "Python 함수",
+      "language": "python",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초①",
+          "code": "def add(a, b):\n    return a + b\n\nprint(add(4, 6))",
+          "answer": "10"
+        },
+        {
+          "id": 2,
+          "level": "기초②",
+          "code": "def multiply(x, y=3):\n    return x * y\n\nprint(multiply(5))",
+          "answer": "15"
+        },
+        {
+          "id": 3,
+          "level": "중간①",
+          "code": "def calculate(x, y):\n    x = x * 2\n    y = y + 5\n    return x + y\n\nresult = calculate(3, 2)\nprint(result)",
+          "answer": "13"
+        },
+        {
+          "id": 4,
+          "level": "중간②",
+          "code": "def power(base, exp=2):\n    return base ** exp\n\nprint(power(3))",
+          "answer": "9"
+        },
+        {
+          "id": 5,
+          "level": "심화①",
+          "code": "def factorial(n):\n    if n <= 1:\n        return 1\n    return n * factorial(n - 1)\n\nprint(factorial(4))",
+          "answer": "24"
+        },
+        {
+          "id": 6,
+          "level": "심화②",
+          "code": "def process(*args):\n    total = 0\n    for x in args:\n        total = total + x * 2\n    return total\n\nprint(process(1, 2, 3))",
+          "answer": "12"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "title": "Python 클래스",
+      "language": "python",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초①",
+          "code": "class Box:\n    size = 50\n\nb = Box()\nprint(b.size)",
+          "answer": "50"
+        },
+        {
+          "id": 2,
+          "level": "기초②",
+          "code": "class Counter:\n    count = 0\n\nc = Counter()\nprint(c.count)",
+          "answer": "0"
+        },
+        {
+          "id": 3,
+          "level": "중간①",
+          "code": "class Math:\n    def add(self, a, b):\n        return a + b\n\nm = Math()\nprint(m.add(5, 3))",
+          "answer": "8"
+        },
+        {
+          "id": 4,
+          "level": "중간②",
+          "code": "class Student:\n    def __init__(self, name):\n        self.name = name\n    def getName(self):\n        return self.name\n\ns = Student(\"Tom\")\nprint(s.getName())",
+          "answer": "Tom"
+        },
+        {
+          "id": 5,
+          "level": "심화①",
+          "code": "class Person:\n    def __init__(self, name, age):\n        self.name = name\n        self.age = age\n    def info(self):\n        return self.name + \" \" + str(self.age)\n\np = Person(\"Alice\", 30)\nprint(p.info())",
+          "answer": "Alice 30"
+        },
+        {
+          "id": 6,
+          "level": "심화②",
+          "code": "class Product:\n    def __init__(self, name, price):\n        self.name = name\n        self.price = price\n    def getTotal(self, count):\n        return self.price * count\n\nprod = Product(\"Book\", 5000)\nprint(prod.getTotal(3))",
+          "answer": "15000"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "title": "Python Range",
+      "language": "python",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초①",
+          "code": "result = 0\nfor i in range(4):\n    result = result + i\nprint(result)",
+          "answer": "6"
+        },
+        {
+          "id": 2,
+          "level": "기초②",
+          "code": "count = 0\nfor i in range(1, 5):\n    count = count + 1\nprint(count)",
+          "answer": "4"
+        },
+        {
+          "id": 3,
+          "level": "중간①",
+          "code": "result = 0\nfor i in range(0, 10, 2):\n    result = result + i\nprint(result)",
+          "answer": "20"
+        },
+        {
+          "id": 4,
+          "level": "중간②",
+          "code": "output = \"\"\nfor i in range(1, 4):\n    output = output + str(i)\nprint(output)",
+          "answer": "123"
+        },
+        {
+          "id": 5,
+          "level": "심화①",
+          "code": "result = 1\nfor i in range(1, 5):\n    result = result * i\nprint(result)",
+          "answer": "24"
+        },
+        {
+          "id": 6,
+          "level": "심화②",
+          "code": "total = 0\nfor i in range(2, 8, 2):\n    total = total + i\nprint(total)",
+          "answer": "12"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "title": "데이터 입·출력 (C)",
+      "language": "c",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초①",
+          "code": "#include <stdio.h>\n\n \n\nmain() \n\n{\n\n    int i, j, k;\n\n    scanf(\"%d %d\", &i, &j);\n\n    k = i + j;\n\n    printf(\"%d\\n\", k);\n\n}",
+          "answer": "10"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "title": "데이터 입·출력 (Java)",
+      "language": "java",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초②",
+          "code": "import java.util.Scanner;\n\npublic class Test \n\n{\n\n    public static void main(String[] args)\n\n    {\n\n        Scanner scan = new Scanner(System.in);\n\n        int a = scan.nextInt();\n\n        System.out.printf(\"a * 3 = %d\\n\", a * 3);\n\n        System.out.println(\"a / 2 = \" + (a / 2));\n\n        System.out.print(\"a - 1 = \" + (a - 1));\n\n        scan.close();\n\n    }\n\n}",
+          "answer": "a * 3 = 12\na / 2 = 2\na - 1 = 3"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "title": "제어문 (C)",
+      "language": "c",
+      "problems": [
+        {
+          "id": 1,
+          "level": "중간①",
+          "code": "#include <stdio.h>\n\n \n\nmain() \n\n{\n\n    int score[] = { 86, 53, 95, 76, 61 };\n\n    char grade;\n\n    char str[] = \"Rank\";\n\n    for (int i = 0; i < 5; i++) {\n\n        switch (score[i] / 10) {\n\n        case 10:\n\n        case 9:\n\n            grade = 'A';\n\n            break;\n\n        case 8:\n\n            grade = 'B';\n\n            break;\n\n        case 7:\n\n            grade = 'C';\n\n            break;\n\n        default: \n\n            grade = 'F';\n\n        }\n\n        if (grade != 'F')\n\n            printf(\"%d is %c %s\\n\", i + 1, grade, str);\n\n    }\n\n}",
+          "answer": "1 is B Rank\n3 is A Rank\n4 is C Rank"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "title": "제어문 (Java)",
+      "language": "java",
+      "problems": [
+        {
+          "id": 1,
+          "level": "중간①",
+          "code": "public class Test \n\n\n\n\n\n{\n\n    public static void main(String[] args)\n\n    {\n\n        String str = \"agile\";\n\n        int x[] = { 1, 2, 3, 4, 5 };\n\n        char y[] = new char[5];\n\n        int i = 0;\n\n        \n\n        while (i < str.length()) {\n\n            y[i] = str.charAt(i);\n\n            i++;\n\n        }\n\n        for (int p : x) {\n\n            i--;\n\n            System.out.print(y[i]);\n\n            System.out.print(p + \" \");\n\n        }\n\n    }\n\n}",
+          "answer": "e1 l2 i3 g4 a5"
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "title": "포인터 (C)",
+      "language": "c",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초②",
+          "code": "#include <stdio.h>\n\n \n\nmain() \n\n{\n\n    int a = 50;\n\n    int *b = &a;\n\n    *b = *b + 20;\n\n    printf(\"%d, %d\\n\", a, *b);\n\n    \n\n    char *s;\n\n    s = \"selina\";\n\n    \n\n    for (int i = 0; i < 6; i += 2) {\n\n        printf(\"%c, \", s[i]);\n\n        printf(\"%c, \", *(s + i));\n\n        printf(\"%s\\n\", s + i);\n\n    }\n\n}",
+          "answer": "70 70\ns, s, selina\nl, l, lina\nn, n, na"
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "title": "구조체 (C)",
+      "language": "c",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초①",
+          "code": "#include <stdio.h>\n\n \n\nstruct jsu {\n\n    char nae[12];\n\n    int os, db, hab, hhab;\n\n}",
+          "answer": "501"
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "title": "Java의 클래스 (Java)",
+      "language": "java",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초②",
+          "code": "public class Test {\n\n    public static void main(String[] args) {\n\n        int x = 3, y = 6, r;\n\n        ClassA cal = new ClassA();\n\n        r = cal.funcAdd(x, y);\n\n        System.out.print(r);\n\n    }\n\n}",
+          "answer": "19"
+        },
+        {
+          "id": 2,
+          "level": "기초①",
+          "code": "public class Test {\n\n    public static void main(String[] args) {\n\n        int x = 7;\n\n        ClassB cal = new ClassB();\n\n        cal.prn(x);\n\n    }\n\n}",
+          "answer": "AED7"
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "title": "Java의 활용 (Java)",
+      "language": "java",
+      "problems": [
+        {
+          "id": 1,
+          "level": "기초①",
+          "code": "public class Test {\n\n    public static void main(String[] args) {\n\n        Animal a = new Chicken();\n\n        a.show();\n\n    }\n\n}",
+          "answer": "Chicken is animal\nZoo"
+        }
+      ]
+    }
+  ]
+}

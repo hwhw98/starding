@@ -1,0 +1,353 @@
+{
+  "id": "08",
+  "title": "SQL 응용",
+  "sections": [
+    {
+      "id": 1,
+      "title": "(1) SQL - DDL",
+      "contents": [
+        {
+          "heading": "DDL (Data Definition Language, 데이터 정의어)",
+          "body": "DB 구조/형식/접근방식을 구축/수정하는 언어\n- 결과가 데이터 사전(Data Dictionary)에 테이블로 저장",
+          "keywords": ["DDL", "Data Definition Language", "데이터 정의어"]
+        },
+        {
+          "heading": "DDL 명령어",
+          "mnemonic": "크알드트",
+          "body": "1. CREATE: SCHEMA, DOMAIN, TABLE, VIEW, INDEX 정의\n2. ALTER: TABLE 정의 변경\n3. DROP: SCHEMA, DOMAIN, TABLE, VIEW, INDEX 삭제\n4. TRUNCATE: 테이블 모든 데이터 삭제",
+          "keywords": ["CREATE", "ALTER", "DROP", "TRUNCATE"]
+        },
+        {
+          "heading": "DDL의 대상",
+          "mnemonic": "도스테뷰인",
+          "body": "1. 도메인: 속성이 가질 수 있는 원자값의 집합\n2. 스키마: DB의 구조/제약조건 정보 구조\n3. 테이블: 데이터 저장 공간 (=릴레이션, =엔터티)\n4. 뷰: 기본 테이블에서 유도되는 가상 테이블\n5. 인덱스: 검색 시간 단축용 보조 데이터 구조",
+          "keywords": ["도메인", "스키마", "테이블", "뷰", "인덱스", "Domain", "Schema", "Table", "View", "Index"]
+        },
+        {
+          "heading": "테이블 생성 (CREATE TABLE)",
+          "mnemonic": "크테테 컬타제",
+          "body": "CREATE TABLE 테이블명 (컬럼명 데이터타입 [제약조건]);\n\n제약조건:\n- PRIMARY KEY: 기본키\n- FOREIGN KEY REFERENCES 테이블(컬럼): 외래키\n- NOT NULL: NULL 불가\n- UNIQUE: 중복 불가\n- CHECK (조건): 값 범위 제한\n- DEFAULT: 기본값\n\n참조 무결성:\nON DELETE/UPDATE [CASCADE | SET NULL | RESTRICT]",
+          "keywords": ["CREATE TABLE", "PRIMARY KEY", "FOREIGN KEY", "NOT NULL", "UNIQUE", "CHECK", "DEFAULT"]
+        },
+        {
+          "heading": "테이블 변경 (ALTER TABLE)",
+          "mnemonic": "알 에모드",
+          "body": "ALTER TABLE 테이블명 ADD 컬럼명 데이터타입 [제약조건];\nALTER TABLE 테이블명 MODIFY 컬럼명 데이터타입 [제약조건];\nALTER TABLE 테이블명 DROP 컬럼명;",
+          "keywords": ["ALTER TABLE", "ADD", "MODIFY", "DROP"]
+        },
+        {
+          "heading": "테이블 삭제 (DROP TABLE)",
+          "mnemonic": "드롭[캐스|리스]트케",
+          "body": "DROP TABLE 테이블명 [CASCADE | RESTRICT];\n- CASCADE: 참조하는 모든 개체 함께 제거\n- RESTRICT: 참조 중이면 제거 취소\n\nTRUNCATE TABLE 테이블명;\n- 모든 데이터 삭제 (구조 유지)",
+          "keywords": ["DROP TABLE", "CASCADE", "RESTRICT", "TRUNCATE"]
+        },
+        {
+          "heading": "뷰 (View)",
+          "body": "데이터 독립성 보장, 조작 연산 간소화하는 논리 테이블\n- ALTER 변경 불가, 자체 인덱스 불가\n\n속성: REPLACE(재생성), FORCE(테이블 무관 생성), NO FORCE(테이블 있을 때만), WITH CHECK OPTION(조건 만족 행만 변경), WITH READ ONLY(DML 불가)\n\nCREATE [OR REPLACE] VIEW 뷰이름 AS SELECT문;\nDROP VIEW 뷰이름;",
+          "keywords": ["VIEW", "뷰", "WITH CHECK OPTION", "WITH READ ONLY"]
+        },
+        {
+          "heading": "스키마 3계층",
+          "mnemonic": "외개내",
+          "body": "1. 외부 스키마: 사용자 관점, 사용자 뷰\n2. 개념 스키마: 제약조건/권한/보안 등 전체 논리 구조\n3. 내부 스키마: 물리적 저장장치 관점, 레코드 형식/물리적 순서",
+          "keywords": ["외부 스키마", "개념 스키마", "내부 스키마"]
+        },
+        {
+          "heading": "테이블 관련 용어",
+          "body": "- 튜플(Tuple) = Row = 레코드, 중복 불가\n- 애트리뷰트(Attribute) = Column\n- 카디널리티: 튜플 수\n- 디그리: 애트리뷰트 수\n- 도메인: 속성의 원자값 집합",
+          "keywords": ["튜플", "애트리뷰트", "카디널리티", "디그리", "도메인", "Tuple", "Attribute"]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "(2) SQL - DCL",
+      "contents": [
+        {
+          "heading": "DCL (Data Control Language, 데이터 제어어)",
+          "mnemonic": "그리",
+          "body": "보안/무결성/회복/병행 제어를 정의하는 언어 (DBA가 사용)\n\n1. GRANT: 사용 권한 부여\n2. REVOKE: 사용 권한 취소\n3. COMMIT: 결과를 물리적 디스크에 저장\n4. ROLLBACK: 원래 상태로 복구",
+          "keywords": ["DCL", "GRANT", "REVOKE", "COMMIT", "ROLLBACK"]
+        },
+        {
+          "heading": "GRANT / REVOKE 명령어",
+          "mnemonic": "그온투 / 리온프",
+          "body": "GRANT 권한 ON 테이블 TO 사용자 [WITH GRANT OPTION];\n- WITH GRANT OPTION: 받은 권한을 다른 사용자에게 재부여 가능\n\nREVOKE 권한 ON 테이블 FROM 사용자 [CASCADE CONSTRAINT];\n- CASCADE: 연쇄적으로 권한 취소",
+          "keywords": ["GRANT", "REVOKE", "WITH GRANT OPTION", "CASCADE"]
+        },
+        {
+          "heading": "TCL (Transaction Control Language)",
+          "mnemonic": "커롤체",
+          "body": "트랜잭션 결과를 허용/취소하는 제어 언어\n\n1. COMMIT: 수행 내용 DB에 반영\n2. ROLLBACK: 변경 취소, 이전 상태 복원\n3. SAVEPOINT: ROLLBACK할 저장점 지정 (ROLLBACK TO 저장점명;)\n4. CHECKPOINT: 체크포인트 설정",
+          "keywords": ["TCL", "COMMIT", "ROLLBACK", "SAVEPOINT", "CHECKPOINT"]
+        },
+        {
+          "heading": "참조 무결성을 위한 옵션",
+          "body": "1. RESTRICT: 무결성 위배 시 연산 거절\n2. CASCADE: 참조하는 튜플도 함께 삭제\n3. SET NULL: 참조 튜플의 외래키에 NULL 삽입 (NOT NULL 시 거절)",
+          "keywords": ["RESTRICT", "CASCADE", "SET NULL", "참조 무결성"]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "(3) SQL - DML",
+      "contents": [
+        {
+          "heading": "DML (Data Manipulation Language, 데이터 조작어)",
+          "mnemonic": "세인업데",
+          "body": "저장된 데이터를 관리하는 언어\n1. SELECT: 튜플 검색\n2. INSERT: 튜플 삽입\n3. UPDATE: 튜플 갱신\n4. DELETE: 튜플 삭제",
+          "keywords": ["DML", "SELECT", "INSERT", "UPDATE", "DELETE"]
+        },
+        {
+          "heading": "INSERT 명령어",
+          "mnemonic": "인인투밸",
+          "body": "INSERT INTO 테이블명(컬럼1, 컬럼2...) VALUES (데이터1, 데이터2...);\n\nex) INSERT INTO 학생(기숙사, 학년, 성명) VALUES ('그리핀도르', 3, '해리 포터');",
+          "keywords": ["INSERT INTO", "VALUES"]
+        },
+        {
+          "heading": "UPDATE 명령어",
+          "mnemonic": "업셋웨",
+          "body": "UPDATE 테이블명 SET 컬럼명 = 데이터 WHERE 조건절;\n\nex) UPDATE 학생 SET 기숙사 = '슬리데린' WHERE 이름 = '드레이코 말포이';",
+          "keywords": ["UPDATE", "SET", "WHERE"]
+        },
+        {
+          "heading": "DELETE 명령어",
+          "mnemonic": "딜프웨",
+          "body": "DELETE FROM 테이블명 WHERE 조건절;\n- WHERE 생략 시 모든 레코드 삭제\n- 테이블 구조는 유지 (DROP과 다름)\n\nex) DELETE FROM 학생 WHERE 이름 = '론 위즐리';",
+          "keywords": ["DELETE FROM", "WHERE"]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "(4) DML - SELECT",
+      "contents": [
+        {
+          "heading": "SELECT 명령어",
+          "mnemonic": "셀프웨구해오",
+          "body": "SELECT [ALL | DISTINCT] 컬럼명 [AS 별칭]\nFROM 테이블\nWHERE 조건\nGROUP BY 그룹명\nHAVING 그룹조건\nORDER BY 컬럼명 [ASC | DESC];\n\n- ALL: 모든 튜플 (기본값)\n- DISTINCT: 중복 제거\n- ASC: 오름차순 (기본값), DESC: 내림차순",
+          "keywords": ["SELECT", "FROM", "WHERE", "GROUP BY", "HAVING", "ORDER BY", "DISTINCT"]
+        },
+        {
+          "heading": "WHERE 조건절",
+          "body": "- BETWEEN 값1 AND 값2: 범위\n- IN (값1, 값2...): 포함\n- NOT IN: 미포함\n- LIKE '패턴': 패턴 매칭\n- IS NULL / IS NOT NULL\n- AND / OR / NOT\n\nex) WHERE 나이 BETWEEN 20 AND 29 AND 성별 = '여자';",
+          "keywords": ["BETWEEN", "IN", "LIKE", "IS NULL", "AND", "OR", "NOT"]
+        },
+        {
+          "heading": "LIKE 패턴",
+          "body": "- %: 0개 이상 문자열\n- _: 1개 문자\n- [ ]: 1개 문자 일치\n- [^]: 1개 문자 불일치\n\nex) 이름 LIKE '_나%' : 바나나, 가나, 소나기, 김나나나나",
+          "keywords": ["LIKE", "%", "_"]
+        },
+        {
+          "heading": "집합 연산자",
+          "mnemonic": "유유인마",
+          "body": "1. UNION: 합집합, 중복 제거\n2. UNION ALL: 완전 합집합, 중복 포함\n3. INTERSECT: 교집합\n4. MINUS(EXCEPT): 차집합, 첫 번째에만 있는 결과",
+          "keywords": ["UNION", "UNION ALL", "INTERSECT", "MINUS", "EXCEPT"]
+        },
+        {
+          "heading": "서브 쿼리 유형",
+          "body": "1. SELECT 절: 단일 행 리턴, 집계 함수 사용\n2. FROM 절: 동적 생성 테이블처럼 사용\n3. WHERE 절: IN, EXISTS 등과 함께 사용",
+          "keywords": ["서브 쿼리", "Subquery"]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "(5) DML - SELECT-2 (집계/그룹/윈도 함수)",
+      "contents": [
+        {
+          "heading": "집계 함수",
+          "body": "단일값 리턴, SELECT 절 사용, NULL 미포함\n\n1. COUNT: 튜플 수 (COUNT(DISTINCT 컬럼) = 중복 제거)\n2. SUM: 합계\n3. AVG: 평균\n4. MAX/MIN: 최대/최소값\n5. STDDEV: 표준편차\n6. VARIANCE: 분산",
+          "keywords": ["COUNT", "SUM", "AVG", "MAX", "MIN", "STDDEV", "VARIANCE"]
+        },
+        {
+          "heading": "그룹 함수",
+          "mnemonic": "롤큐그셋",
+          "body": "GROUP BY 절에 사용, 그룹별 결과 출력\n\n1. ROLLUP: 소계 산출\nSELECT 기숙사, 학년, SUM(점수) FROM 점수 GROUP BY ROLLUP(기숙사, 학년);\n\n2. CUBE: 모든 값의 다차원 집계\nSELECT 기숙사, 학년, SUM(점수) FROM 점수 GROUP BY CUBE(기숙사, 학년);\n\n3. GROUPING SETS: 컬럼별 개별 집계 (순서 무관)\nSELECT 기숙사, 학년, SUM(점수) FROM 점수 GROUP BY GROUPING SETS(기숙사, 학년, ());",
+          "keywords": ["ROLLUP", "CUBE", "GROUPING SETS", "GROUP BY"]
+        },
+        {
+          "heading": "윈도 함수 (OLAP 함수)",
+          "mnemonic": "순행비",
+          "body": "GROUP BY 없이 속성값을 집계하는 함수\n형식: 함수(로우) OVER(ORDER BY 로우 DESC) 별칭\n\n1. 순위 함수 (랭덴로)\n- RANK: 동일순위 스킵 (2,2,4,5)\n- DENSE_RANK: 동일순위 유지 (2,2,3,4)\n- ROW_NUMBER: 차례대로 (2,3,4,5)\n\n2. 행 순서 함수 (퍼라락리)\n- FIRST_VALUE/LAST_VALUE: 윈도 내 첫/마지막 값\n- LAG/LEAD: 이전/다음 로우 값\n\n3. 그룹 내 비율 (라투리퍼랭)\n- RATIO_TO_REPORT: 로우값/총계\n- PERCENT_RANK: (순위-1)/(총 로우-1)",
+          "keywords": ["RANK", "DENSE_RANK", "ROW_NUMBER", "FIRST_VALUE", "LAST_VALUE", "LAG", "LEAD", "RATIO_TO_REPORT", "PERCENT_RANK", "OVER"]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "(6) DML - JOIN",
+      "contents": [
+        {
+          "heading": "조인 (JOIN)",
+          "body": "2개 이상 테이블을 연결해 데이터 검색\n- FROM 절에 기술\n- INNER JOIN과 OUTER JOIN으로 구분",
+          "keywords": ["JOIN", "조인"]
+        },
+        {
+          "heading": "논리적 조인",
+          "mnemonic": "내외교셀",
+          "body": "1. INNER JOIN: 공통 컬럼값이 같을 때\n2. OUTER JOIN\n   - LEFT: 왼쪽 전체 + 오른쪽 동일 데이터\n   - RIGHT: 오른쪽 전체 + 왼쪽 동일 데이터\n   - FULL: 양쪽 모든 데이터\n3. CROSS JOIN: 조건 없이 모든 조합\n4. SELF JOIN: 자기 자신에 별칭 후 조인",
+          "keywords": ["INNER JOIN", "LEFT OUTER JOIN", "RIGHT OUTER JOIN", "FULL OUTER JOIN", "CROSS JOIN", "SELF JOIN"]
+        },
+        {
+          "heading": "조인 명령어 형식",
+          "mnemonic": "프조온웨",
+          "body": "SELECT A.번호, B.가격\nFROM 상품목록 A JOIN 가격목록 B ON A.번호 = B.번호\nWHERE A.번호 IS NOT NULL;\n\n- EQUI JOIN: '=' 비교로 같은 값 행 연결\n- NATURAL JOIN: 중복 속성 제거, 한 번만 표기\n- NON-EQUI JOIN: >, <, <>, >=, <= 연산자 사용",
+          "keywords": ["EQUI JOIN", "NATURAL JOIN", "NON-EQUI JOIN", "ON"]
+        },
+        {
+          "heading": "물리적 조인",
+          "mnemonic": "네소해",
+          "body": "1. Nested-Loop Join (중첩 반복 조인)\n2. Sort-Merge Join (정렬 합병 조인)\n3. Hash Join (해시 조인)",
+          "keywords": ["Nested-Loop Join", "Sort-Merge Join", "Hash Join"]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "(7) 절차형 SQL",
+      "contents": [
+        {
+          "heading": "절차형 SQL",
+          "body": "SQL에서 절차 지향적 프로그래밍이 가능한 트랜잭션 언어",
+          "keywords": ["절차형 SQL"]
+        },
+        {
+          "heading": "절차형 SQL의 종류",
+          "mnemonic": "프함트",
+          "body": "1. 프로시저: 쿼리들을 함수처럼 실행하는 쿼리 집합\n2. 사용자 정의 함수: SQL 처리 후 단일값 반환\n3. 트리거: 이벤트 발생 시 관련 작업 자동 수행",
+          "keywords": ["프로시저", "사용자 정의 함수", "트리거", "Procedure", "Trigger"]
+        },
+        {
+          "heading": "절차형 SQL 제어부",
+          "body": "1. IF문: IF ~ THEN ELSIF ~ THEN ELSE ~ END IF;\n2. CASE문: CASE ~ WHEN ~ THEN ELSE ~ END CASE;\n3. LOOP문: LOOP ~ EXIT WHEN ~ END LOOP;\n4. WHILE문: WHILE ~ LOOP EXIT WHEN ~ END LOOP;\n5. FOR LOOP문: FOR ~ IN ~ LOOP ~ END LOOP;",
+          "keywords": ["IF", "CASE", "LOOP", "WHILE", "FOR"]
+        },
+        {
+          "heading": "프로시저 (Procedure)",
+          "mnemonic": "디비컨SET",
+          "body": "쿼리들을 함수처럼 실행하는 쿼리 집합\n\n구성:\n1. DECLARE: 명칭/변수/인수/타입 정의\n2. BEGIN/END: 시작/종료\n3. CONTROL: 조건문/반복문\n4. SQL: DML, DCL\n5. EXCEPTION: 예외처리\n6. TRANSACTION: DB 적용/취소 결정\n\n변수 [IN | OUT | INOUT]:\n- IN: OS → 프로시저 값 전달\n- OUT: 프로시저 → OS 결과 전달\n- INOUT: 양방향\n\n실행: EXECUTE(EXEC) 프로시저명; 또는 CALL 프로시저명;",
+          "keywords": ["Procedure", "DECLARE", "BEGIN", "END", "EXECUTE", "CALL", "IN", "OUT", "INOUT"]
+        },
+        {
+          "heading": "사용자 정의 함수",
+          "mnemonic": "디비컨SER",
+          "body": "SQL 처리 후 단일값 반환하는 절차형 SQL\n\n구성: DECLARE, BEGIN/END, CONTROL, SQL(SELECT), EXCEPTION, RETURN(단일값)\n- 출력 파라미터 없음\n- DML 호출로 실행\n\nCREATE [OR REPLACE] FUNCTION 함수명(파라미터) RETURN 데이터타입\nDROP FUNCTION 함수명;",
+          "keywords": ["FUNCTION", "RETURN", "사용자 정의 함수"]
+        },
+        {
+          "heading": "트리거 (Trigger)",
+          "mnemonic": "디이비컨SE",
+          "body": "이벤트 발생 시 자동 수행되는 절차형 SQL\n\n구성: DECLARE, EVENT(실행시점 인지), BEGIN/END, CONTROL, SQL(DML만), EXCEPTION\n- IN/OUT 없음, TCL/DCL 불가\n\n실행 순서: BEFORE(이벤트 전) | AFTER(이벤트 후)\n- FOR EACH ROW: 변경 행 수만큼 실행\n- OLD/NEW: 변경 전/후 데이터 선택",
+          "keywords": ["Trigger", "BEFORE", "AFTER", "FOR EACH ROW", "OLD", "NEW", "EVENT"]
+        },
+        {
+          "heading": "DBMS_OUTPUT",
+          "body": "버퍼에서 메시지를 읽는 인터페이스 패키지\n- DBMS_OUTPUT.PUT(문자열); → 출력\n- DBMS_OUTPUT.PUT_LINE(문자열); → 출력 후 개행",
+          "keywords": ["DBMS_OUTPUT", "PUT_LINE"]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "(8) 인덱스 / 뷰 / 파티셔닝",
+      "contents": [
+        {
+          "heading": "인덱스 (Index)",
+          "body": "빠른 검색을 위한 데이터 구조\n- 없으면 Table Full Scan, 있으면 Index Range Scan\n\nCREATE INDEX 인덱스명 ON 테이블(컬럼);\nALTER INDEX 인덱스명 ON 테이블(컬럼);\nDROP INDEX 인덱스명;",
+          "keywords": ["Index", "인덱스", "CREATE INDEX", "DROP INDEX"]
+        },
+        {
+          "heading": "인덱스 종류",
+          "mnemonic": "비단순함 해결 클",
+          "body": "1. 비트맵: 컬럼 적고 수정 적을수록 유리\n2. 단일: 하나의 컬럼으로 구성\n3. 순서: 정렬된 순서로 생성\n4. 함수기반: 함수 적용해 생성\n5. 해시: 해시 함수로 접근 (튜플 양 무관, 비용 동일)\n6. 결합: 2개 이상 컬럼 구성\n7. 클러스터드: PK 기준 물리적 순서 생성",
+          "keywords": ["비트맵 인덱스", "단일 인덱스", "해시 인덱스", "결합 인덱스", "클러스터드 인덱스"]
+        },
+        {
+          "heading": "인덱스 스캔 방식",
+          "mnemonic": "범전단생",
+          "body": "1. 범위(Range): 루트→리프 수직 탐색 후 수평 탐색\n2. 전체(Full): 리프 블록 처음~끝 수평 탐색\n3. 단일(Unique): 수직 탐색으로만 스캔\n4. 생략(Skip): 선두 컬럼 없어도 인덱스 활용",
+          "keywords": ["Index Range Scan", "Index Full Scan", "Index Unique Scan", "Index Skip Scan"]
+        },
+        {
+          "heading": "파티셔닝",
+          "mnemonic": "레해리컴",
+          "body": "테이블을 논리적 단위로 분할\n\n유형:\n1. 레인지: 숫자/날짜 범위 기준\n2. 해시: 해시 함수값 기준 (균등 분할)\n3. 리스트: 값 목록 기준\n4. 컴포지트: 2개 이상 결합\n\n장점(성가백합): 성능 향상, 가용성 향상, 백업 가능, 경합 감소",
+          "keywords": ["파티셔닝", "레인지", "해시", "리스트", "컴포지트"]
+        },
+        {
+          "heading": "클러스터링 (Clustering)",
+          "body": "검색 속도 향상을 위해 데이터를 물리적으로 저장\n- 분포도가 넓을수록 유리\n- 대량 범위 자주 스캔 시 적합",
+          "keywords": ["클러스터링", "Clustering"]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "(9) 트랜잭션 / 병행 제어",
+      "contents": [
+        {
+          "heading": "트랜잭션",
+          "body": "하나의 논리적 기능을 수행하기 위한 작업 단위\n\nACID:\n1. 원자성(Atomicity): All or Nothing\n2. 일관성(Consistency): 실행 후 일관된 상태 유지 (병행 제어)\n3. 격리성(Isolation): 중간 결과에 타 트랜잭션 접근 불가 (고립화 수준)\n4. 영속성(Durability): 완료 결과 영속 저장 (회복기법)",
+          "keywords": ["트랜잭션", "ACID", "원자성", "일관성", "격리성", "영속성", "Atomicity", "Consistency", "Isolation", "Durability"]
+        },
+        {
+          "heading": "트랜잭션의 상태 변환",
+          "mnemonic": "활부완실철",
+          "body": "1. 활동(Active): 실행 중\n2. 부분완료(Partially Committed): 마지막 명령문 실행\n3. 완료(Committed): 성공 완료\n4. 실패(Failed): 정상 실행 불가\n5. 철회(Aborted): 트랜잭션 취소",
+          "keywords": ["Active", "Committed", "Failed", "Aborted"]
+        },
+        {
+          "heading": "병행 제어",
+          "mnemonic": "로 낙타다",
+          "body": "다수 사용자 환경에서 일관성 유지 기법\n\n1. 로킹: 순차적 진행 보장 (단위 작을수록 공유도/오버헤드 증가)\n2. 낙관적 검증: 검증 없이 진행 후 종료 시 검증\n3. 타임스탬프 순서: 시간순 작업 수행\n4. MVCC: 타임스탬프 비교로 적절한 버전 선택",
+          "keywords": ["로킹", "Locking", "MVCC", "타임 스탬프", "병행 제어"]
+        },
+        {
+          "heading": "병행제어 미보장 문제점",
+          "mnemonic": "갱현모연",
+          "body": "1. 갱신손실(Lost Update): 동시 갱신 시 하나의 결과 소실\n2. Dirty Read: 미커밋 데이터 읽음\n3. 모순성(Inconsistency): 부분 갱신으로 불일치\n4. 연쇄복귀(Cascading Rollback): 한 트랜잭션 실패로 연쇄 롤백",
+          "keywords": ["갱신손실", "Dirty Read", "Inconsistency", "Cascading Rollback"]
+        },
+        {
+          "heading": "고립화 수준",
+          "mnemonic": "언커리시",
+          "body": "잠금 설정 정도\n1. Read Uncommitted: 연산 중 데이터 읽기 허용\n2. Read Committed: 완료 전 읽기 제한\n3. Repeatable Read: 읽는 데이터의 갱신/삭제 제한\n4. Serializable Read: 해당 영역 전체 접근 제한",
+          "keywords": ["Read Uncommitted", "Read Committed", "Repeatable Read", "Serializable"]
+        },
+        {
+          "heading": "회복 기법",
+          "mnemonic": "회로체크",
+          "body": "1. 로그 기반\n   - 지연 갱신: 완료 전 로그에만 기록, 장애 시 로그 폐기\n   - 즉각 갱신: 바로 DB 반영, 장애 시 로그로 되돌림\n2. 체크포인트: 체크포인트 이전으로 복원\n3. 그림자 페이징: 복제본 생성하여 복구",
+          "keywords": ["지연 갱신", "즉각 갱신", "체크포인트", "그림자 페이징", "회복 기법"]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "(10) 옵티마이저 / 쿼리 성능 최적화",
+      "contents": [
+        {
+          "heading": "옵티마이저 (Optimizer)",
+          "body": "SQL 최적 처리경로를 찾는 DBMS 핵심엔진\n\n1. RBO: 규칙(우선순위) 기반 실행 계획 선택, 경로 유도 쉬움\n2. CBO: 비용(수행시간) 기반 실행 계획 선택, 이해도 낮아도 성능 보장",
+          "keywords": ["Optimizer", "RBO", "CBO", "옵티마이저"]
+        },
+        {
+          "heading": "실행 계획 (Execution Plan)",
+          "body": "옵티마이저가 생성한 처리경로\n- EXPLAIN 명령어로 확인\n- 연산 순서, 조인 방식, 테이블 조회 방법 포함",
+          "keywords": ["Execution Plan", "실행 계획", "EXPLAIN"]
+        },
+        {
+          "heading": "주요 옵티마이저 힌트",
+          "body": "- /*+ RULE */: 규칙 기반\n- /*+ CHOOSE */: 오라클 디폴트\n- /*+ INDEX(테이블명 인덱스명) */: 인덱스 강제 사용\n- /*+ USE_NL(테이블명) */: Nested Loop Join\n- /*+ USE_MERGE(테이블명) */: Sort Merge Join\n- /*+ USE_HASH(테이블명) */: Hash Join",
+          "keywords": ["힌트", "Hint", "RULE", "INDEX", "USE_NL", "USE_MERGE", "USE_HASH"]
+        },
+        {
+          "heading": "튜닝 (쿼리 성능 개선)",
+          "body": "SQL 실행 계획을 수정해 성능 개선\n\n절차:\n1. 문제 SQL 식별 (APM 도구)\n2. 옵티마이저 통계 확인\n3. SQL문 재구성\n4. 인덱스 재구성\n5. 실행계획 유지관리\n\nSQL 재구성: WHERE 절 추가, 연산자 사용 제한, IN을 EXISTS로 대체, 힌트로 경로/조인 순서 변경",
+          "keywords": ["튜닝", "APM", "쿼리 성능 최적화"]
+        }
+      ]
+    }
+  ]
+}

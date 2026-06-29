@@ -1,0 +1,98 @@
+/* =========================================================
+   LoginPage.css — v2 (노션 미니멀)
+   App.css 토큰을 그대로 사용 — data-theme 전환 호환
+   ========================================================= */
+
+.login-page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  background: var(--bg-base);
+  padding: 24px;
+}
+
+.login-card {
+  background: var(--bg-surface);
+  padding: 48px 40px 40px;
+  border-radius: var(--r-2xl);
+  border: 1px solid var(--border);
+  text-align: center;
+  min-width: 360px;
+  max-width: 420px;
+  box-shadow: var(--shadow-card-hover);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* 브랜드 마크 — "정" 로고칩 */
+.login-card::before {
+  content: "정";
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--text-primary);
+  color: var(--bg-base);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  margin-bottom: 20px;
+}
+
+.login-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 8px;
+  letter-spacing: -0.5px;
+}
+
+.login-subtitle {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin: 0 0 32px;
+  letter-spacing: -0.2px;
+}
+
+.login-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 24px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--border);
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: var(--font-ui);
+  cursor: pointer;
+  transition: background var(--transition), border-color var(--transition);
+}
+
+.login-google:hover {
+  background: var(--bg-active);
+  border-color: var(--text-dim);
+}
+
+.login-google:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.login-error {
+  margin-top: 16px;
+  color: var(--color-wrong);
+  font-size: 13px;
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+  border-radius: var(--r-md);
+  padding: 8px 12px;
+  width: 100%;
+}

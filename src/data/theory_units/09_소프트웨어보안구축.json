@@ -1,0 +1,548 @@
+{
+  "id": "09",
+  "title": "소프트웨어 보안 구축",
+  "sections": [
+    {
+      "id": 1,
+      "title": "(1) Secure SDLC",
+      "contents": [
+        {
+          "heading": "Secure SDLC의 개념",
+          "body": "SDLC에 보안 강화 프로세스를 포함한 것. 요구사항 분석~유지보수 전 단계에 걸쳐 보안 활동 수행",
+          "keywords": [
+            "Secure SDLC",
+            "SDLC"
+          ]
+        },
+        {
+          "heading": "Secure SDLC의 대표적인 방법론",
+          "body": "1. CLASP: SDLC 초기 단계 보안 강화. 개역평구취 프로세스. 운영 중 시스템 적용 용이\n2. SDL: MS사 의무 적용 프레임워크. pre/post-SDL 버전 테스트\n3. Seven Touchpoints: 검증된 보안 사례를 SDLC에 통합\n4. Open SAMM: 개방형 프레임워크. 설계/코드 리뷰, 보안 테스팅 3개 검증 활동\n5. BSIMM: 보안 활동 성숙도 측정 프레임워크",
+          "keywords": [
+            "CLASP",
+            "SDL",
+            "Seven Touchpoints",
+            "Open SAMM",
+            "BSIMM",
+            "OWASP"
+          ]
+        },
+        {
+          "heading": "소프트웨어 개발 보안 요소",
+          "mnemonic": "기무가",
+          "body": "1. 기밀성: 인가된 사용자에게만 접근 허용, 전송 중 노출돼도 읽기 불가\n2. 무결성: 인가된 사용자만 정당한 방법으로 수정 가능\n3. 가용성: 인가된 사용자는 언제든 자원 사용 가능\n4. 인증: 합법적 사용자인지 확인 (패스워드, 카드, 지문 등)\n5. 부인 방지: 송수신 사실 부인 불가하도록 증거 제공",
+          "keywords": [
+            "기밀성",
+            "무결성",
+            "가용성",
+            "인증",
+            "부인 방지",
+            "Confidentiality",
+            "Integrity",
+            "Availability"
+          ]
+        },
+        {
+          "heading": "시큐어 코딩 (Secure Coding)",
+          "body": "구현 단계에서 보안 취약점 최소화를 위해 보안 요소를 고려하여 코딩하는 것",
+          "keywords": [
+            "시큐어 코딩",
+            "Secure Coding"
+          ]
+        },
+        {
+          "heading": "시큐어 코딩 가이드",
+          "mnemonic": "입보시에코캡아",
+          "body": "1. 입력데이터 검증 및 표현\n2. 보안 기능\n3. 시간 및 상태\n4. 에러 처리\n5. 코드 오류\n6. 캡슐화\n7. API 오용",
+          "keywords": [
+            "시큐어 코딩 가이드"
+          ]
+        },
+        {
+          "heading": "SW개발 보안 용어",
+          "mnemonic": "자위취위",
+          "body": "1. 자산: 보호 대상\n2. 위협: 자산에 악영향 끼칠 수 있는 사건/행위\n3. 취약점: 위협 발생 사전 조건\n4. 위험: 위협이 취약점 이용하여 손실 끼칠 가능성",
+          "keywords": [
+            "자산",
+            "위협",
+            "취약점",
+            "위험"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "(2) 세션 통제",
+      "contents": [
+        {
+          "heading": "세션 통제",
+          "body": "세션 연결과 정보를 관리하는 것\n\n보안 약점:\n1. 불충분한 세션 관리: 규칙적 세션ID 발급 또는 긴 타임아웃\n2. 잘못된 세션에 의한 정보 노출: 다중 스레드 환경에서 멤버 변수에 정보 저장 시 발생\n\n설계 고려사항: 모든 페이지 로그아웃 가능, 로그아웃 시 세션 완전 제거, 타임아웃(중요: 2~5분, 낮음: 15~30분), 이전 세션 미종료 시 새 세션 차단\n\n세션ID: 최소 128비트, 안전한 난수 알고리즘, URL Rewrite 미사용",
+          "keywords": [
+            "세션 통제",
+            "세션ID",
+            "SessionID",
+            "URL Rewrite"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "(3) 입력 데이터 검증 및 표현",
+      "contents": [
+        {
+          "heading": "입력 데이터 검증 및 표현의 보안 약점",
+          "body": "1. SQL 삽입: DB에 SQL 삽입하여 데이터 유출/변조. 예약어·특수문자 필터링으로 방지\n2. 경로 조작 및 자원 삽입: 경로 조작하여 서버 자원 수정/삭제. 경로 순회 필터로 방지\n3. XSS: 웹페이지에 악성 스크립트 삽입. HTML 태그 제한, '<','>' 등 치환\n4. 운영체제 명령어 삽입: 외부 입력값으로 시스템 명령 실행 유도\n5. 위험한 형식 파일 업로드: 악성 스크립트 파일 업로드. 확장자 제한·파일명 암호화로 방지\n6. 신뢰되지 않는 URL 자동접속: 피싱 사이트 유도. 화이트리스트로 방지\n7. 메모리 버퍼 오버플로: 할당 범위 넘어선 위치에서 읽기/쓰기 시 발생",
+          "keywords": [
+            "SQL Injection",
+            "XSS",
+            "크로스사이트 스크립팅",
+            "경로 조작",
+            "버퍼 오버플로",
+            "CSRF"
+          ]
+        },
+        {
+          "heading": "SQL Injection 유형",
+          "body": "1. Form SQL Injection: HTML Form 기반 인증 취약점 이용\n2. Union SQL Injection: UNION 연산자로 쿼리 결과 결합\n3. Stored Procedure SQL Injection: 저장 프로시저 이용\n4. Mass SQL Injection: 한 번에 대량 DB 값 변조\n5. Error-Based SQL Injection: 에러값 기반 점진적 정보 획득\n6. Blind SQL Injection: 쿼리 결과 참/거짓으로 공격",
+          "keywords": [
+            "Form SQL Injection",
+            "Union SQL Injection",
+            "Blind SQL Injection",
+            "Mass SQL Injection"
+          ]
+        },
+        {
+          "heading": "XSS (Cross-Site Scripting) 유형",
+          "body": "검증되지 않은 입력데이터 포함 웹페이지에서 부적절한 스크립트 실행되는 공격\n\n1. Stored XSS: 악성 스크립트 포함 웹페이지 읽을 때 감염\n2. Reflected XSS: 악성 URL 클릭 시 스크립트 반사\n3. DOM XSS: DOM 기반 취약점 있는 브라우저 대상",
+          "keywords": [
+            "Stored XSS",
+            "Reflected XSS",
+            "DOM XSS",
+            "XSS"
+          ]
+        },
+        {
+          "heading": "CSRF (Cross Site Request Forgery)",
+          "body": "사용자가 의지와 무관하게 공격자가 의도한 행위를 요청하게 하는 공격",
+          "keywords": [
+            "CSRF",
+            "Cross Site Request Forgery"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "(4) 보안 기능",
+      "contents": [
+        {
+          "heading": "보안 기능의 보안 약점",
+          "body": "1. 적절한 인증 없이 중요 기능 허용 → 재인증 기능 수행\n2. 부적절한 인가 → 모든 실행 경로에 접근 제어 검사\n3. 잘못된 권한 설정 → 관리자만 읽기/쓰기 가능하도록 설정\n4. 취약한 암호화 알고리즘 → 안전한 알고리즘 사용\n5. 중요 정보 평문 저장/전송 → 암호화, HTTPS/SSL 사용\n6. 하드코드된 암호화 키 → 키 생성 모듈 또는 외부 보안 공간 이용",
+          "keywords": [
+            "인증",
+            "인가",
+            "암호화",
+            "하드코드"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "(5) 시간 및 상태 / 에러 처리 / 코드 오류 / 캡슐화 / API 오용",
+      "contents": [
+        {
+          "heading": "시간 및 상태의 보안 약점",
+          "body": "1. TOCTOU 경쟁 조건: 검사시점과 사용시점 불일치. 동기화 구문으로 한 프로세스만 접근하도록 구성\n2. 종료되지 않는 반복문/재귀 함수: 수행 횟수 제한 또는 종료 조건 점검",
+          "keywords": [
+            "TOCTOU",
+            "경쟁 조건",
+            "Race Condition",
+            "동기화"
+          ]
+        },
+        {
+          "heading": "에러 처리의 보안 약점",
+          "body": "1. 오류 메시지 통한 정보 노출 → 최소 정보만 출력\n2. 오류 상황 대응 부재 → 에러 처리 구문 작성\n3. 부적절한 예외 처리 → 세분화된 예외 처리 수행",
+          "keywords": [
+            "에러 처리",
+            "오류 메시지",
+            "예외 처리"
+          ]
+        },
+        {
+          "heading": "코드 오류의 보안 약점",
+          "body": "1. 널 포인터 역참조 → 사용 전 널 검사\n2. 부적절한 자원 해제 → 반환 코드 누락 확인\n3. 해제된 자원 사용 → 포인터 초기화\n4. 초기화되지 않은 변수 사용 → 선언 시 메모리 초기화",
+          "keywords": [
+            "널 포인터",
+            "Null Pointer",
+            "자원 해제"
+          ]
+        },
+        {
+          "heading": "스택 가드 (Stack Guard)",
+          "body": "스택에서 발생하는 보안 약점을 막는 기술. 카나리(무결성 체크값)를 삽입해두고 버퍼 오버플로우 시 카나리값 변경 감지하면 복귀 주소 호출 차단",
+          "keywords": [
+            "Stack Guard",
+            "스택 가드",
+            "카나리"
+          ]
+        },
+        {
+          "heading": "캡슐화의 보안 약점",
+          "body": "1. 잘못된 세션에 의한 정보 노출: 지역 변수 활용\n2. 남은 디버그 코드: 배포 전 코드 검사\n3. 시스템 데이터 정보 노출: 최소 정보만 제공\n4. Public 메소드로 반환된 Private 배열: 복제본으로 반환\n5. Private 배열에 Public 데이터 할당: 값을 직접 저장",
+          "keywords": [
+            "캡슐화",
+            "Private",
+            "Public",
+            "디버그 코드"
+          ]
+        },
+        {
+          "heading": "API 오용의 보안 약점",
+          "body": "1. DNS Lookup 의존 보안 결정 → IP 주소 직접 입력\n2. 취약한 API 사용 → 안전한 함수로 대체",
+          "keywords": [
+            "API 오용",
+            "DNS Lookup"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "(6) 암호 알고리즘",
+      "contents": [
+        {
+          "heading": "암호화 알고리즘 방식",
+          "mnemonic": "대비해",
+          "body": "1. 대칭 키(개인키): 동일 키로 암호화/복호화. 속도 빠름, 키 수 많음\n2. 비대칭 키(공개키): 공개키로 암호화, 비밀키로 복호화. 키 수 적음, 속도 느림\n3. 해시(일방향): 임의 길이 입력→고정 길이 출력. 복호화 불가",
+          "keywords": [
+            "대칭 키",
+            "비대칭 키",
+            "해시",
+            "공개키",
+            "개인키"
+          ]
+        },
+        {
+          "heading": "대칭 키 암호화 종류",
+          "body": "블록 암호:\n1. DES: NIST 발표. 키 56bit, 블록 64bit\n2. 3DES: DES 3번 적용\n3. AES: 3DES 극복. 라운드 10/12/14. SubBytes+ShiftRows+MixColumns+AddRoundKey\n4. SEED: KISA 개발. 16라운드, 128비트 블록\n5. ARIA: 국정원+산학연 개발\n6. IDEA: DES 대체 목적\n\n스트림 암호:\n1. LFSR: 선형 되먹임 시프트 레지스터\n2. RC4: 셔플링+XOR 연산",
+          "keywords": [
+            "DES",
+            "3DES",
+            "AES",
+            "SEED",
+            "ARIA",
+            "IDEA",
+            "LFSR",
+            "RC4"
+          ]
+        },
+        {
+          "heading": "비대칭 키 암호화 종류",
+          "body": "1. 디피-헬만: 최초 비밀키 교환 프로토콜. 이산대수 기반\n2. RSA: 소인수 분해 기반. 수학교수 3명 앞글자\n3. ECC: 타원 곡선 암호. RSA 대안\n4. ElGamal: 이산대수 기반. 전자서명 사용 가능",
+          "keywords": [
+            "RSA",
+            "ECC",
+            "ElGamal",
+            "디피-헬만",
+            "Diffie-Hellman"
+          ]
+        },
+        {
+          "heading": "해시 함수의 종류",
+          "body": "1. SHA 시리즈: NSA 설계, NIST 발표. SHA-1(DSA에서 사용), SHA-256/384/512\n2. MD5: MD4 대체. 블록 512bit, 키 128bit\n3. HAS-160: 국내 표준. KCDSA용 (MD5+SHA-1 장점)\n4. N-NASH: NTT 발표. 블록/키 128bit\n5. SNEFRU: 32비트 프로세서 구현 용이 목적\n\n무결성 보장:\n- MDC: 키 미사용 변경 감지 코드\n- MAC: 키 사용 메시지 인증 코드",
+          "keywords": [
+            "SHA",
+            "MD5",
+            "HAS-160",
+            "N-NASH",
+            "SNEFRU",
+            "MDC",
+            "MAC"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "(7) 서비스 공격 유형",
+      "contents": [
+        {
+          "heading": "DoS (Denial of Service) 공격",
+          "body": "시스템 자원 고갈시켜 서비스 거부 유발\n\n1. 죽음의 핑: ICMP 패킷을 크게 만들어 과부하\n2. 스머핑: 출발지 IP를 공격대상으로 변조, 브로드캐스트 ICMP Echo로 과부하\n3. SYN 플러딩: ACK 미발송, SYN만 보내 자원 고갈 (3-Way-Handshake 악용)\n4. 티어 드롭: 조작된 IP 패킷 조각으로 재조립 오류 유발\n5. 랜드 어택: 출발지=도착지 IP로 자기 자신에게 응답 유도\n6. UDP 플러딩: 대량 UDP를 임의 포트로 전송\n7. 봉크/보잉크: IP 패킷 재전송/재조합 오류 유발 (같은/빈 시퀀스 번호)",
+          "keywords": [
+            "DoS",
+            "Ping of Death",
+            "SMURFING",
+            "SYN Flooding",
+            "TearDrop",
+            "LAND Attack",
+            "UDP 플러딩"
+          ]
+        },
+        {
+          "heading": "DDoS (Distributed Denial of Service) 공격",
+          "body": "여러 공격자를 분산 배치 후 동시 DoS 공격\n\n구성요소: 공격자(해커) → 마스터(에이전트 관리) → 핸들러(마스터 프로그램) → 에이전트(직접 공격) → 데몬(에이전트 프로그램)\n\n도구:\n- Trinoo: UDP 플러딩 (초기 형태)\n- TFN: UDP/SYN/스머프 등 여러 공격 가능\n- TFN2K: TFN 확장판\n- Stacheldraht: 에이전트 역할, 암호화 통신",
+          "keywords": [
+            "DDoS",
+            "Trinoo",
+            "TFN",
+            "Stacheldraht",
+            "마스터",
+            "에이전트",
+            "데몬"
+          ]
+        },
+        {
+          "heading": "응용 계층 DoS 공격",
+          "body": "1. HTTP GET 플러딩: 과도한 GET으로 웹서버 직접 처리 유도\n2. Slowloris: 헤더 조작하여 서버가 온전한 헤더 대기하게 함\n3. RUDY: Content-Length 크게, 데이터 소량 전송하여 연결 유지\n4. Slow HTTP Read DoS: TCP 윈도·처리율 감소 후 다량 HTTP 요청\n5. Hulk DoS: URL 계속 변경하며 다량 GET 요청\n6. Hash DoS: 해시 테이블에 해시 충돌 유발\n7. DRDoS: 반사 서버로부터 다량 응답 받도록 유도",
+          "keywords": [
+            "HTTP GET 플러딩",
+            "Slowloris",
+            "RUDY",
+            "Hulk DoS",
+            "Hash DoS",
+            "DRDoS"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "(8) 네트워크/정보보안 침해 공격",
+      "contents": [
+        {
+          "heading": "네트워크 침해 공격 관련 용어",
+          "body": "1. 스미싱: SMS+피싱. 문자로 개인정보 탈취/소액결제 유도\n2. 스피어 피싱: 특정 대상에게 위장 메일로 개인정보 탈취\n3. APT: 특정 대상 목표 지능적/지속적 공격\n4. 무차별 대입 공격: 모든 값 대입하여 공격\n5. 큐싱: QR코드+피싱\n6. SQL 삽입: 취약 사이트에 SQL 삽입하여 데이터 조작\n7. XSS: 스크립트 취약점 악용 해킹\n8. 스니핑: 네트워크 중간에서 패킷 도청 (수동적 공격)",
+          "keywords": [
+            "스미싱",
+            "스피어 피싱",
+            "APT",
+            "Brute Force",
+            "큐싱",
+            "스니핑",
+            "Sniffing"
+          ]
+        },
+        {
+          "heading": "정보 보안 침해 공격 관련 용어",
+          "body": "1. 좀비 PC: 악성코드 감염되어 원격 조종되는 컴퓨터\n2. C&C 서버: 좀비 PC에 명령/제어하는 서버\n3. 봇넷: 감염 컴퓨터들의 네트워크\n4. 웜: 자기 복제하여 전파하는 악성 프로그램\n5. 제로 데이 공격: 취약점 공표 전 신속 공격\n6. 키로거: 키보드 입력 탐지하여 정보 탈취\n7. 랜섬웨어: 암호화 후 복호화 대가 요구\n8. 백도어: 인증절차 우회 (탐지: 무결성 검사, 포트 확인, 로그 분석, SetUID 검사)\n9. 트로이 목마: 정상 위장 악성코드 (자기 복제 능력 없음)\n10. 루트킷: 불법 해킹 기능 제공 프로그램 모음",
+          "keywords": [
+            "좀비 PC",
+            "C&C 서버",
+            "봇넷",
+            "웜",
+            "제로 데이 공격",
+            "랜섬웨어",
+            "백도어",
+            "트로이 목마",
+            "루트킷"
+          ]
+        },
+        {
+          "heading": "기타 공격 기법",
+          "body": "1. 버퍼 오버플로우: 버퍼 크기 초과 데이터로 프로세스 흐름 변경\n    → 스택: 복귀주소 변경 / 힙: 데이터 오염\n    → 대응: 스택가드, 스택쉴드, ASLR, 안전한 함수, 실행 제한\n2. 패스워드 크래킹 (사무패레): 사전/무차별/하이브리드/레인보우 테이블\n3. IP 스푸핑: IP 위조하여 정보 탈취\n4. ARP 스푸핑: MAC 주소 위장하여 스니핑\n5. DNS 스푸핑: DNS 캐시 조작 (=DNS 캐시 포이즈닝)\n6. 공급망 공격: 개발사 코드 수정 또는 배포 서버 파일 변경\n7. 레이스 컨디션: 임시 파일 생성 시 심볼릭 링크 끼어들기\n8. 포맷 스트링: 포맷 스트링 함수 취약점 이용\n9. 이블 트윈: 합법 Wifi로 위장하여 정보 탈취\n10. 포트 스캐닝: 활성화 포트 확인\n11. MITM: 통신 중간 침입하여 도청",
+          "keywords": [
+            "버퍼 오버플로우",
+            "IP 스푸핑",
+            "ARP 스푸핑",
+            "DNS 스푸핑",
+            "레이스 컨디션",
+            "MITM",
+            "포트 스캐닝"
+          ]
+        },
+        {
+          "heading": "버퍼 오버플로우 대응",
+          "body": "1. 스택가드: 카나리 삽입, 변경 시 오버플로우 간주\n2. 스택쉴드: 복귀주소를 특수 스택에 저장, 종료 시 비교\n3. ASLR: 주소 공간 배치 난수화\n4. 안전한 함수: scanf() 대신 fscanf() 등\n5. 실행 제한: 스택 쓰기 권한 제한",
+          "keywords": [
+            "스택가드",
+            "스택쉴드",
+            "ASLR",
+            "Stack Guard",
+            "Stack Shield"
+          ]
+        },
+        {
+          "heading": "멜트다운 (Meltdown)",
+          "body": "CPU 비순차적 명령 실행(Out-of-order Execution) 취약점 이용. 사용자 프로세스가 커널 메모리 데이터 읽기 가능. 스펙터(Spectre)와 함께 CPU 보안 취약점",
+          "keywords": [
+            "멜트다운",
+            "Meltdown",
+            "스펙터",
+            "Spectre"
+          ]
+        },
+        {
+          "heading": "스턱스넷 (Stuxnet)",
+          "body": "지멘스 SCADA 시스템 대상 악성코드. 원자력·송유관·댐 등 기간 시설 제어 시스템 침투. USB 등 이동식 매체로 전파",
+          "keywords": [
+            "스턱스넷",
+            "Stuxnet",
+            "SCADA"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "(9) 서버 인증 / 접근 통제",
+      "contents": [
+        {
+          "heading": "인증의 주요 유형",
+          "mnemonic": "지소생특",
+          "body": "1. 지식 기반(Something You Know): 기억 정보. 패스워드, 패스프레이즈, i-PIN\n2. 소유 기반(Something You Have): 소유물. 신분증, 토큰, 스마트카드, OTP\n3. 생체 기반(Something You Are): 생체 정보. 지문, 홍채, 얼굴, 음성, 정맥\n4. 특징 기반(Something You Do): 행동 정보. 서명, 동작\n5. 위치 기반(Somewhere You Are): 위치 적절성. 콜백, GPS, IP 기반",
+          "keywords": [
+            "지식 기반 인증",
+            "소유 기반 인증",
+            "생체 기반 인증",
+            "OTP",
+            "i-PIN"
+          ]
+        },
+        {
+          "heading": "접근 통제 유형",
+          "mnemonic": "식인인책",
+          "body": "1. 식별: 주체가 객체에게 정보 제공\n2. 인증: 객체가 주체의 신원 인정\n3. 인가: 인증된 주체에게 접근 허용\n4. 책임추적성: 주체의 접근/행동 추적 및 기록",
+          "keywords": [
+            "식별",
+            "인증",
+            "인가",
+            "책임추적성"
+          ]
+        },
+        {
+          "heading": "서버 접근 통제 유형",
+          "mnemonic": "댁맥알백",
+          "body": "1. DAC(임의적): 신분 기반, 데이터 소유자가 권한 부여, ACL 사용\n2. MAC(강제적): 등급 기반, 시스템이 권한 부여\n3. RBAC(역할 기반): 역할 기반, 중앙관리자가 권한 부여",
+          "keywords": [
+            "DAC",
+            "MAC",
+            "RBAC",
+            "ACL",
+            "접근 통제"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "(10) 보안 솔루션 / 보안 프로토콜",
+      "contents": [
+        {
+          "heading": "주요 보안 솔루션",
+          "body": "1. 방화벽: 트래픽 모니터링하여 접근 허용/차단\n2. IDS(침입 탐지): 비인가 침입 실시간 탐지. 오용 탐지(패턴 기반), 이상 탐지(비정상 행위)\n3. IPS(침입 방지): 실시간 차단 (방화벽+IDS)\n4. DLP: 주요 자료 외부 유출 차단\n5. WAF(웹 방화벽): 웹 앱 특화, XSS·SQL Injection 차단\n6. VPN: 공중망에서 전용망 같은 보안 효과\n7. NAC: MAC 주소를 IP 관리 시스템에 등록하여 내부 접속 통제\n8. ESM: 다양한 장비 로그·보안 이벤트 통합 관리\n9. UTM: 방화벽+IDS+IPS+VPN 등 통합 제공\n10. WIPS: 비인가 무선 단말 접속 차단\n11. Secure OS: OS 커널에 보안 기능 추가\n12. Anti-Spam: 메일서버 앞단 바이러스 검사·유출 방지",
+          "keywords": [
+            "방화벽",
+            "IDS",
+            "IPS",
+            "DLP",
+            "WAF",
+            "VPN",
+            "NAC",
+            "ESM",
+            "UTM",
+            "WIPS",
+            "Firewall"
+          ]
+        },
+        {
+          "heading": "보안 프로토콜",
+          "body": "1. IPSec: 3계층 보안 프로토콜\n    → AH: MAC 통해 인증\n    → ESP: MAC+암호화로 인증+기밀성\n    → IKE: 키 교환 알고리즘\n2. SSL/TLS: 4~7계층 사이 보안\n    → Change Cipher Spec: 협상된 Cipher Spec 알림\n    → Alert: 경고 메시지\n    → Heartbeat: 정상 상태 확인\n    → Handshake: 상호 인증+키 협상\n    → Record: Cipher Spec 적용\n3. S-HTTP: 클라/서버 간 메시지 암호화 (HTTP 한정)",
+          "keywords": [
+            "IPSec",
+            "SSL",
+            "TLS",
+            "S-HTTP",
+            "AH",
+            "ESP",
+            "IKE",
+            "Handshake"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "(11) 로그 분석 / 보안 관련 기타",
+      "contents": [
+        {
+          "heading": "리눅스 주요 로그 파일",
+          "body": "- /dev/console: 커널 로그\n- /var/log/boot.log: 부팅 로그\n- /var/log/cron: 크론 작업 내역\n- /var/log/messages: 시스템 로그 (커널 실시간 메시지)\n- /var/log/secure: 보안 로그 (접속 로그)\n- /var/log/xferlog: FTP 접속 로그\n- /var/log/maillog: 메일 로그\n\n기타:\n- utmp(x): 현재 로그인 사용자 (who, w, users, finger)\n- wtmp(x): 로그인/로그아웃/shutdown/reboot (last)\n- btmp(x): 로그인 실패 (lastb)\n- lastlog: 최근 로그인 시간 (lastlog)\n- acct/pacct: 실행한 모든 명령어 (lastcomm)\n- sulog: su 명령 결과",
+          "keywords": [
+            "syslog",
+            "messages",
+            "secure",
+            "utmp",
+            "wtmp",
+            "btmp",
+            "lastlog"
+          ]
+        },
+        {
+          "heading": "윈도우(Windows) 로그",
+          "body": "이벤트 뷰어로 확인\n\n1. 응용 프로그램 로그: 응용 프로그램 이벤트\n2. 보안 로그: 로그온, 리소스 사용 이벤트\n3. 시스템 로그: Windows 시스템 구성요소 이벤트\n4. Setup 로그: 프로그램 설치 이벤트\n5. Forwarded Events: 다른 컴퓨터와 상호작용 이벤트",
+          "keywords": [
+            "이벤트 뷰어",
+            "Windows 로그"
+          ]
+        },
+        {
+          "heading": "재해 복구 관련 용어",
+          "body": "1. BCP: 비즈니스 연속성 계획\n2. BIA: 비즈니스 영향 평가 (BIA 선행 필요)\n3. DRP: 재해 복구 계획\n4. DRS: 재해 복구 시스템\n5. RTO: 업무중단~복구까지 시간\n6. RPO: 업무중단~정상가동 허용 손실\n\nDRS 유형:\n- Mirror Site: 주센터+복구센터 모두 운영 (RTO=0)\n- Hot Site: 동일 자원 대기 상태 (RTO≤4시간)\n- Warm Site: 중요 자원만 동일 수준 (RTO=수일~수주)\n- Cold Site: 데이터만 원격 보관 (RTO=수주~수개월)",
+          "keywords": [
+            "BCP",
+            "BIA",
+            "DRP",
+            "DRS",
+            "RTO",
+            "RPO",
+            "Mirror Site",
+            "Hot Site",
+            "Warm Site",
+            "Cold Site"
+          ]
+        },
+        {
+          "heading": "기타 보안 관련 용어",
+          "body": "1. DRM: 디지털 저작물 암호화로 무단 사용 방지\n2. 워터 마킹: 콘텐츠에 저작자 정보 삽입, 원소유자 증명\n3. 핑거프린팅: 저작권+구매자 정보 삽입, 불법 배포자 추적\n4. 허니팟: 허술하게 만든 유인 시스템\n5. OWASP Top 10: 웹 앱 10대 보안 취약점 가이드\n6. CC: 컴퓨터 보안 국제 평가 기준\n7. CVE: SW 공통 취약점 식별 (CVE-연도-순서)\n8. CWE: SW 공통 약점 식별\n9. CVSS: 공통 취약점 등급 시스템\n10. 난독화: 코드 가독성 낮춰 역공학 대비\n11. Tripwire: 백도어·설정 파일 변화 감지\n12. 사이버 킬체인: 공격형 방위 시스템, APT 방어 모델\n13. Tcpdump: 스니핑 도구 (패킷 내용 출력)\n14. Ping: 원격 호스트 정상 운영 확인\n15. CPTED: 범죄 예방 환경 설계",
+          "keywords": [
+            "DRM",
+            "워터 마킹",
+            "핑거프린팅",
+            "허니팟",
+            "OWASP",
+            "CC",
+            "CVE",
+            "CWE",
+            "CVSS",
+            "난독화",
+            "Tripwire",
+            "사이버 킬체인"
+          ]
+        },
+        {
+          "heading": "개인정보보호 관련 법령",
+          "mnemonic": "개망신",
+          "body": "1. 개인정보보호법\n    → 고유 식별 번호 (주여운외): 주민등록번호, 여권번호, 운전면허번호, 외국인등록번호\n    → 주의사항 (분도유변훼): 분실, 도난, 유출, 변조, 훼손에 주의\n2. 정보통신망법\n3. 신용정보법",
+          "keywords": [
+            "개인정보보호법",
+            "정보통신망법",
+            "신용정보법"
+          ]
+        },
+        {
+          "heading": "보안 아키텍처 / 보안 프레임워크",
+          "body": "보안 아키텍처: 무결성·가용성·기밀성 확보 위한 보안 요소/체계 구조\n- 관리적 보안: 정책, 조직, 교육, 인적 보안\n- 물리적 보안: 출입 통제, 전산실, 재해 복구 센터\n- 기술적 보안: 인증, 접근 제어, PC/서버/네트워크/앱/DB 보안\n\n보안 프레임워크: ISO 27001 (영국 BS 7799 기반, 가장 대표적)",
+          "keywords": [
+            "보안 아키텍처",
+            "ISO 27001",
+            "보안 프레임워크"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node -e \"var d=JSON.parse\\(require\\('fs'\\).readFileSync\\('src/data/theory.json','utf8'\\)\\); console.log\\('idx65:', d.chapters[65].content.substring\\(0,200\\)\\); console.log\\('---'\\); console.log\\('idx103:', d.chapters[103].content.substring\\(0,200\\)\\);\")"
+    ]
+  }
+}

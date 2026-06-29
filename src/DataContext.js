@@ -1,0 +1,251 @@
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { supabase } from './supabaseClient';
+import { supabaseAdmin } from './supabaseAdmin';
+
+const DataContext = createContext(null);
+
+export function useData() {
+  return useContext(DataContext);
+}
+
+export function DataProvider({ children }) {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchAll();
+  }, []);
+
+  async function fetchAll() {
+    const [
+      { data: theories },
+      { data: sections },
+      { data: contents },
+      { data: quizRows },
+      { data: codingTheories },
+      { data: codingRows },
+      { data: histRows },
+      { data: conceptRows },
+    ] = await Promise.all([
+      supabase.from('theory').select('*').eq('is_active', true).order('display_order'),
+      supabase.from('theory_section').select('*').eq('is_active', true).order('theory_id').order('display_order'),
+      supabase.from('theory_content').select('*').order('section_id').order('display_order'),
+      supabase.from('theory_quiz').select('*').eq('is_active', true).order('id'),
+      supabase.from('coding_theory').select('*').eq('is_active', true).order('display_order'),
+      supabase.from('coding_quiz').select('*').eq('is_active', true).order('unit_id').order('id'),
+      supabase.from('hist_coding_quiz').select('*').eq('is_active', true).order('id'),
+      supabaseAdmin.from('concept_quiz').select('*').eq('is_active', true).order('id'),
+    ]);
+
+    // theory.json 형식 재구성
+    const theoryData = {
+      units: (theories || []).map(t => ({
+        id: t.id,
+        title: t.title,
+        sections: (sections || []).filter(s => s.theory_id === t.id).map(s => ({
+          id: s.id,
+          title: s.title,
+          contents: (contents || []).filter(c => c.section_id === s.id).map(c => ({
+            heading: c.heading,
+            body: c.body || '',
+            mnemonic: c.mnemonic || '',
+            keywords: c.keywords || [],
+            description: c.description || '',
+            sub: c.sub || '',
+            content_type: c.content_type || 'text',
+          })),
+        })),
+      })),
+    };
+
+    // theoryQuiz.json 형식 재구성
+    const quizData = {
+      chapters: (quizRows || []).map(row => ({
+        id: row.chapter_id,
+        dbId: row.id,
+        title: `${row.exam} Q${row.chapter_id}`,
+        exam: row.exam || '',
+        theory_id: row.theory_id,
+        questions: [{
+          id: 1,
+          question: row.question,
+          answer: row.answer,
+          hint: row.hint || '',
+          explanation: row.explanation || '',
+          tables: row.tables || null,
+        }],
+      })),
+    };
+
+    // unitNames, quizUnitMap 재구성
+    const unitNames = (theories || []).map(t => `${t.id}. ${t.title}`);
+
+    const quizUnitMap = {};
+    (quizRows || []).forEach(row => {
+      if (row.theory_id) {
+        quizUnitMap[row.chapter_id] = parseInt(row.theory_id);
+      }
+    });
+
+    const unitQuizCount = {};
+    Object.values(quizUnitMap).forEach(u => {
+      unitQuizCount[u] = (unitQuizCount[u] || 0) + 1;
+    });
+
+    const getUnitQuizCount = (unitNum) => unitQuizCount[unitNum] || 0;
+    const getQuizUnit = (chapterId) => quizUnitMap[chapterId] || null;
+    const getQuizzesForUnit = (unitNum) =>
+      quizData.chapters.filter(ch => quizUnitMap[ch.id] === unitNum);
+
+    // coding_theory.json 형식 재구성
+    const codingTheory = {
+      chapters: (codingTheories || []).map(ct => ({
+        id: ct.id,
+        title: ct.title,
+        content: ct.content || '',
+        keywords: ct.keywords || [],
+        language: ct.language || 'common',
+      })),
+    };
+
+    // codingQuiz.json 형식 재구성 (unit별 그룹)
+    const unitMap = {};
+    (codingRows || []).forEach(row => {
+      if (!unitMap[row.unit_id]) {
+        unitMap[row.unit_id] = {
+          id: row.unit_id,
+          title: row.unit_title,
+          language: row.language,
+          problems: [],
+        };
+      }
+      unitMap[row.unit_id].problems.push({
+        id: row.id,
+        level: row.level || '',
+        code: row.code,
+        answer: row.answer,
+        explanation: row.explanation || '',
+      });
+    });
+    const codingData = {
+      units: Object.values(unitMap).sort((a, b) => a.id - b.id),
+    };
+
+    // histCodingQuiz.json 형식 재구성 (chapter별 그룹)
+    const histMap = {};
+    (histRows || []).forEach(row => {
+      if (!histMap[row.chapter_id]) {
+        histMap[row.chapter_id] = {
+          id: row.chapter_id,
+          dbId: row.id,
+          title: `${row.exam} Q${row.chapter_id}`,
+          exam: row.exam || '',
+          language: row.language || '',
+          questions: [],
+        };
+      }
+      histMap[row.chapter_id].questions.push({
+        id: row.id,
+        question: row.question,
+        answer: row.answer,
+        hint: row.hint || '',
+        explanation: row.explanation || '',
+      });
+    });
+    const histCoding = {
+      chapters: Object.values(histMap).sort((a, b) => a.id - b.id),
+    };
+
+    const theoryQuizDbMap = {};
+    (quizRows || []).forEach(row => { theoryQuizDbMap[row.chapter_id] = row.id; });
+
+    const histCodingDbMap = {};
+    (histRows || []).forEach(row => {
+      if (!histCodingDbMap[row.chapter_id]) histCodingDbMap[row.chapter_id] = row.id;
+    });
+
+    function parseStateId(stateId) {
+      const parts = stateId.split('-');
+      if (parts[0] === 'tq') {
+        return { quiz_type: 'theory', question_id: theoryQuizDbMap[parseInt(parts[1])] || 0 };
+      } else if (parts[0] === 'cp') {
+        return { quiz_type: 'coding', question_id: parseInt(parts[2]) };
+      } else if (parts[0] === 'hc') {
+        return { quiz_type: 'hist_coding', question_id: histCodingDbMap[parseInt(parts[1])] || 0 };
+      }
+      return null;
+    }
+
+    function dbIdToStateId(quiz_type, question_id) {
+      if (quiz_type === 'theory') {
+        const row = (quizRows || []).find(r => r.id === question_id);
+        return row ? `tq-${row.chapter_id}-1` : null;
+      } else if (quiz_type === 'coding') {
+        const row = (codingRows || []).find(r => r.id === question_id);
+        return row ? `cp-${row.unit_id}-${row.id}` : null;
+      } else if (quiz_type === 'hist_coding') {
+        const row = (histRows || []).find(r => r.id === question_id);
+        return row ? `hc-${row.chapter_id}-1` : null;
+      }
+      return null;
+    }
+
+    const sectionQuizCount = {};
+    (quizRows || []).forEach(row => {
+      if (row.section_id) {
+        sectionQuizCount[row.section_id] = (sectionQuizCount[row.section_id] || 0) + 1;
+      }
+    });
+    const getSectionQuizCount = (sectionId) => sectionQuizCount[sectionId] || 0;
+
+    const conceptQuizBySection = {};
+    (conceptRows || []).forEach(row => {
+      const sid = row.section_id;
+      if (!sid) return;
+      if (!conceptQuizBySection[sid]) conceptQuizBySection[sid] = [];
+      conceptQuizBySection[sid].push({
+        id: row.id,
+        question: row.question,
+        answer: row.answer,
+        hint: row.hint || '',
+        explanation: row.explanation || '',
+      });
+    });
+
+    setData({
+      theoryData,
+      quizData,
+      codingData,
+      codingTheory,
+      histCoding,
+      unitNames,
+      quizUnitMap,
+      getUnitQuizCount,
+      getQuizUnit,
+      getQuizzesForUnit,
+      getSectionQuizCount,
+      conceptQuizBySection,
+      parseStateId,
+      dbIdToStateId,
+      refetch: fetchAll,
+    });
+    setLoading(false);
+  }
+
+  if (loading) {
+    return (
+      <div style={{
+        display: 'flex', justifyContent: 'center', alignItems: 'center',
+        height: '100vh', background: '#0f172a', color: '#94a3b8',
+      }}>
+        데이터 로딩중...
+      </div>
+    );
+  }
+
+  return (
+    <DataContext.Provider value={data}>
+      {children}
+    </DataContext.Provider>
+  );
+}

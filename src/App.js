@@ -1,0 +1,623 @@
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import './App.css';
+import { useData } from './DataContext';
+import TheoryContent from './pages/TheoryPage';
+import CodingContent, { getHistForTheory } from './pages/CodingPage';
+import CodeRunner from './components/CodeRunner';
+import MemoPanel from './components/MemoPanel';
+import AdminPage from './pages/AdminPage';
+import LoginPage from './pages/LoginPage';
+import { supabase } from './supabaseClient';
+import { useStudySync } from './useStudySync';
+import { useSubscription } from './useSubscription';
+
+const codingGroups = [
+  { label: '공통', ids: [], isCommon: true },
+  { label: 'C', ids: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
+  { label: 'Java', ids: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22] },
+  { label: 'Python', ids: [23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33] },
+];
+
+function buildProblemLists(data) {
+  const { quizData, codingData, codingTheory, histCoding, unitNames, quizUnitMap } = data;
+
+  const theoryProblemList = [];
+  unitNames.forEach((_, ui) => {
+    const unitNum = ui + 1;
+    quizData.chapters.forEach(ch => {
+      if (quizUnitMap[ch.id] === unitNum) {
+        ch.questions.forEach(q => {
+          theoryProblemList.push({ id: `tq-${ch.id}-${q.id}`, chId: ch.id, qId: q.id });
+        });
+      }
+    });
+  });
+
+  const codingProblemList = [];
+  codingData.units.forEach(unit => {
+    unit.problems.forEach(p => {
+      codingProblemList.push({ id: `cp-${unit.id}-${p.id}`, unitId: unit.id, pId: p.id });
+    });
+  });
+  const histAdded = new Set();
+  codingTheory.chapters.filter(ch => !ch.title.includes('개요')).forEach(theoryCh => {
+    const related = getHistForTheory(theoryCh.id, histCoding);
+    const byLang = {};
+    related.forEach(hCh => {
+      const l = hCh.language || 'c';
+      if (!byLang[l]) byLang[l] = [];
+      byLang[l].push(hCh);
+    });
+    Object.values(byLang).forEach(group => {
+      group.forEach(hCh => {
+        if (!histAdded.has(hCh.id)) {
+          codingProblemList.push({ id: `hc-${hCh.id}-1`, chId: hCh.id });
+          histAdded.add(hCh.id);
+        }
+      });
+    });
+  });
+  histCoding.chapters.forEach(ch => {
+    if (!histAdded.has(ch.id)) {
+      codingProblemList.push({ id: `hc-${ch.id}-1`, chId: ch.id });
+      histAdded.add(ch.id);
+    }
+  });
+
+  return { theoryProblemList, codingProblemList };
+}
+
+function App() {
+  const data = useData();
+  const { quizData, codingData, codingTheory, histCoding, unitNames, quizUnitMap, getUnitQuizCount, theoryData } = data;
+  const { theoryProblemList, codingProblemList } = buildProblemLists(data);
+
+  const [session, setSession] = useState(null);
+  const [userProfile, setUserProfile] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [showAdmin, setShowAdmin] = useState(() => window.location.hash === '#admin');
+  const [category, setCategory] = useState('coding');
+  const [subTab, setSubTab] = useState('learn');
+  const [sidebarWidth, setSidebarWidth] = useState(280);
+  const [openSectionIdxes, setOpenSectionIdxes] = useState([0]);
+  const [viewSectionIdx, setViewSectionIdx] = useState(0);
+  const [selectedChapterId, setSelectedChapterId] = useState(null);
+  const [theoryQuizCat, setTheoryQuizCat] = useState('all');
+  const mainRef = useRef(null);
+  const [focusedCell, setFocusedCell] = useState(null);
+  const [openCodingGroup, setOpenCodingGroup] = useState('C');
+  const [theorySortBy, setTheorySortBy] = useState('unit');
+  const [panelMode, setPanelMode] = useState('memo');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [rightPanelWidth, setRightPanelWidth] = useState(300);
+  const [theme, setTheme] = useState(() => document.documentElement.getAttribute('data-theme') || 'dark');
+  const [showProfile, setShowProfile] = useState(false);
+  const isResizing = useRef(false);
+  const isResizingRight = useRef(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session: s } }) => {
+      setSession(s);
+      if (s) fetchProfile(s.user.id);
+      else setAuthLoading(false);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => {
+      setSession(s);
+      if (s) fetchProfile(s.user.id);
+      else { setUserProfile(null); setAuthLoading(false); window.location.hash = ''; }
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const fetchProfile = async (authId) => {
+    const { data } = await supabase.from('users').select('*').eq('auth_id', authId).single();
+    setUserProfile(data);
+    if (data?.is_admin && window.location.hash !== '#admin') window.location.hash = '#admin';
+    setAuthLoading(false);
+  };
+
+  useEffect(() => {
+    const onHash = () => setShowAdmin(window.location.hash === '#admin');
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  const goAdmin = () => { window.location.hash = '#admin'; };
+  const goStudy = () => { window.location.hash = ''; };
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    setSession(null);
+    setUserProfile(null);
+    window.location.hash = '';
+  };
+
+  useEffect(() => {
+    const onMouseMove = (e) => {
+      if (isResizing.current) {
+        setSidebarWidth(Math.max(200, Math.min(450, e.clientX)));
+      }
+      if (isResizingRight.current) {
+        setRightPanelWidth(Math.max(220, Math.min(500, window.innerWidth - e.clientX)));
+      }
+    };
+    const onMouseUp = () => { isResizing.current = false; isResizingRight.current = false; document.body.style.cursor = ''; document.body.style.userSelect = ''; };
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+    return () => { window.removeEventListener('mousemove', onMouseMove); window.removeEventListener('mouseup', onMouseUp); };
+  }, []);
+
+  const { problemStates, userAnswers, updateState, saveUserAnswer, cycleState, starredProblems, unstarProblem, loaded: studyLoaded } = useStudySync(userProfile, data);
+  const { isSubscribed, isTheoryUnitLocked, isSectionLocked, isContentLocked, isCodingUnitLocked, isQuizLocked } = useSubscription(userProfile);
+
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    if (next === 'dark') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', next);
+  };
+
+  useEffect(() => {
+    if (mainRef.current) mainRef.current.scrollTop = 0;
+  }, [category, subTab, selectedChapterId, openCodingGroup]);
+
+
+  const currentProblems = category === 'theory' ? theoryProblemList :
+                          category === 'coding' ? codingProblemList : [];
+
+  const stateSymbol = (s) => {
+    if (s === 'correct') return '●';
+    if (s === 'triangle') return '△';
+    if (s === 'wrong') return '✕';
+    return '○';
+  };
+
+  const stateClass = (s) => {
+    if (s === 'correct') return 'st-correct';
+    if (s === 'triangle') return 'st-triangle';
+    if (s === 'wrong') return 'st-wrong';
+    return 'st-none';
+  };
+
+  const handleSectionToggle = (idx) => {
+    setOpenSectionIdxes(prev =>
+      prev.includes(idx) ? prev.filter(i => i !== idx) : [...prev, idx]
+    );
+    setViewSectionIdx(idx);
+    setSelectedChapterId(null);
+  };
+
+  const handleTopicSelect = (chId) => {
+    setSelectedChapterId(chId);
+  };
+
+  const scrollTo = (id) => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const currentUnitLabel = (() => {
+    if (category === 'theory') return subTab === 'quiz' ? (theoryQuizCat !== 'all' ? unitNames[theoryQuizCat - 1] : '이론 기출') : (viewSectionIdx != null ? unitNames[viewSectionIdx] : '이론 전체');
+    if (category === 'coding') return subTab === 'hist' ? '코딩 기출' : (openCodingGroup || '코딩 전체');
+    return '오답';
+  })();
+
+  const unitProblems = (() => {
+    if (category === 'theory') {
+      if (subTab === 'quiz') {
+        if (theoryQuizCat === 'all') return theoryProblemList;
+        return theoryProblemList.filter(p => quizUnitMap[parseInt(p.id.split('-')[1])] === theoryQuizCat);
+      }
+      if (viewSectionIdx == null) return theoryProblemList;
+      const unitNum = viewSectionIdx + 1;
+      return theoryProblemList.filter(p => {
+        const chId = parseInt(p.id.split('-')[1]);
+        return quizUnitMap[chId] === unitNum;
+      });
+    }
+    if (category === 'coding') {
+      if (subTab === 'hist') return codingProblemList.filter(p => p.id.startsWith('hc-'));
+      if (!openCodingGroup) return codingProblemList.filter(p => p.id.startsWith('cp-'));
+      const group = codingGroups.find(g => g.label === openCodingGroup);
+      if (!group) return codingProblemList;
+      const ids = new Set(group.ids);
+      return codingProblemList.filter(p => {
+        const uid = parseInt(p.id.split('-')[1]);
+        return ids.has(uid);
+      });
+    }
+    return [...theoryProblemList, ...codingProblemList].filter(p => starredProblems.has(p.id));
+  })();
+
+  const unitTotal = unitProblems.length;
+  const unitSolved = unitProblems.filter(p => problemStates[p.id] && problemStates[p.id] !== 'none').length;
+  const unitWrong = unitProblems.filter(p => problemStates[p.id] === 'wrong').length;
+  const unitPct = unitTotal > 0 ? Math.round((unitSolved / unitTotal) * 100) : 0;
+
+  if (authLoading || (session && !studyLoaded)) {
+    return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: 'var(--bg-base)', color: 'var(--text-muted)' }}>로딩중...</div>;
+  }
+
+  if (!session) {
+    return <LoginPage />;
+  }
+
+  if (showAdmin && userProfile?.is_admin) {
+    return <AdminPage onBack={goStudy} userName={userProfile?.name || userProfile?.email} refetch={data.refetch} />;
+  }
+
+  return (
+    <div className="app-layout">
+      <header className="top-bar">
+        <div className="top-bar-brand">
+          <div className="top-bar-logo">정</div>
+          <span className="top-bar-title">정처기 스터디</span>
+        </div>
+        <div className="top-bar-right">
+          {userProfile?.is_admin && (
+            <button className="admin-link" onClick={goAdmin}>관리자</button>
+          )}
+          <button className="admin-link" onClick={toggleTheme}>{theme === 'dark' ? '☀️' : '🌙'}</button>
+          <button className="top-bar-user" onClick={() => setShowProfile(!showProfile)}>{userProfile?.name || session.user.email}</button>
+          <button className="admin-link" onClick={handleLogout}>로그아웃</button>
+        </div>
+        {showProfile && (
+          <div className="profile-dropdown">
+            <div className="profile-header">{userProfile?.name || '사용자'}</div>
+            <div className="profile-email">{session.user.email}</div>
+            <div className="profile-divider" />
+            <div className="profile-row"><span className="profile-label">가입일</span><span className="profile-value">{userProfile?.created_at ? new Date(userProfile.created_at).toLocaleDateString('ko-KR') : '-'}</span></div>
+            <div className="profile-row"><span className="profile-label">구독 시작</span><span className="profile-value">{userProfile?.subscription_start ? new Date(userProfile.subscription_start).toLocaleDateString('ko-KR') : '미구독'}</span></div>
+            <div className="profile-row"><span className="profile-label">구독 종료</span><span className="profile-value">{userProfile?.subscription_end ? new Date(userProfile.subscription_end).toLocaleDateString('ko-KR') : '-'}</span></div>
+            <div className="profile-row"><span className="profile-label">구독 상태</span><span className={`profile-value ${userProfile?.subscription_end && new Date(userProfile.subscription_end) > new Date() ? 'profile-active' : 'profile-inactive'}`}>{userProfile?.subscription_end && new Date(userProfile.subscription_end) > new Date() ? '구독중' : '미구독'}</span></div>
+          </div>
+        )}
+      </header>
+      <div className="app-body">
+      <aside className={`sidebar ${sidebarOpen ? '' : 'sidebar-hidden'}`} style={sidebarOpen ? { width: sidebarWidth } : undefined}>
+        {sidebarOpen && (
+        <>
+        <div className="sidebar-fixed-top">
+          <div className="category-pill">
+            {[
+              { key: 'coding', label: '코딩' },
+              { key: 'theory', label: '이론' },
+              { key: 'past', label: '오답' },
+            ].map(c => (
+              <button key={c.key}
+                className={`cat-pill-btn ${category === c.key ? 'active' : ''}`}
+                onClick={() => { setCategory(c.key); setSubTab(c.key === 'past' ? 'wrong-concepts' : 'learn'); setOpenSectionIdxes(c.key === 'theory' ? [0] : []); setSelectedChapterId(null); setPanelMode(c.key === 'coding' ? 'code' : 'memo'); }}
+              >{c.label}</button>
+            ))}
+          </div>
+
+          {category === 'theory' && (
+              <div className="sub-tabs-line">
+                <button className={`sub-tab-line ${subTab === 'learn' ? 'active' : ''}`}
+                  onClick={() => { setSubTab('learn'); }}>개념</button>
+                <button className={`sub-tab-line ${subTab === 'quiz' ? 'active' : ''}`}
+                  onClick={() => { setSubTab('quiz'); }}>기출학습</button>
+              </div>
+          )}
+
+          {category === 'coding' && (
+              <div className="sub-tabs-line">
+                <button className={`sub-tab-line ${subTab === 'learn' ? 'active' : ''}`}
+                  onClick={() => setSubTab('learn')}>개념</button>
+                <button className={`sub-tab-line ${subTab === 'hist' ? 'active' : ''}`}
+                  onClick={() => setSubTab('hist')}>기출학습</button>
+              </div>
+          )}
+
+          {category === 'past' && (
+            <div className="sub-tabs-line">
+              <button className={`sub-tab-line ${subTab === 'wrong-concepts' ? 'active' : ''}`}
+                onClick={() => setSubTab('wrong-concepts')}>개념</button>
+              <button className={`sub-tab-line ${subTab === 'wrong-problems' ? 'active' : ''}`}
+                onClick={() => setSubTab('wrong-problems')}>문제</button>
+            </div>
+          )}
+        </div>
+
+        <div className="sidebar-scroll">
+          {category === 'theory' && (
+            <>
+              {subTab === 'learn' && (
+                <div className="toc-list">
+                  <div className="toc-sort-bar">
+                    <button className={`toc-sort-btn ${theorySortBy === 'unit' ? 'active' : ''}`} onClick={() => setTheorySortBy('unit')}>단원별</button>
+                    <button className={`toc-sort-btn ${theorySortBy === 'freq' ? 'active' : ''}`} onClick={() => setTheorySortBy('freq')}>출제빈도별</button>
+                  </div>
+                  {(() => {
+                    const freqOrder = [10,7,8,6,1,3,0,4,9,11,5,2];
+                    const indices = theorySortBy === 'freq' ? freqOrder : unitNames.map((_, i) => i);
+                    return indices.map(idx => {
+                    const name = unitNames[idx];
+                    const unitNum = idx + 1;
+                    const unitId = String(unitNum).padStart(2, '0');
+                    const locked = isTheoryUnitLocked(unitId);
+                    const cnt = getUnitQuizCount(unitNum);
+                    const tier = cnt >= 5 ? 'hot' : cnt >= 3 ? 'warm' : 'cool';
+                    const isOpen = viewSectionIdx === idx;
+                    const unit = theoryData?.units?.[idx];
+                    const freqLevel = { '02':4,'07':4,'08':4,'09':4,'11':4,'04':3,'01':2,'03':1,'05':1,'06':1,'10':1,'12':1 }[unitId] || 1;
+                    const freqPct = { '02':95,'07':95,'08':95,'09':95,'11':100,'04':70,'01':60,'03':0,'05':30,'06':25,'10':15,'12':15 }[unitId] || 0;
+                    return (
+                      <div key={idx} className="toc-section">
+                        <button
+                          className={`toc-section-btn ${isOpen ? 'active' : ''} ${locked ? 'toc-locked' : ''}`}
+                          onClick={() => { if (!locked) { setViewSectionIdx(isOpen ? null : idx); setSelectedChapterId(null); } }}
+                        >
+                          <span className="toc-section-label">{locked ? '🔒 ' : ''}<span className="freq-icon"><span className="freq-bar-group">{[1,2,3,4].map(n => <span key={n} className={`freq-bar ${n <= freqLevel ? 'freq-on' : 'freq-off'}`} />)}</span><span className="freq-pct">{freqPct}%</span></span>{name}</span>
+                          {!locked && cnt > 0 && <span className={`toc-quiz-count tqc-${tier}`}>{cnt}</span>}
+                          <span className="toc-arrow">{isOpen ? '▾' : '▸'}</span>
+                        </button>
+                        {isOpen && unit && (
+                          <div className="toc-subtopics">
+                            {unit.sections.map((sec, si) => (
+                              <button key={si} className={`toc-subtopic ${selectedChapterId === sec.id ? 'active' : ''}`}
+                                onClick={() => { setSelectedChapterId(sec.id); scrollTo(`theory-sec-${unitNum}-${sec.id}`); }}>
+                                <span className="toc-subtopic-label">{sec.title.replace(/^\(\d+\)\s*/, '')}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  });
+                  })()}
+                </div>
+              )}
+
+              {subTab === 'quiz' && (
+                <>
+                  <div className="toc-list">
+                    <div className="toc-sort-bar">
+                      <button className={`toc-sort-btn ${theorySortBy === 'unit' ? 'active' : ''}`} onClick={() => setTheorySortBy('unit')}>단원별</button>
+                      <button className={`toc-sort-btn ${theorySortBy === 'freq' ? 'active' : ''}`} onClick={() => setTheorySortBy('freq')}>출제빈도별</button>
+                    </div>
+                    {(() => {
+                      const freqOrder = [10,7,8,6,1,3,0,4,9,11,5,2];
+                      const indices = theorySortBy === 'freq' ? freqOrder : unitNames.map((_, i) => i);
+                      return indices.map(si => {
+                      const name = unitNames[si];
+                      const unitNum = si + 1;
+                      const unitId = String(unitNum).padStart(2, '0');
+                      const locked = isTheoryUnitLocked(unitId);
+                      const count = getUnitQuizCount(unitNum);
+                      const freqLevel = { '02':4,'07':4,'08':4,'09':4,'11':4,'04':3,'01':2,'03':1,'05':1,'06':1,'10':1,'12':1 }[unitId] || 1;
+                      const freqPct = { '02':95,'07':95,'08':95,'09':95,'11':100,'04':70,'01':60,'03':0,'05':30,'06':25,'10':15,'12':15 }[unitId] || 0;
+                      return (
+                        <button key={si}
+                          className={`toc-subtopic ${theoryQuizCat === unitNum ? 'active' : ''} ${locked ? 'toc-locked' : ''}`}
+                          onClick={() => {
+                            if (locked) return;
+                            const next = theoryQuizCat === unitNum ? 'all' : unitNum;
+                            setTheoryQuizCat(next);
+                            if (next !== 'all') scrollTo(`theory-cat-${unitNum}`);
+                          }}
+                          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span className="toc-subtopic-label">{locked ? '🔒 ' : ''}<span className="freq-icon"><span className="freq-bar-group">{[1,2,3,4].map(n => <span key={n} className={`freq-bar ${n <= freqLevel ? 'freq-on' : 'freq-off'}`} />)}</span><span className="freq-pct">{freqPct}%</span></span>{name}</span>
+                          {!locked && count > 0 && <span className="toc-quiz-count tqc-cool">{count}</span>}
+                        </button>
+                      );
+                      });
+                    })()}
+                  </div>
+                </>
+              )}
+            </>
+          )}
+
+          {category === 'coding' && (
+            <>
+              {subTab === 'learn' && (
+                <div className="toc-list">
+                  {codingGroups.map(group => {
+                    const groupLocked = !isSubscribed && group.label !== '공통' && group.label !== 'C';
+                    return (
+                    <div key={group.label} className="toc-section">
+                      <button
+                        className={`toc-section-btn ${openCodingGroup === group.label ? 'active' : ''} ${groupLocked ? 'toc-locked' : ''}`}
+                        onClick={() => { if (groupLocked) return; setOpenCodingGroup(openCodingGroup === group.label ? null : group.label); }}
+                      >
+                        <span className="toc-section-label">{groupLocked ? '🔒 ' : ''}{group.label}</span>
+                        <span className="toc-arrow">{openCodingGroup === group.label ? '▾' : '▸'}</span>
+                      </button>
+                      {openCodingGroup === group.label && group.isCommon && (
+                        <div className="toc-subtopics">
+                          {codingTheory.chapters.filter(ch => ch.language === 'common' && !ch.title.includes('개요')).slice(0, isSubscribed ? undefined : 1).map(ch => (
+                            <button key={ch.id} className="toc-subtopic"
+                              onClick={() => scrollTo(`common-theory-${ch.id}`)}>
+                              <span className="toc-subtopic-label">{ch.title.replace(/^\(\d+\)\s*/, '')}</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {openCodingGroup === group.label && !group.isCommon && (
+                        <div className="toc-subtopics">
+                          {group.ids.slice(0, isSubscribed ? undefined : 1).map(id => {
+                            const unit = codingData.units.find(u => u.id === id);
+                            if (!unit) return null;
+                            return (
+                              <button key={id} className="toc-subtopic"
+                                onClick={() => scrollTo(`coding-${id}`)}>
+                                <span className="toc-subtopic-label">{unit.title.replace(/^(C |Java |Python )/, '')}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {subTab === 'hist' && (
+                <>
+                  <div className="sidebar-label">언어별</div>
+                  <div className="toc-list">
+                    {['C', 'Java', 'Python'].map(lang => {
+                      const cnt = histCoding.chapters.filter(ch => (ch.language || 'c').toLowerCase() === lang.toLowerCase()).length;
+                      return (
+                        <button key={lang} className="toc-item"
+                          onClick={() => scrollTo(`hist-lang-${lang.toLowerCase()}`)}
+                          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span className="toc-subtopic-label">{lang}</span>
+                          {cnt > 0 && <span className="toc-quiz-count tqc-cool">{isSubscribed ? cnt : Math.min(cnt, 2)}</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {!isSubscribed && <div className="toc-lock-hint">무료: 첫 2문제만 제공</div>}
+                </>
+              )}
+
+            </>
+          )}
+
+        </div>
+        </>
+        )}
+      </aside>
+      <button className="sidebar-edge-toggle" onClick={() => setSidebarOpen(!sidebarOpen)}>
+        {sidebarOpen ? '‹' : '›'}
+      </button>
+      <div className="resize-handle" style={sidebarOpen ? {} : { display: 'none' }} onMouseDown={() => { isResizing.current = true; document.body.style.cursor = 'col-resize'; document.body.style.userSelect = 'none'; }} />
+
+      <main className="main-area" ref={mainRef}>
+            {category === 'theory' && (
+              <TheoryContent
+                mode={subTab}
+                selectedChapterId={selectedChapterId}
+                openSectionIdx={viewSectionIdx}
+                problemStates={problemStates}
+                onStateChange={updateState}
+                userAnswers={userAnswers}
+                saveUserAnswer={saveUserAnswer}
+                isSubscribed={isSubscribed}
+                isTheoryUnitLocked={isTheoryUnitLocked}
+                isSectionLocked={isSectionLocked}
+                isContentLocked={isContentLocked}
+                isQuizLocked={isQuizLocked}
+              />
+            )}
+            {category === 'coding' && (
+              <CodingContent mode={subTab} problemStates={problemStates} onStateChange={updateState}
+                userAnswers={userAnswers} saveUserAnswer={saveUserAnswer}
+                activeUnitIds={subTab === 'learn' ? (codingGroups.find(g => g.label === openCodingGroup) || codingGroups[1]).ids : null}
+                showCommonOnly={subTab === 'learn' && openCodingGroup === '공통'}
+                isCodingUnitLocked={isCodingUnitLocked}
+                isSubscribed={isSubscribed} />
+            )}
+            {category === 'past' && (
+              <TheoryContent
+                mode={subTab}
+                problemStates={problemStates}
+                onStateChange={updateState}
+                userAnswers={userAnswers}
+                saveUserAnswer={saveUserAnswer}
+                isSubscribed={isSubscribed}
+                isTheoryUnitLocked={isTheoryUnitLocked}
+                isSectionLocked={isSectionLocked}
+                isContentLocked={isContentLocked}
+                isQuizLocked={isQuizLocked}
+                starredProblems={starredProblems}
+                unstarProblem={unstarProblem}
+              />
+            )}
+      </main>
+
+        <div className="resize-handle" onMouseDown={() => { isResizingRight.current = true; document.body.style.cursor = 'col-resize'; document.body.style.userSelect = 'none'; }} />
+        <aside className="right-panel" style={{ width: rightPanelWidth }}>
+          <div className="rp-stats-card">
+            <div className="rp-stats-left">
+              <div className="rp-stats-label">{currentUnitLabel}</div>
+              <div className="rp-stats-nums">
+                <span className="rp-stats-wrong-label">오답 </span>
+                <span className={unitWrong > 0 ? 'rp-stats-wrong' : 'rp-stats-total'}>{unitWrong}</span>
+                <span className="rp-stats-total">/{unitTotal}</span>
+              </div>
+            </div>
+            <div className="rp-ring" style={{ background: `conic-gradient(var(--accent) 0 ${unitPct}%, var(--border) ${unitPct}% 100%)` }}>
+              <div className="rp-ring-inner">{unitPct}%</div>
+            </div>
+          </div>
+          <div className="rp-tab-line">
+            <button className={`sub-tab-line ${panelMode === 'memo' ? 'active' : ''}`}
+              onClick={() => setPanelMode('memo')}>메모</button>
+            <button className={`sub-tab-line ${panelMode === 'code' ? 'active' : ''}`}
+              onClick={() => setPanelMode('code')}>코드</button>
+          </div>
+          <div className="rp-content">
+            {panelMode === 'memo' ? <MemoPanel /> : <CodeRunner isSubscribed={isSubscribed} />}
+          </div>
+          {(() => {
+            let problems, label;
+            if (category === 'theory' && subTab === 'learn') {
+              if (viewSectionIdx == null) {
+                problems = theoryProblemList; label = '이론 전체';
+              } else {
+                const unitNum = viewSectionIdx + 1;
+                problems = theoryProblemList.filter(p => quizUnitMap[parseInt(p.id.split('-')[1])] === unitNum);
+                label = unitNames[viewSectionIdx] || '문제';
+              }
+            } else if (category === 'theory' && subTab === 'quiz') {
+              let fp = currentProblems;
+              if (theoryQuizCat !== 'all') fp = currentProblems.filter(p => quizUnitMap[parseInt(p.id.split('-')[1])] === theoryQuizCat);
+              problems = fp; label = theoryQuizCat !== 'all' ? `${unitNames[theoryQuizCat - 1]} 문제` : '전체 문제';
+            } else if (category === 'coding') {
+              const fp = currentProblems.filter(p => subTab === 'hist' ? p.id.startsWith('hc-') : p.id.startsWith('cp-'));
+              if (subTab === 'learn') {
+                if (!openCodingGroup) {
+                  problems = fp; label = '코딩 전체';
+                } else {
+                  const group = codingGroups.find(g => g.label === openCodingGroup);
+                  if (!group || group.isCommon) return null;
+                  const ids = new Set(group.ids);
+                  problems = fp.filter(p => ids.has(parseInt(p.id.split('-')[1])));
+                  label = `${group.label} 문제`;
+                }
+              } else { problems = fp; label = '기출 문제'; }
+            } else if (category === 'past') {
+              problems = [...theoryProblemList, ...codingProblemList].filter(p => starredProblems.has(p.id));
+              label = '오답 현황';
+            } else { return null; }
+            const fc = problems.filter(p => problemStates[p.id] === 'correct').length;
+            return (
+              <>
+                <div className="rp-divider" />
+                <div className="rp-status-section">
+                  <div className="sidebar-label">
+                    {label}
+                    <span className="status-summary">{category === 'past' ? `${problems.length}개` : `${fc}/${problems.length}`}</span>
+                  </div>
+                  <div className="status-grid">
+                    {problems.map((p, idx) => {
+                      const s = problemStates[p.id] || 'none';
+                      return (
+                        <button key={p.id}
+                          className={`status-cell ${stateClass(s)} ${focusedCell === p.id ? 'st-focused' : ''}`}
+                          onClick={() => { if (focusedCell === p.id) cycleState(p.id); else { scrollTo(`problem-${p.id}`); setFocusedCell(p.id); } }}
+                          data-tip={idx + 1}
+                        >{stateSymbol(s)}</button>
+                      );
+                    })}
+                  </div>
+                  <div className="status-legend">
+                    {category !== 'past' && <><span className="legend-item st-none">○ 미풀이</span><span className="legend-item st-correct">● 정답</span></>}
+                    <span className="legend-item st-triangle">△ 애매</span>
+                    <span className="legend-item st-wrong">✕ 오답</span>
+                  </div>
+                </div>
+              </>
+            );
+          })()}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+export default App;

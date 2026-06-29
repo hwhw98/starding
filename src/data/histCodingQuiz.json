@@ -1,0 +1,1726 @@
+{
+  "chapters": [
+    {
+      "id": 1,
+      "title": "2020년 1회 Q17",
+      "exam": "2020_1",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C언어로 작성된 코드이다. 코드의 실행 결과를 쓰시오. (단, 출력문의 출력 서식을 준수하시오.)\n#include \nvoid align(int a[ ]) {\nint temp;\nfor (int i = 0; i < 4; i++) {\n  for (int j=0; j < 4 - i; j++)  {\n    if (a[j]> a[j+1]) {\n      temp = a[j];\n      a[j] = a[j+1];\n      a[j+1] = temp;\n    }\n  }\n}\n\nmain( ) {\n    int a[ ] = { 85, 75, 50, 100, 95 };\n    align(a);\n     for (int i = 0; i < 5; i++) printf(\"%d \", a[i]);\n}",
+          "answer": "50 75 85 95 100",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "2020년 1회 Q18",
+      "exam": "2020_1",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C언어로 작성된 코드이다. 코드의 실행 결과를 쓰시오. (단, 출력문의 출력 서식을 준수하시오.)\n#include \nmain( ) {\n   int c = 1;\n   switch (3) {\n      case 1: c += 3;\n      case 2: c++;\n      case 3: c = 0;\n      case 4: c += 3;\n      case 5: c -= 10;\n      default: c--;\n   }\n   printf(\"%d\", c);\n}",
+          "answer": "-8",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "2020년 1회 Q19",
+      "exam": "2020_1",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 Java언어로 작성된 코드이다. 코드의 실행 결과를 쓰시오. (단, 출력문의 출력 서식을 준수하시오.)\npublic class Test {\n   static int[ ] arr( ) {\n     int a[ ] = new int[4];\n     int b = a.length;\n     for(int i = 0; i < b; i++)\n        a[i] = i;\n     return a;\n  }\n\n  public static void main(String[ ] args) {\n     int a[ ] = arr( );\n     for(int i = 0; i < a.length; i++)\n        System.out.print(a[i] + \" \");\n  }\n}",
+          "answer": "0 1 2 3",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "2020년 2회 Q2",
+      "exam": "2020_2",
+      "language": "python",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 파이썬(Python) 스크립트의 실행 결과를 적으시오.\n>>> asia={\"한국\", \"중국\", \"일본\"}\n>>> asia.add(\"베트남\")\n>>> asia.add(\"중국\")\n>>> asia.remove(\"일본\")\n>>> asia.update([\"홍콩\", \"한국\", \"태국\"])\n>>> print(asia)",
+          "answer": "{\"한국\", \"중국\", \"베트남\", \"홍콩\", \"태국\"}\n(순서 무관)",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "2020년 2회 Q5",
+      "exam": "2020_2",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음에 제시된 자바(Java) 프로그램이 [처리 결과]와 같은 결과를 출력할 때, 자바 프로그램의 ( ? )에 들어갈 표현을 대소문자를 구별하여 쓰시오.\n[처리결과] \nChild\n\nclass Parent {\n    void show() {\n        System.out.println(\"Parent\");\n    }\n}\nclass Child extends Parent {\n    void show() {\n        System.out.println(\"Child\");\n    }\n}\npublic class Exam {\n    public static void main(String[] args) {\n        Parent pa = (  ?  ) Child();\n        pa.show();\n    }\n}",
+          "answer": "new",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "2020년 2회 Q19",
+      "exam": "2020_2",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 자바(Java) 프로그램을 실행한 출력 결과를 쓰시오.\nclass A {\n  int a;\n  public A(int n) {\n      a = n;\n  }\n\n  public void print() {\n    System.out.println(\"a=\" +  a);\n  }\n}\n\nclass B extends A {\n  public B(int n) {\n    super(n);\n    super.print();\n  }\n}\n\npublic class Exam {\n  public static void main(String[] args) {\n    B obj = new B(10);\n  }\n}",
+          "answer": "a=10",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "2020년 3회 Q2",
+      "exam": "2020_3",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음의 출력 결과를 쓰시오.\n#include <stdio.h>\nvoid main() {\n    int c=0;\n    int i=0;\n        while(i<10) {\n    \ti++;\n        c *= i;\n    }\n    printf(\"%d\", c);\n}",
+          "answer": "0 (숫자 0)",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "2020년 3회 Q5",
+      "exam": "2020_3",
+      "language": "python",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음의 출력 결과를 쓰시오.\npublic class Test{\n    public static void main(String []args){\n        int i=0;\n        int sum=0;\n        while (i<10){\n            i++;\n            if(i%2==1)\n              continue;\n        sum += i;\n        }\n    System.out.print(sum);\n    }\n}",
+          "answer": "30",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "2020년 3회 Q13",
+      "exam": "2020_3",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C언어 소스 코드이다. 출력 결과를 쓰시오.\n#include <studio.h>\nint r1(){\n\treturn 4;\n}\nint r10(){\n\treturn (30+r1());\n}\nint r100(){\n\treturn (200+r10());\n}\nint main(){\n\tprintf(\"%d\\n\", r100());\n    return 0;\n}",
+          "answer": "234",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "2020년 3회 Q15",
+      "exam": "2020_3",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 자바(Java) 코드이다. 출력 결과를 쓰시오.\nclass Vehicle {\n    private String name;\n\n    public void setName(String val) {\n        name = val;\n    }\n\n    public String getName() {\n        return \"vehicle name:\" + name;\n    }\n}\n\nclass Car extends Vehicle {\n    public Car(String val) {\n        setName(val);\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Vehicle obj = new Car(\"Spark\");\n        System.out.println(obj.getName());\n    }\n}",
+          "answer": "vehicle name : Spark",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "2020년 3회 Q17",
+      "exam": "2020_3",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 자바(Java) 코드이다. 출력 결과를 쓰시오.\npublic class Test{\n    public static void main(String []args){\n        int i=0;\n        int sum=0;\n        while (i＜10){\n            i++;\n            if(i%2==1)\n              continue;\n        sum += i;\n        }\n    System.out.print(sum);\n    }\n}",
+          "answer": "30",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "2020년 4회 Q5",
+      "exam": "2020_4",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 n이 10일 때, 10을 2진수로 변환하는 자바 소스 코드이다. A, B 괄호 안에 알맞은 값을 적으시오.\nclass good {\n    public static void main (String[] args) {\n    \tint[]a = new int[8];\n        int i=0; int n=10;\n        while (   괄호 A    ) {\n          a[i++] = (    괄호 B    );\n          n /= 2;\n       }\n      for(i=7; i>=0; i--){\n          System.out.print(a[i]);\n      }\n   }\n}",
+          "answer": "(A) n > 0 or n >=1 or i < 8 or i <= 7\n(B) n%2 or n&1",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "2020년 4회 Q6",
+      "exam": "2020_4",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 자바 소스 코드이다. 출력 결과를 보고 괄호 A, B에 알맞은 값을 적으시오.\npublic class good {\n    public static void main(String[] args) {\n    int[][]a = new int[( 괄호A )][( 괄호B )];\n    for(int i = 0; i < 3; i++){\n        for(int j=0; j < 5; j++){\n        a[i][j] = j*3+(i+1);\n        System.out.print(a[i][j]+\"\");\n      }\n      System.out.println();\n      }\n   }\n} \n\n\n[출력 결과] \n1 4 7 10 13\n2 5 8 11 14\n3 6 9 12 15",
+          "answer": "(A) 3\n(B) 5",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "2020년 4회 Q9",
+      "exam": "2020_4",
+      "language": "python",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 파이썬 소스 코드이다. 출력 결과를 쓰시오.\nlol = [[1,2,3],[4,5],[6,7,8,9]]\nprint(lol[0])\nprint(lol[2][1])\nfor sub in lol:\n    for item in sub:\n        print(item, end = '')\n    print()",
+          "answer": "[1, 2, 3]\n7\n123\n45\n6789",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "2020년 4회 Q18",
+      "exam": "2020_4",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C언어 소스 코드이다. 출력 값을 쓰시오.\n#include \n\nint main() {\n   char *p = \"KOREA\";\n   printf(\"%s\\n\", p);\n   printf(\"%s\\n\", p + 3);\n   printf(\"%c\\n\", *p);\n   printf(\"%c\\n\", *(p + 3));\n   printf(\"%c\\n\", *p + 2);\n   return 0;\n}",
+          "answer": "KOREA\nEA\nK\nE\nM",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "2020년 4회 Q19",
+      "exam": "2020_4",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 자바(Java) 소스 코드이다. 출력 결과를 쓰시오.\nclass Parent {\n  public int compute(int num){\n    if(num <=1) return num;\n    return compute(num-1) + compute(num-2);\n  }\n}\n\nclass Child extends Parent {\n  public int compute(int num){\n    if(num<=1) return num;\n    return compute(num-1) + compute(num-3);\n  }\n}\n\nclass Good {\n  public static void main (String[] args){\n    parent obj = new Child();\n    System.out.print(obj.compute(4));\n  }\n}",
+          "answer": "1",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "2021년 1회 Q5",
+      "exam": "2021_1",
+      "language": "python",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 파이썬 코드이다. 출력 결과를 쓰시오.\nclass good :\n\tli = [\"seoul\", \"kyeonggi\",\"inchon\",\"daejeon\",\"daegu\",\"pusan\"]\n\ng = good()\nstr01 = ''\nfor i in g.li:\n\tstr01 = str01 + i[0]\n    \nprint(str01)",
+          "answer": "skiddp",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "2021년 1회 Q7",
+      "exam": "2021_1",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 Java 프로그램 결과를 쓰시오.\npublic class QfranTest{\n     public static void main(String []args){\n        int a[][] = {{45, 50, 75}, {89}};\n        System.out.println(a[0].length);\n        System.out.println(a[1].length);\n        System.out.println(a[0][0]);\n        System.out.println(a[0][1]);\n        System.out.println(a[1][0]);\n     }\n}",
+          "answer": "3\n1\n45\n50\n89",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "title": "2021년 1회 Q15",
+      "exam": "2021_1",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C언어 프로그램이다. 실행 결과를 쓰시오.\n#include \n\nstruct good {\n    char name[10];\n    int age;\n };\n \n void main(){\n \tstruct good s[] = {\"Kim\",28,\"Lee\",38,\"Seo\",50,\"Park\",35};\n    \n    struct good *p;\n    p = s;\n    p++;\n    printf(\"%s\\n\", p-> name);\n    printf(\"%s\\n\", p-> age);\n}",
+          "answer": "Lee\n38",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "title": "2021년 1회 Q17",
+      "exam": "2021_1",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 Java 프로그램이다. 실행 결과를 쓰시오.\npublic class good {\n  public static void main(String[] args){\n    int i, j;\n    for(j=0, i=0; i<=5; i++){\n    j+=i;\n    System.out.print(i);\n    if(i==5){\n    System.out.print(\"=\");\n    System.out.print(j);\n   }else{\n   \tSystem.out.print(\"+\");\n\t}\n   }\n  }\n }",
+          "answer": "0 + 1 + 2 + 3 + 4 + 5 = 15",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "title": "2021년 2회 Q7",
+      "exam": "2021_2",
+      "language": "python",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 파이썬 코드의 결과를 적으시오.\na = 100\nresult = 0\nfor i in range(1,3):\n   result = a >> i\n   result = result + 1\nprint(result)",
+          "answer": "26",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "title": "2021년 2회 Q16",
+      "exam": "2021_2",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C언어에 관한 소스코드이다. 실행 결과값을 작성하시오.\nint mp(int base, int exp);\nint main(){\n   int res;\n   res = mp(2,10);\n   printf(\"%d\",res);\n   return 0;\n}\n\nint mp(int base, int exp) {\n   int res = 1;\n   for(int i=0; i < exp; i++){\n      res = res * base;\n   }\n   \n   return res;\n}",
+          "answer": "1024",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "title": "2021년 2회 Q17",
+      "exam": "2021_2",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "이것은 클래스 내에서 객체 생성 없이 사용할 수 있는 메소드이다. 다음의 출력 결과를 보고 괄호안에 알맞은 답안을 작성하시오.\npublic class Test {\n   public static void main(String[] args){\n      system.out.print(Test.check(1));\n   }\n   \n   (  괄호  )  String check (int num) {\n      return (num >= 0) ? \"positive\" : \"negative\";\n   }\n}\n\n\n[출력결과]\npositive",
+          "answer": "static",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "title": "2021년 2회 Q18",
+      "exam": "2021_2",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C언어 코드의 실행 결과를 적으시오.\nint main() {\n\tint ary[3];\n\tint s = 0;\n\t*(ary + 0) = 1;\n\tary[1] = *(ary + 0) + 2;\n\tary[2] = *ary + 3;\n\tfor(int i = 0; i < 3; i++) {\n\t\ts = s + ary[i];\n\t}\n\tprintf(\"%d\", s);\n}",
+          "answer": "8",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "title": "2021년 2회 Q19",
+      "exam": "2021_2",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 JAVA 코드의 실행 결과를 적으시오.\npublic class ovr1 {\n\tpublic static void main(String[] args){\n    \tovr a1 = new ovr1();\n        ovr a2 = new ovr2();\n        System.out.println(a1.sun(3,2) + a2.sun(3,2));\n    }\n    \n    int sun(int x, int y){\n    \treturn x + y;\n    }\n}\n\nclass ovr2 extends ovr1 {\n\tint sun(int x, int y){\n    \treturn x - y + super.sun(x,y);\n    }\n}",
+          "answer": "11",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "title": "2021년 3회 Q1",
+      "exam": "2021_3",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 Java 코드에 대한 알맞는 출력값을 쓰시오.\nclass Connection {\n  private static Connection _inst = null;\n  private int count = 0;\n    static public Connection get() {\n      if(_inst == null) {\n      _inst = new Connection();\n      return _inst; \n      }\n    return _inst;\n    }\n  public void count() { count ++; }\n  public int getCount() { return count; }\n}\n \npublic class testcon {\n  public static void main(String[] args) {\n    Connection conn1 = Connection.get();\n    conn1.count();\n    Connection conn2 = Connection.get();\n    conn2.count();\n    Connection conn3 = Connection.get();\n    conn3.count();\n    \n    System.out.print(conn1.getCount());\n  }\n}",
+          "answer": "3",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "title": "2021년 3회 Q11",
+      "exam": "2021_3",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 Java 코드에 대한 알맞는 출력값을 쓰시오.\nif((a == 2 | a == c) & !(c > d) & (1 == b ^ c != d)) { \n// if ( ( 0 | 1 ) & !( 3 > 5 ) & ((1 == 4) ^ (3 != 5)) ) ==> ( 1 & 1 & 1 ) ==>1(true)\n  a = b + c; // 실행 a=7\n\n   if(7 == b ^ c != a) {    \n// if( 7==4 ^ 3 != 7 ) ==> (0 ^ 1) ==> 1(true)\n\n    System.out.println(a); // 실행 7 (출력)\n   } else {     // ↓실행안함\n   System.out.println(b);\n   }\n } else {      // ↓실행안함\n   a = c + d;\n   if(7 == c ^ d != a) {\n   System.out.println(a);\n   } else {\n   System.out.println(d);\n   }",
+          "answer": "7",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "title": "2021년 3회 Q12",
+      "exam": "2021_3",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 C언어 코드에 대한 알맞는 출력값을 쓰시오.\n#include \nint main(){\n  int *arr[3];\n  int a = 12, b = 24, c = 36;\n  arr[0] = &a;\n  arr[1] = &b;\n  arr[2] = &c;\n \n  printf(\"%d\\n\", *arr[1] + **arr + 1);\n}",
+          "answer": "37",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "title": "2021년 3회 Q14",
+      "exam": "2021_3",
+      "language": "python",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 파이썬 코드의 알맞는 출력값을 쓰시오.\na,b = 100, 200 \nprint(a==b)",
+          "answer": "False",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "title": "2021년 3회 Q17",
+      "exam": "2021_3",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 C언어 코드에 대한 알맞는 출력값을 쓰시오.\n#include \n \nstruct jsu {\n  char nae[12];\n  int os, db, hab, hhab;\n};\n \nint main(){\n  struct jsu st[3] = {{\"데이터1\", 95, 88}, \n                    {\"데이터2\", 84, 91}, \n                    {\"데이터3\", 86, 75}};\n  struct jsu* p;\n \n  p = &st[0];\n \n  (p + 1)->hab = (p + 1)->os + (p + 2)->db;\n  (p + 1)->hhab = (p+1)->hab + p->os + p->db;\n \n  printf(\"%d\\n\", (p+1)->hab + (p+1)->hhab);\n}",
+          "answer": "501",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "title": "2022년 1회 Q15",
+      "exam": "2022_1",
+      "language": "python",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 파이썬 코드에서 출력되는 a와 b의 값을 작성하시오.\ndef exam(num1, num2=2):\n  print('a=', num1, 'b=', num2)\nexam(20)",
+          "answer": "a= 20 b= 2",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "title": "2022년 1회 Q16",
+      "exam": "2022_1",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 Java 코드 중에서 밑줄에 들어갈 알맞는 코드를 작성하시오.\nclass Car implements Runnable{\n  int a;\n  \n  public void run(){\n     system.out.println(\"Hello\")\n  }\n}\n  \npublic class Main{\n  public static void main(String[] args){\n    Thread t1 = new Thread(new ___());\n    t1.start();\n  }\n}",
+          "answer": "Car",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "title": "2022년 1회 Q17",
+      "exam": "2022_1",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 Java 코드의 출력 결과를 작성하시오.\nclass A {\n  int a;\n  int b;\n}\n  \npublic class Main {\n  \n  static void func1(A m) {\n    m.a *= 10;\n  }\n  \n  static void func2(A m) {\n    m.a += m.b;\n  }\n  \n  public static void main(String args[]){\n  \n  A m = new A();\n  \n  m.a = 100;\n  func1(m);\n  m.b = m.a;\n  func2(m);\n  \n  System.out.printf(\"%d\", m.a);\n  }\n}",
+          "answer": "2000",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "title": "2022년 1회 Q18",
+      "exam": "2022_1",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 소스코드에서 입력값이 5가 들어왔을때 출력되는 값을 작성하시오.\n#include ＜stdio.h＞\nint func(int a) {\n  if (a ＜= 1) return 1;\n  return a * func(a - 1);\n}\n \nint main() {\n  int a;\n  scanf(\"%d\", &a);\n  printf(\"%d\", func(a));\n}",
+          "answer": "120",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "title": "2022년 1회 Q19",
+      "exam": "2022_1",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 C언어 프로그램의 괄호 안에 들어갈 알맞은 연산자를 작성하시오.\n#include ＜stdio.h＞\nint main() {\n  int number = 1234;\n  int div = 10;\n  int result = 0;\n \n  while (number ( 1 ) 0) {\n    result = result * div;\n    result = result + number ( 2 ) div;\n    number = number ( 3 ) div;\n  }\n \n  printf(\"%d\", result);\n  return 0;\n}",
+          "answer": "1. ＞\n2. %\n3. /",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "title": "2022년 1회 Q20",
+      "exam": "2022_1",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 C언어 프로그램의 결과를 쓰시오.\n#include ＜stdio.h＞\nint isPrime(int number) { \n  int i; \n  for (i=2; i＜number; i++) { \n    if (number % i == 0) return 0; \n  } \n  return 1; \n} \n \nint main(void) { \n  int number = 13195, max_div=0, i; \n  for (i=2; i＜number; i++) \n  if (isPrime(i) == 1 && number % i == 0) max_div = i; \n  printf(\"%d\", max_div); \n  return 0; \n}",
+          "answer": "29",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "title": "2022년 2회 Q7",
+      "exam": "2022_2",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 자바 코드에 알맞는 출력값을 작성하시오.\npublic static void main(String args[]){\n  int i = 3; int k = 1; \n  switch(i) { \n    case 1: k += 1;\n    case 2: k++;\n    case 3: k = 0; \n    case 4: k += 3; \n    case 5: k -= 10; \n    default: k--; \n  }\n  System.out.print(k); \n}",
+          "answer": "-8",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 38,
+      "title": "2022년 2회 Q8",
+      "exam": "2022_2",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 소스코드에 대한 출력값을 작성하시오.\nstruct A{ \n  int n, \n  int g\n} \n\nint main(){\n  A a = new A[2] \n  for(i=0; i ＜2; i++) {\n    a[i].n = i, \n    a[i].g=i+1  \n  }\n  System.out.printf(a[0].n + a[1].g);  \n}",
+          "answer": "2",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 39,
+      "title": "2022년 2회 Q13",
+      "exam": "2022_2",
+      "language": "python",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 파이썬 코드이다. 알맞는 출력값을 작성하시오.\na = \"REMEMBER NOVEMBER\"\nb = a[:3] + a[12:16]\nc = \"R AND %s\" % \"STR\"\nprint(b + c)",
+          "answer": "REMEMBER AND STR",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "title": "2022년 2회 Q15",
+      "exam": "2022_2",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 C언어에서 출력에 대한 알맞은 답을 작성하시오..\n#include \n \nint len(char*p);\n \nint main(){\n \n  char*p1 = \"2022\";\n  char*p2 = \"202207\";  \n  \n  int a = p1;\n  int b = p2;\n  \n  printf(\"%d\", len(a) + len(b));\n \n}\n \nint len(char*p){\n  int r = 0;\n  while(*p != '\\0'){\n    p++;\n    r++;\n  }\nreturn r;\n}",
+          "answer": "10",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "title": "2022년 2회 Q16",
+      "exam": "2022_2",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 C언어 코드에서 알맞는 출력값을 작성하시오.\n#include \n \nint main(int argc, char *argv[]) {\n    int a[4] = {0, 2, 4, 8};\n    int b[3] = {};\n    int i = 1;\n    int sum = 0;\n    int *p1;\n \n    for (i; i < 4; i++) {\n        p1 = a + i;\n        b[i-1] = *p1 - a[i-1];\n        sum = sum + b[i-1] + a[i];\n    }\n    printf(\"%d\", sum);\n \n    return 0;\n}",
+          "answer": "22",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 42,
+      "title": "2022년 2회 Q17",
+      "exam": "2022_2",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 자바코드에서 알맞는 출력값을 작성하시오.\npublic class Conv{ \n    public Conv(int a) {\n        this.a = a;\n    } \n    int func() {\n        int b =1; \n        for (int i=1; i<a; i++){ \n             b = a * i + b \n        }\n        return a +b;\n    }\n    int a;\n}\n \npublic static void main(String[] args){\n    Conv obj = new Conv(3);\n    obj.a=5; \n    int b = obj.func();\n    system.out.print(obj.a + b);\n}",
+          "answer": "61",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 43,
+      "title": "2022년 3회 Q1",
+      "exam": "2022_3",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "아래는 C언어의 2차원 배열 형태이다. 결과는 2차원 배열 형태로 출력된다. 출력값을 적으시오.\nvoid main{\n \nfield {{0,1,0,1},{0,0,0,1},{1,1,1,0},{0,1,1,1}};\nmines {{0,0,0,0},{0,0,0,0},{0,0,0,0},{0,0,0,0}}; \n \nint w = 4, h = 4;\n  for(y=0; y<h; y++) {\n    for(x=0; x<w; x++) {  \n    if(field[y][x] == 0) continue;\n    \n      for(i=y-1; i<=y+1; i++) {\n        for(j=x-1; j<=x+1; j++) {\n          if(calculate(w,h,j,i) == 1) {\n            mines[i][j] += 1;\n          }\n        }\n      }\n    }\n  }\n  for(y=0; y<h; y++){\n    for(x=0; x<w; x++)\n      printf(\"%d\", mines[y][x]);\n      printf(\"\\n\");\n  }\n \n}\n \n \nint calculate(w,h,j,i) {\n  if (i >= 0 && i < h && j >= 0 && j < w) return 1;\n  return 0;\n}",
+          "answer": "1, 1, 3, 2\n3, 4, 5, 3\n3, 5, 6, 4\n3, 5, 5, 3",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 44,
+      "title": "2022년 3회 Q4",
+      "exam": "2022_3",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "아래 코드에 대한 출력 값을 작성하시오.\nvoid main{\n \nint []result = int[5];\nint []arr = [77,32,10,99,50];\n \n  for(int i = 0; i < 5; i++) {\n    result[i] = 1;\n    for(int j = 0; j < 5; j++) {\n      if(arr[i] <arr[j]) result[i]++;\n    }\n  }\n \n  for(int k = 0; k < 5; k++) {\n    printf(result[k]);\n  }\n}",
+          "answer": "24513",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 45,
+      "title": "2022년 3회 Q9",
+      "exam": "2022_3",
+      "language": "python",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 파이썬 코드에 대한 출력값을 작성하시오.\nTestList = [1,2,3,4,5]\nTestList = list(map(lambda num : num + 100, TestList))\n \nprint(TestList)",
+          "answer": "[101,102,103,104,105]",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 46,
+      "title": "2022년 3회 Q13",
+      "exam": "2022_3",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 코드에 대한 출력 값을 작성하시오.\nint n;\nint k;\nint s;\nint el = 0;\n \n  for(n=6; n<=30; n++){\n    s=0;\n    k=n/2;\n    for(int j=1; j<=k; j++){\n      if(n%j==0){\n        s=s+j;\n      }\n    }\n    if(s==n){\n    el++;\n    }\n  }\n  \n  printf(\"%d\", el);",
+          "answer": "2",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 47,
+      "title": "2022년 3회 Q19",
+      "exam": "2022_3",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 자바 코드에 대한 출력 값을 작성하시오.\npublic class Main {\n  static int[] MakeArray(){\n \n  int[] tempArr = new int[4];\n  \n  for(int i=0; i<tempArr.Length;i++){\n    tempArr[i] = i;\n  }\n  \n  return tempArr;\n  }\n  \n  public static void main(String[] args){\n  \n  int[] intArr;\n  intArr = MakeArray();\n  \n  for(int i=0; i < intArr.Length; i++)\n  System.out.print(intArr[i]);\n \n  }\n}",
+          "answer": "0123",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 48,
+      "title": "2022년 3회 Q20",
+      "exam": "2022_3",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 자바 코드에 대한 출력 값을 작성하시오.\npublic class Exam {\n  public static void main(String[] args){\n  \n  int a = 0;\n  for(int i=1; i<999; i++){\n    if(i%3==0 && i%2!=0)\n      a = i;\n    }\n    System.out.print(a);\n}",
+          "answer": "993",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 49,
+      "title": "2023년 1회 Q1",
+      "exam": "2023_1",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "아래 자바 코드에서 출력되는 값을 작성하시오.\nclass Static{\n    public int a = 20;\n    static int b = 0;   \n}\n \npublic class Test{\n    public static void main(String[] args) {\n        int  a = 10;\n        Static.b = a;\n        Static st = new Static();\n\n        System.out.println(Static.b++);\n        System.out.println(st.b);\n        System.out.println(a);\n        System.out.print(st.a);\n    }\n}",
+          "answer": "10\n11\n10\n20",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 50,
+      "title": "2023년 1회 Q2",
+      "exam": "2023_1",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 C언어의 출력값을 작성하시오.\n#include \n \nint main(){\n\n    char a[] = \"Art\";\n    char* p = NULL;\n    p = a;\n \n    printf(\"%s\\n\", a);\n    printf(\"%c\\n\", *p);\n    printf(\"%c\\n\", *a);\n    printf(\"%s\\n\", p);\n \n    for(int i = 0; a[i] != '\\0'; i++)\n    printf(\"%c\", a[i]);\n \n}",
+          "answer": "Art\nA\nA\nArt\nArt",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 51,
+      "title": "2023년 1회 Q3",
+      "exam": "2023_1",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 C언어의 출력값을 작성하시오.\n#include \n \nint main(){\n \n    char* a = \"qwer\";\n    char* b = \"qwtety\";\n \n    for(int i = 0; a[i] != '\\0' ; i++){\n        for(int j = 0; b[j] != '\\0'; j++){\n            if(a[i] == b[j]) printf(\"%c\", a[i]);\n        }\n    }\n \n}",
+          "answer": "qwe",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 52,
+      "title": "2023년 1회 Q9",
+      "exam": "2023_1",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 아래 코드에서 이진수를 십진수로 변환하는 코드에 대해 \n괄호 (a) (b)의 적합한 답을 작성하시오.\n#include \n \nint main() { \n    int input = 101110;\n    int di = 1;\n    int sum = 0;\n \n    while (1) {\n \n        if (input == 0) break;\n        else {\n \n          sum = sum + (input (a)(b)) * di;\n             di = di * 2;\n             input = input / 10; \n        }\n    }\n \n    printf(\"%d\", sum);\n \n    return 0;\n}",
+          "answer": "(a) %  , (b) 10 or 5 or 2\n또는\n(a) &   , (b) 1",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 53,
+      "title": "2023년 1회 Q14",
+      "exam": "2023_1",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 코드에서 괄호안에 알맞는 값을 변수명으로 작성하시오.\n#include \nvoid swap(int *a, int idx1, int idx2) {\n int t= a[idx1];\n a[idx1] = a[idx2];\n a[(    ①    )] = t;\n}\n\nvoid  Usort(int *a, int len) {\n  for(int i = 0; i < len - 1; i++) \n     for(int j = 0; j < len - 1 - i; j++)\n        if(a[j] > a[j+1])\n            swap(a,j,j+1);\n}\n\nvoid main(){\n int a[] = {85, 75, 50, 100, 95};\n int nx = 5;\n Usort(a, (    ②    ));\n}",
+          "answer": "(1) idx2\n(2) nx",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 54,
+      "title": "2023년 1회 Q15",
+      "exam": "2023_1",
+      "language": "python",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 파이썬 코드의 알맞는 출력값을 작성하시오.\na = {'한국', '중국', '일본'}\na.add('베트남')\na.add('중국')\na.remove('일본')\na.update({'홍콩', '한국', '태국'})\nprint(a)",
+          "answer": "{'한국', '중국', '베트남', '홍콩', '태국'}",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 55,
+      "title": "2023년 1회 Q17",
+      "exam": "2023_1",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 JAVA 코드에서 알맞는 출력 값을 작성하시오.\nabstact class Vehicle {\n    String name;\n    abstract public String getName(String val);\n \n    public String getName() {\n            return \"Vehicle name: \" + name;\n    }\n}\n \nclass Car extends Vehicle {\n    public Car(String val) {\n            name=super.name=val;\n    }\n \n    public String getName(String val) {\n            return \"Car name:\" + val;\n    }\n \n    public String getName(byte val[]) {\n            return \"Car name:\" + val;\n    }\n}\n \n \npublic class Main {\n    public static void main(String[] args) {\n    Vehicle obj = new Car(\"Spark\");\n    System.out.println(obj.getName());\n    }\n}",
+          "answer": "Vehicle name: Spark",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 56,
+      "title": "2023년 1회 Q20",
+      "exam": "2023_1",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 Java 코드에 대한 출력 값을 작성하시오.\nclass Parent {\n    int x = 100;\n    Parent() {\n        this(500);\n    }\n \n    Parent(int x) {\n        this.x = x;\n    }\n \n    int getX() {\n        return x;\n    }\n}\n \nclass Child extends Parent {\n    int x = 4000;\n    Child() {\n        this(5000);\n    }\n \n    Child(int x) {\n        this.x = x;\n    }\n}\n \npublic class Main {\n    public static void main(String[] args) {\n        Child obj = new Child();\n        System.out.println(obj.getX());\n    }\n}",
+          "answer": "500",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 57,
+      "title": "2023년 2회 Q1",
+      "exam": "2023_2",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C언어 코드의 문제이다. \nint main(void) {\n \n    int n[5];\n    int i;\n \n    for (i = 0; i < 5; i++) {\n        printf(\"숫자를 입력해주세요 : \");\n        scanf(\"%d\", &n[i]);\n    }\n \n    for (i = 0; i < 5; i++) {\n        printf(\"%d\", (            ) );\n    }\n \n  return 0;\n \n}",
+          "answer": "n[(i+1) % 5]",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 58,
+      "title": "2023년 2회 Q2",
+      "exam": "2023_2",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 JAVA 코드 문제이다. \npublic class Problem{\n    public static void main(String[] args){\n m = 4620;\n \n a = (              );\n b = (              );\n c = (              );\n d = (              );\n \n System.out.println(a); //천원짜리     4장 출력\n System.out.println(b); //오백원짜리  1개 출력\n System.out.println(c); //백원짜리     1개 출력\n System.out.println(d); //십원짜리     2개 출력\n    }\n}",
+          "answer": "m / 1000\n(m % 1000) / 500\n(m % 500) / 100\n(m % 100) / 10",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 59,
+      "title": "2023년 2회 Q3",
+      "exam": "2023_2",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C언어의 코드이다. \n#include<stdlio.h> \n#include<stdlib.h> \nchar n[30];\nchar *test() {\n    printf(입력하세요 : );\n    gets(n);\n    return n;\n}\n \nint main()\n \n{\n    char * test1;\n    char * test2;\n    char * test3;\n \n    test1 = test();\n    test2 = test();\n    test3 = test();\n \n    printf(%s\\n,test1);\n    printf(%s\\n,test2);\n    printf(%s,test3);\n \n}",
+          "answer": "박영희\n박영희\n박영희",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 60,
+      "title": "2023년 2회 Q5",
+      "exam": "2023_2",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C언어의 문제이다. 알맞은 출력값을 작성하시오.\nint n[3] = [73, 95, 82] \nsum = 0 \n \nfor(i=0;i<3;i++){\n    sum += n[i];\n}\n \nswitch(sum/30){\n    case 10:\n    case 9: printf(\"A\");\n    case 8: printf(\"B\");\n    case 7: \n    case 6: printf(\"C\");\n    default: printf(\"D\");\n}",
+          "answer": "BCD",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 61,
+      "title": "2023년 2회 Q7",
+      "exam": "2023_2",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 소스코드의 알맞은 출력 결과를 작성하시오\n#include <stdio.h>\n \nint main(){\n \n    int c = 0;\n \n    for(int i = 1; i <=2023; i++) { \n      if(i%4 == 0) c++; \n    }\n    printf(\"%d\", c);\n}",
+          "answer": "505",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 62,
+      "title": "2023년 2회 Q9",
+      "exam": "2023_2",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C언어 문제이다. \n#include <stdio.h>\n#define MAX_SIZE 10\n \nint isWhat[MAX_SIZE];\nint point= -1; \n \nvoid into(int num) {\n    if (point >= 10) printf(\"Full\");\n    isWhat[++point] = num;\n}\n \nint take() {\n    if (isEmpty() == 1) printf(\"Empty\");\n    return isWhat[point--];\n}\n \nint isEmpty() {\n    if (point == -1) return 1;\n    return 0;\n}\n \nint isFull() {\n    if (point == 10) return 1;\n    return 0;\n}\n \nint main(int argc, char const *argv[]){\n    int e;\n    into(5); into(2);\n    while(!isEmpty()){\n        printf(\"%d\", take());\n        into(4); into(1); printf(\"%d\", take()); \n        into(3); printf(\"%d\", take()); printf(\"%d\", take()); \n        into(6); printf(\"%d\", take()); printf(\"%d\", take()); \n    }\n    return 0;\n}",
+          "answer": "213465",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 63,
+      "title": "2023년 2회 Q14",
+      "exam": "2023_2",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 자바 프로그래밍에 대한 문제이다. 알맞은 출력값을 작성하시오.\nJAVA언어: String, new String\nclass Gisafirst {\n    public static void main(String[] args) {\n        String str1 = \"Programming\"; // true or false\n        String str2 = \"Programming\";\n        String str3 = new String(\"Programming\");\n        System.out.println(str1==str2);\n        System.out.println(str1==str3);\n        System.out.println(str1.equals(str3));\n        System.out.println(str2.equals(str3));\n    }\n}",
+          "answer": "true\nfalse\ntrue\ntrue",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 64,
+      "title": "2023년 2회 Q18",
+      "exam": "2023_2",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 코드는 선택정렬 구현에 관한 문제이다.  \n#include\nint main() {\n    int E[] = {64, 25, 12, 22, 11};\n    int n = sizeof(E) / sizeof(E[0]);\n    int i = 0;\n    do {\n        int j = i + 1;\n        do {\n            if (E[i] (     ) E[j]) {\n                int tmp = E[i];\n                E[i] = E[j];\n                E[j] = tmp;\n            }\n            j++;\n        } while (j < n);\n        i++;\n    } while (i < n-1);\n    for(int i=0; i<=4; i++)\n        printf(\"%d \", E[i]);\n}",
+          "answer": ">",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 65,
+      "title": "2023년 2회 Q19",
+      "exam": "2023_2",
+      "language": "python",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 Python 코드에 알맞는 출력값을 작성하시오.\na = \"engineer information processing\"\nb = a[:3]\nc = a[4:6]\nd = a[28:]\ne=b+c+d\nprint(e)",
+          "answer": "engneing",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 66,
+      "title": "2023년 3회 Q1",
+      "exam": "2023_3",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 Java 코드로 작성한 프로그램이다. \npublic class main {\n    public static void main(String[] args) {\n        A b = new B(); // 업캐스팅\n        b.paint();     // B 클래스에서 오버라이딩된 paint() 실행\n        b.draw();      // B 클래스에서 오버라이딩된 draw() 실행\n    }\n}\n \nclass A {\n    public void paint() {\n        System.out.print(\"A\");\n        draw();       // 오버라이딩된 B의 draw() 호출\n    }\n    public void draw() {\n        System.out.print(\"B\");\n        draw();       \n    }\n}\n \nclass B extends A {\n    public void paint() {\n        super.draw(); // A의 draw()를 호출\n        System.out.print(\"C\");\n        this.draw();  // B의 draw() 호출\n    }\n    public void draw() {\n        System.out.print(\"D\");\n    }\n}",
+          "answer": "BDCDD",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 68,
+      "title": "2023년 3회 Q5",
+      "exam": "2023_3",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "C언어에서 구조체의 멤버에 접근하기 위해 괄호안의 '기호'를 작성하시오.\n#include <stdio.h>\n#include <stdlib.h>\n \ntypedef struct Data{\n    char c;\n    int *numPtr; \n} Data;\n \nint main(){\n    int num = 10;\n    Data d1;    \n    Data *d2 = malloc(sizeof(struct Data));\n    \n    d1.numPtr = &num;  \n   d2 ( ) numPtr = &num; \n \n    printf(\"%d\\n\", *d1.numPtr); \n    printf(\"%d\\n\", *d2 ( ) numPtr);\n \n    free(d2); \n    return 0;\n}",
+          "answer": "→",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 69,
+      "title": "2023년 3회 Q8",
+      "exam": "2023_3",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 C언어 코드에 알맞는 출력값을 작성하시오.\n#include\n \nint f(int n) {\n    if(n<=1) return 1;\n    else return n*f(n-1);\n}\n \nint main() {\n    printf(\"%d\", f(7));\n}",
+          "answer": "5040",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 70,
+      "title": "2023년 3회 Q10",
+      "exam": "2023_3",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C언어의 포인터 문제이다. 알맞는 출력값을 작성하시오.\nint main() {\n   char* p = \"KOREA\";\n   printf(\"%s \\n\", p);           // s는 String p = KOREA\n   printf(\"%s \\n\", p+1);      // O = 1 번째자리 부터 = OREA\n   printf(\"%c \\n\", *p);         // Character, K = 0 번째 값 \n   printf(\"%c \\n\", *(p+3)); // K = 0 , E = 3\n   printf(\"%c \\n\", *p+4);    // 75(K) + 4 = 79(O)  K L M N O 순서.\n}​",
+          "answer": "KOREA\nOREA\nK\nE\nO",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 71,
+      "title": "2023년 3회 Q11",
+      "exam": "2023_3",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 Java 코드에 대한 알맞는 출력값을 작성하시오.\nclass Parent {\n    int compute(int num) {\n        if(num <= 1)\n            return num;\n        return compute(num-1) + compute(num-2);\n    }\n}\n \nclass Child extends Parent {\n    int compute(int num) {\n        if(num <= 1)\n            return num;\n        return compute(num-1) + compute(num-3);\n    }\n}\n \npublic class main {\n    public static void main(String args[]) {\n        Parent obj = new Child();\n        System.out.print(obj.compute(7));\n    }\n}",
+          "answer": "2",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 72,
+      "title": "2023년 3회 Q13",
+      "exam": "2023_3",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 자바 코드를 실행할 경우 에러가 발생이 된다. \n에러가 발생하는 라인을 작성하시오.\nclass Person {\n    private String name;\n    public Person(String val) {\n        name = val;\n    }\n    public static String get() {\n    return name;\n    }\n    public void print() {\n        System.out.println(name);\n    }\n}\npublic class main {\n    public static void main(String[] args) {\n        Person obj = new Person(\"Kim\");\n        obj.print();\n    }\n}",
+          "answer": "7",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 73,
+      "title": "2023년 3회 Q14",
+      "exam": "2023_3",
+      "language": "python",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 Python 프로그램에 대한 문제이다. \nprint(\"파이썬 입출력에 대한 문제입니다.\")\n \nnum1, num2 = input()._____()\nnum1 = int(num1)\nnum2 = int(num2)\nprint(num1,num2)\n \nnum3 = num1 + num2\nprint(num1 + \" + \"  + num2 + \" = \" + num3)",
+          "answer": "split",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 74,
+      "title": "2024년 1회 Q1",
+      "exam": "2024_1",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 Java 코드에서 알맞는 출력 값을 작성하시오.\nclass Connection {\n \n    private static Connection _inst = null;\n    private int count = 0;\n    \n    static public Connection get() {\n        if(_inst == null) {\n            _inst = new Connection();\n            return _inst;\n        }\n        return _inst;\n    }\n    \n    public void count() {\n         count++; \n    }\n    \n    public int getCount() {\n         return count; \n    }\n}\n \n \npublic class main {  \n \n    public static void main(String[] args) {\n \n        Connection conn1 = Connection.get();\n        conn1.count();\n \n        Connection conn2 = Connection.get();\n        conn2.count();\n \n        Connection conn3 = Connection.get();\n        conn3.count();\n        \n        conn1.count();\n        System.out.print(conn1.getCount());\n    }\n \n}",
+          "answer": "4",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 75,
+      "title": "2024년 1회 Q2",
+      "exam": "2024_1",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 C언어 코드에서 알맞는 출력 값을 작성하시오.\nint main() {\n \n    int v1 = 0, v2 = 35, v3 = 29;\n    if(v1 > v2 ? v2 : v1) {\n        v2 = v2 < < 2;\n    }else{\n        v3 = v3 < < 2;\n    }    \n    printf(\"%d\", v2+v3);\n \n}",
+          "answer": "151",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 76,
+      "title": "2024년 1회 Q4",
+      "exam": "2024_1",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C언어에 대한 문제이다. 알맞는 출력 값을 작성하시오.\n#include \n \nvoid reverse(char* str){\n    int len = strlen(str);\n    char temp;\n    char*p1 = str;\n    char*p2 = str + len - 1;\n    while(p1 < p2){\n        temp = *p1;\n        *p1 = *p2;\n        *p2 = temp;\n        p1++;\n        p2--;\n    }\n}\n \nint main(int argc, char* argv[]){\n    char str[100] = \"ABCDEFGH\";\n \n    reverse(str);\n \n    int len = strlen(str);\n \n    for(int i=1; i < len; i+=2){\n        printf(\"%c\",str[i]);\n    }\n \n    printf(\"\\n\");\n \n    return 0;\n \n}",
+          "answer": "GECA",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 77,
+      "title": "2024년 1회 Q10",
+      "exam": "2024_1",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "아래 JAVA언어 코드의 실행 순서를 중복 번호없이 작성하시오.\nclass Parent {\n    int x, y;\n \n    Parent(int x, int y) { ①\n        this.x=x;\n        this y=y;\n    }\n \n    int getT() { ②\n        return x*y;\n    }\n}\n \n \n \n​class Child extend Parent {\n    int x;\n \n    Child (int x) { ③\n        super(x+1, x);\n        this.x=x;\n    }\n \n    int getT(int n){ ④\n        return super.getT()+n;\n    }\n}\n \n \n \nclass Main {\n    public static void main(String[] args) { ⑤\n        Parent parent = new Child(3); ⑥\n        System.out.println(parent.getT()); ⑦\n    }\n}\n\n실행 순서 : 5 → ( ) → ( ) → ( ) → ( ) → ( )",
+          "answer": "6 3 1 7 2",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 78,
+      "title": "2024년 1회 Q11",
+      "exam": "2024_1",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 C언어의 알맞는 출력값을 작성하시오.\n#include \n \n \ntypedef struct{\n    int accNum;\n    double bal;\n}BankAcc;\n \n \n \ndouble sim_pow(double base, int year){\n    int i;\n    double r = 1.0;\n \nfor(i=0; i < year; i++){\n        r = r * base;\n    }\n    return r;\n}\n \n void initAcc(BankAcc *acc, int x, double y){\n    acc -> accNum = x;\n    acc -> bal = y;\n}\n \nvoid xxx(BankAcc *acc, double *en){\n    if (*en > 0 && *en < acc - > bal) {\n        acc - > bal = acc - > bal-*en;\n    }else{\n        acc - > bal = acc - > bal+*en;\n    }\n}\n \n \n \nvoid yyy(BankAcc *acc){\n    acc -> bal = acc -> bal * sim_pow((1+0.1),3);\n}\n \n \nint main(){\n \n    BankAcc myAcc;\n    initAcc(&myAcc, 9981, 2200.0);\n    double amount = 100.0;\n    xxx(&myAcc, &amount);\n    yyy(&myAcc);\n    printf(\"%d and %.2f\", myAcc.accNum, myAcc.bal);\n    return 0;\n \n}",
+          "answer": "9981 and 2795.10",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 79,
+      "title": "2024년 1회 Q12",
+      "exam": "2024_1",
+      "language": "python",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 파이썬 코드에 대한 알맞는 출력 값을 작성하시오.\na = [\"Seoul\", \"Kyeonggi\", \"Incheon\", \"Daejun\", \"Daegu\", \"Pusan\"] \nstr = \"S\"\n \nfor i in a:\n    str = str + i[1]\n \nprint(str)",
+          "answer": "Seynaau",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 80,
+      "title": "2024년 1회 Q16",
+      "exam": "2024_1",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 Java 코드를 보고 알맞는 출력 값을 작성하시오.\nclass classOne {\n    int a, b;\n \n    public classOne(int a, int b) {\n        this.a = a;\n        this.b = b;\n    }\n \n    public void print() {\n        System.out.println(a + b);\n    }\n \n}\nclass classTwo extends classOne {\n    int po = 3;\n    \n    public classTwo(int i) {\n        super(i, i+1);\n    }\n \n    public void print() {\n        System.out.println(po*po);\n    }\n}\n \npublic class main {  \n    public static void main(String[] args) {\n        classOne one = new classTwo(10);\n        one.print();\n    }\n}",
+          "answer": "9",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 81,
+      "title": "2024년 1회 Q19",
+      "exam": "2024_1",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 C언어 코드의 알맞는 출력 값을 작성하시오.\n#include\n#include\n \nint main(){\n    char*p = \"It is 8\";\n    char result[100];\n    int i;\n \n    for(i=0; p[i]!='\\0'; i++){\n        if(isupper(p[i]))\n            result[i] = (p[i]-'A'+5)% 26 + 'A';\n        else if(islower(p[i]))\n            result[i] = (p[i]-'a'+10)% 26 + 'a';\n        else if(isdigit(p[i]))\n            result[i] = (p[i]-'0'+3)% 10 + '0';\n        else if(!(isupper(p[i]) || islower(p[i]) || isdigit(p[i])))    \n            result[i] = p[i];\n    }\n \n    result[i] = '\\0';\n    printf(\"%s\\n\",result);\n \n    return 0;\n}",
+          "answer": "Nd sc 1",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 82,
+      "title": "2024년 2회 Q1",
+      "exam": "2024_2",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 Java로 구현된 프로그램을 분석하여 그 실행 결과를 쓰시오.\npublic static void main(String[] args) {\n     String str = \"abacabcd\";\n      int length = str.length();   // 문자열 길이 : 8\n      // 중복 여부를 기록할 배열. (길이가 256인 부울 배열 생성. 기본값은 false)\n      boolean[] seen = new boolean[256];  \n      System.out.print(rf(str, length-1, seen));  //중복되지 않은 문자만 출력 : dcba\n}\npublic static String rf(String str, int index, boolean[] seen) { \n     if(index < 0) return \"\";     //  index가 -1되면 종료(str의 문자를 다 읽었을 때)\n     char c = str.charAt(index);     // 현재 index에 해당하는 문자\n     String result = rf(str, index-1, seen);    // 재귀호출\n      if(!seen[c]) {  // 문자가 중복이 아닌 경우   ex) seen['d'] == false\n          seen[c] = true;   // 처리한 문자는 true 값으로 변경\n          return c + result;  //  문자 값을 더하여 return\n      }\n      return result;   // 중복된 문자면 문자 값을 포함하지 않고 return\n}",
+          "answer": "NNN",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 83,
+      "title": "2024년 2회 Q8",
+      "exam": "2024_2",
+      "language": "python",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 Python으로 구현된 프로그램을 분석하여 그 실행 결과를 쓰시오.\ndef cnt(str, p):\n    result = 0\n    for i in range(len(str)):\n        sub = str[i:i+len(p)]\n        if sub == p:\n            result += 1\n    return result\n\nstr = \"abdcabcabca\"\np1 = \"ca\"\np2 = \"ab“\n\nprint(f'ab{cnt(str, p1)} ca{cnt(str, p2)}')",
+          "answer": "ab3 ca3",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 84,
+      "title": "2024년 2회 Q10",
+      "exam": "2024_2",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 C언어로 구현된 프로그램을 분석하여 그 실행 결과를 쓰시오.\nvoid swap() {        //swap 함수에 출력하는 것도 없고 main함수에 영향 미치지 않음.  a랑 b는 지역 변수이니 swap 함수 끝나면 메모리에서 사라짐\n           int a = 11;\n           int b = 19;\n           int t = a;\n           a = b;\n           b = t;\n}\n\nint main() {\n           int a = 11;\n           int b = 19;\n           swap();\n\n\n           switch(a) {       //a = 11 이므로 case 11로 갑시다\n                       case 1:\n                                   b += 1;\n                       case 11: \n                                   b += 2;        // b + 2 = 19 + 2 = 21;\n                       default:  \n                                   //case 11에 break문 없어서 default도 계산\n                                   b += 3;        // b + 3 = 21 + 3 = 24;\n                                   break;\n            }\n\n\n           printf(\"%d\", a-b);      //a = 11, b = 24 이므로11 - 24 는 - 13 \n}",
+          "answer": "-13",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 85,
+      "title": "2024년 2회 Q11",
+      "exam": "2024_2",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 C언어로 구현된 프로그램을 분석하여 그 실행 결과를 쓰시오.\n#include <stdio.h>\n\nvoid func(char *d, char *s) {\n    while (*s) {\n        *d = *s;\n        d++;\n        s++;\n    }\n    *d = '\\0';\n}\n\nint main() {\n    char* str1 = \"first\";\n    char str2[50] = \"teststring\";\n    int result = 0;\n    func(str2, str1);\n\n    for (int i = 0; str2[i] != '\\0'; i++) {\n        result += i;\n    }\n    printf(\"%d\", result);\n    return 0;\n}",
+          "answer": "10",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 86,
+      "title": "2024년 2회 Q12",
+      "exam": "2024_2",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 Java로 구현된 프로그램을 분석하여 그 실행 결과를 쓰시오.\ninterface Number {\n    int sum(int[] a, boolean odd);\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        int a[] = {1, 2, 3, 4, 5, 6, 7, 8, 9};\n        OENumber OE = new OENumber();\n        System.out.print(OE.sum(a, true) + \", \" + OE.sum(a, false));\n    }\n}\n\nclass OENumber implements Number {\n    public int sum(int[] a, boolean odd) {\n        int result = 0;\n        for (int i = 0; i < a.length; i++) {\n            if ((odd && a[i] % 2 != 0) || (!odd && a[i] % 2 == 0))\n                result += a[i];\n        }\n        return result;\n    }\n}",
+          "answer": "25, 20",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 87,
+      "title": "2024년 2회 Q15",
+      "exam": "2024_2",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 C언어로 구현된 프로그램을 분석하여 그 실행 결과를 쓰시오.\n#include \n\nint main() {\n\tint arr[3][3] = {1, 2, 3, 4, 5, 6, 7, 8, 9};\n\tint* parr[2] = {arr[1], arr[2]};\n\tprintf(\"%d\", parr[1][1] + *(parr[1]+2) + **parr);\n\n\treturn 0;\n}",
+          "answer": "21",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 88,
+      "title": "2024년 2회 Q17",
+      "exam": "2024_2",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 Java로 구현된 프로그램을 분석하여 그 실행 결과를 쓰시오.\npublic class Main {\n\tpublic static String rf(String str, int index, boolean[] seen) {\n\t\tif(index < 0) return \"\";\n\t\tchar c = str.charAt(index);\n\t\tString result = rf(str, index-1, seen);\n\t\tif(!seen[c]) {\n\t\t\tseen[c] = true;\n\t\t\treturn c + result;\n\t\t}\n\t\treturn result;\n\t}\n\tpublic static void main(String[] args) {\n\t\tString str = \"abacabcd\";\n\t\tint length = str.length();\n\t\tboolean[] seen = new boolean[256];\n\t\tSystem.out.print(rf(str, length-1, seen));\n\t}\n}",
+          "answer": "dcba",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 89,
+      "title": "2024년 2회 Q19",
+      "exam": "2024_2",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 C언어로 구현된 프로그램을 분석하여 그 실행 결과를 쓰시오.\n#include \n\nstruct node {\n\tint n1;\n\tstruct node *n2;\n};\n\nint main() {\n\tstruct node a = {10, 0};\n\tstruct node b = {20, 0};\n\tstruct node c = {30, 0};\n\n\tstruct node *head = &a;\n\ta.n2 = &b;\n\tb.n2 = &c;\n\n\tprintf(\"%d\", head -> n2 -> n1);\n\n        return 0;\n}",
+          "answer": "20",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 90,
+      "title": "2024년 2회 Q20",
+      "exam": "2024_2",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음 Java로 구현된 프로그램을 분석하여 그 실행 결과를 쓰시오.\npublic class Main {\n\tpublic static void main(String[] args) {\n\t\tString str = \"ITISTESTSTRING\";\n\t\tString[] result = str.split(\"T\");\n\t\tSystem.out.print(result[3]);\n\t}\n}",
+          "answer": "S",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 91,
+      "title": "2024년 3회 Q1",
+      "exam": "2024_3",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "아래 자바 코드에서 출력되는 값을 작성하시오.\npublic class Main {\n    static void func(String[] m, int n) {\n        for (int i = 1; i < n; i++) {\n            if (m[i-1].equals(m[i])) {  \n                System.out.print(\"O\");\n            } else {\n                System.out.print(\"N\");\n            }\n        }\n\n        for (String mo : m) {\n            System.out.print(mo);\n        }\n    }\n\n    public static void main(String[] args) {\n        String[] m = new String[3];\n        m[0] = \"A\";\n        m[1] = \"A\";\n        m[2] = new String(\"A\");  \n        func(m, 3);\n    }\n}",
+          "answer": "OOAAA",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 93,
+      "title": "2024년 3회 Q5",
+      "exam": "2024_3",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "아래 코드에서 출력되는 값을 작성하시오.\nint increment() {\n    static int x = 0;\n    x += 2;\n    return x;\n}\nint main() {\n    int x = 1;\n    int sum = 0;\n    for(int i=0; i<4; i++) {\n        x++;\n        sum += increment();\n    }\n    printf(\"%d\", sum);\n}",
+          "answer": "20",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 94,
+      "title": "2024년 3회 Q11",
+      "exam": "2024_3",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "아래 코드에서 출력되는 값을 작성하시오.\nstruct Node {\n    int value;\n    struct Node* next;  \n};\n\nvoid func(struct Node* node) {\n    while (node != NULL && node->next != NULL) {\n        int t = node->value;\n        node->value = node->next->value;\n        node->next->value = t;\n        node = node->next->next;\n    }\n}\n\nint main() {\n    struct Node n1 = {1, NULL};\n    struct Node n2 = {2, NULL};\n    struct Node n3 = {3, NULL};\n    \n    n1.next = &n3;  \n    n3.next = &n2;\n\n    func(&n1);\n\n    struct Node* current = &n1;\n    while (current != NULL) {\n        printf(\"%d\", current->value);  \n        current = current->next;\n    }\n}",
+          "answer": "312",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 95,
+      "title": "2024년 3회 Q13",
+      "exam": "2024_3",
+      "language": "python",
+      "questions": [
+        {
+          "id": 1,
+          "question": "아래 코드에서 출력되는 값을 작성하시오.\ndef test(v):\n\tif type(v) == type(\"\"):\n\t\treturn len(v)\n\telif type(v) == type(100):\n\t\treturn 101\n\telse:\n\t\treturn 20\na = \"100.0\"  \nb = 100.0 \nc = (100.0, 200.0)\nprint(test(a) + test(b) + test(c))",
+          "answer": "45",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 96,
+      "title": "2024년 3회 Q15",
+      "exam": "2024_3",
+      "language": "python",
+      "questions": [
+        {
+          "id": 1,
+          "question": "아래 코드에서 출력되는 값을 작성하시오.\npublic class Main {\n\tpublic static void main(String[] args) {\n\t\tint sum = 0;\n\t\ttry {\n\t\t\tfunc();\n\t\t} catch(NullPointerException e) {\n\t\t\tsum = sum + 1;\n\t\t} catch(Exception e) {\n\t\t\tsum = sum + 10;\n\t\t} finally {\n\t\t\tsum = sum + 100;\n\t\t}\n\t\tSystem.out.print(sum);\n\t}\n\tstatic void func() throws Exception {\n\t\tthrow new NullPointerException();\n\t}\n}",
+          "answer": "101",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 97,
+      "title": "2024년 3회 Q16",
+      "exam": "2024_3",
+      "language": "python",
+      "questions": [
+        {
+          "id": 1,
+          "question": "아래 코드에서 출력되는 값을 작성하시오.\npublic class Main {\n\tpublic static void main(String[] args) {\n\t\tint sum = 0;\n\t\ttry {\n\t\t\tfunc();\n\t\t} catch(NullPointerException e) {\n\t\t\tsum = sum + 1;\n\t\t} catch(Exception e) {\n\t\t\tsum = sum + 10;\n\t\t} finally {\n\t\t\tsum = sum + 100;\n\t\t}\n\t\tSystem.out.print(sum);\n\t}\n\tstatic void func() throws Exception {\n\t\tthrow new NullPointerException();\n\t}\n}",
+          "answer": "52",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 98,
+      "title": "2025년 1회 Q7",
+      "exam": "2025_1",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 Java 코드에 대한 문제이다. 아래 코드를 확인하여 알맞는 출력값을 작성하시오.\npublic class Main {\n \n  public static void main(String[] args) {\n \n    int a=5,b=0;\n \n    try{\n      System.out.print(a/b);\n    }catch(ArithmeticException e){\n      System.out.print(\"출력1\");\n    }catch(ArrayIndexOutOfBoundsException e) {\n      System.out.print(\"출력2\");\n    }catch(NumberFormatException e) {\n      System.out.print(\"출력3\");\n    }catch(Exception e){\n      System.out.print(\"출력4\");\n    }finally{\n      System.out.print(\"출력5\");\n    }\n  }\n}",
+          "answer": "출력1출력5",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 99,
+      "title": "2025년 1회 Q15",
+      "exam": "2025_1",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 Java 코드에 대한 문제이다. 아래 코드를 확인하여 알맞는 출력값을 작성하시오.\npublic class Main {\n    public static void main(String[] args) {\n        new Child();\n        System.out.println(Parent.total);\n    }\n}\n \n \nclass Parent {\n    static int total = 0;\n    int v = 1;\n \n    public Parent() {\n        total += (++v);\n        show();    \n    }\n \n    public void show() {\n        total += total;\n    }\n}\n \n \nclass Child extends Parent {\n    int v = 10;\n \n    public Child() {\n        v += 2;\n        total += v++;\n        show();\n    }\n \n    @Override\n    public void show() {\n        total += total * 2;\n    }\n}",
+          "answer": "54",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 100,
+      "title": "2025년 1회 Q17",
+      "exam": "2025_1",
+      "language": "python",
+      "questions": [
+        {
+          "id": 1,
+          "question": "문장(Statement) 커버리지 테스트를 수행하려고 한다. 코드를 아래의 제어 흐름도 빈칸에 연결되도록 작성하고 문장 커버리지 순서대로 작성하시오.\nclass Node:\n    def __init__(self, value):\n        self.value = value\n        self.children = []\n\ndef tree(li):\n    nodes = [Node(i) for i in li]\n    for i in range(1, len(li)):\n        parent_index = (i - 1) // 2\n        nodes[parent_index].children.append(nodes[i])\n    return nodes[0]\n\ndef s(node, level=0):\n    if not node:\n        return 0\n\n    total = node.value if level % 2 else 0\n\n    for child in node.children:\n        total += s(child, level + 1)\n\n    return total\n\nli = [3, 5, 8, 12, 15, 18, 20]\nroot = tree(li)\n\nprint(s(root))",
+          "answer": "(1) int a = 0\n(2) a < m || b[a] < x\n(3) b[a] < 0\n(4) b[a] = -b[a];\n(5) a++;\n(6) return 1;\n(7) ③ → ④ → ⑤ → ② → ⑥",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 101,
+      "title": "2025년 1회 Q18",
+      "exam": "2025_1",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 Java 코드에 대한 문제이다. 아래 코드를 확인하여 알맞는 출력값을 작성하시오.\npublic class Main {\n \n    public static void main(String[] args) {\n        int[] data = {3, 5, 8, 12, 17};\n        System.out.println(func(data, 0, data.length - 1));\n    }\n \n    static int func(int[] a, int st, int end) {\n        if (st >= end) return 0;\n        int mid = (st + end) / 2;\n        return a[mid] + Math.max(func(a, st, mid), func(a, mid + 1, end));\n    } \n \n}",
+          "answer": "20",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 102,
+      "title": "2025년 1회 Q19",
+      "exam": "2025_1",
+      "language": "python",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 파이썬에 대한 문제이다. 아래 코드를 확인하여 알맞는 출력값을 작성하시오.\nclass Node:\n    def __init__(self, value):\n        self.value = value\n        self.children = []\n \ndef tree(li):\n    nodes = [Node(i) for i in li]\n    for i in range(1, len(li)):\n        nodes[(i - 1) // 2].children.append(nodes[i])\n    return nodes[0]\n \ndef calc(node, level=0):\n    if node is None:\n        return 0\n    return (node.value if level % 2 == 1 else 0) + sum(calc(n, level + 1) for n in node.children)\n \nli = [3, 5, 8, 12, 15, 18, 21]\n \nroot = tree(li)\n \nprint(calc(root))",
+          "answer": "13",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 103,
+      "title": "2025년 1회 Q21",
+      "exam": "2025_1",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C언어에 대한 문제이다. 아래 코드를 확인하여 알맞는 출력값을 작성하시오.\n#include \n \ntypedef struct student {\n    char* name;\n    int score[3];\n} Student;\n \nint dec(int enc) {\n    return enc & 0xA5;\n}\n \nint sum(Student* p) {\n    return dec(p->score[0]) + dec(p->score[1]) + dec(p->score[2]);\n}\n \nint main() {\n    Student s[2] = { \"Kim\", {0xA0, 0xA5, 0xDB}, \"Lee\", {0xA0, 0xED, 0x81} };\n    Student* p = s;\n    int result = 0;\n \n    for (int i = 0; i < 2; i++) {\n        result += sum(&s[i]);\n    }\n    printf(\"%d\", result);\n    return 0;\n}",
+          "answer": "908",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 104,
+      "title": "2025년 1회 Q22",
+      "exam": "2025_1",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 Java 코드에 대한 문제이다. 아래 코드를 확인하여 알맞는 출력값을 작성하시오.\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(calc(\"5\"));\n    }\n\n    static int calc(int value) {\n        if (value <= 1) return value;\n        return calc(value - 1) + calc(value - 2);\n    }\n\n    static int calc(String str) {\n        int value = Integer.valueOf(str);\n        if (value <= 1) return value;\n        return calc(value - 1) + calc(value - 3);\n    }\n}",
+          "answer": "4",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 105,
+      "title": "2025년 1회 Q30",
+      "exam": "2025_1",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C언어에 대한 문제이다. 아래 코드를 확인하여 알맞는 출력값을 작성하시오.\n#include \nchar Data[5] = {'B', 'A', 'D', 'E'};\nchar c;\n\nint main(){\n   int i, temp, temp2;\n\n   c = 'C';\n   printf(\"%d\\n\", Data[3]-Data[1]);\n\n   for(i=0;ic)\n           break;\n   }\n\n   temp = Data[i];\n   Data[i] = c;\n   i++;\n\n   for(;i〈5;++i){   \n       temp2 = Data[i];\n       Data[i] = temp;\n       temp = temp2;\n   }\n\n   for(i=0;i",
+          "answer": "4 \nBACDE",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 106,
+      "title": "2025년 1회 Q31",
+      "exam": "2025_1",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C언어에 대한 문제이다. 아래 코드를 확인하여 알맞는 출력값을 작성하시오.\n#include \nvoid set(int** arr, int* data, int rows, int cols) {\n    for (int i = 0; i < rows * cols; ++i) {\n        arr[((i + 1) / rows) % rows][(i + 1) % cols] = data[i];\n    }\n}\n \nint main() {\n    int rows = 3, cols = 3, sum = 0;\n    int data[] = {5, 2, 7, 4, 1, 8, 3, 6, 9}; \n    int** arr;\n    arr = (int**) malloc(sizeof(int*) * rows);\n    for (int i = 0; i < cols; i++) {\n        arr[i] = (int*) malloc(sizeof(int) * cols);\n    }\n \n    set(arr, data, rows, cols);\n \n    for (int i = 0; i < rows * cols; i++) {\n        sum += arr[i / rows][i % cols] * (i % 2 == 0 ? 1 : -1);\n    }\n \n    for(int i=0; i",
+          "answer": "13",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 107,
+      "title": "2025년 1회 Q38",
+      "exam": "2025_1",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C언어에 대한 문제이다. 아래 코드를 확인하여 알맞는 출력값을 작성하시오.\n#include    \n#include   \n \ntypedef struct Data {\n    int value;\n    struct Data *next;\n} Data;\n \nData* insert(Data* head, int value) {\n    Data* new_node = (Data*)malloc(sizeof(Data));\n    new_node->value = value;\n    new_node->next = head;\n    return new_node;\n}\n \nData* reconnect(Data* head, int value) {\n    if (head == NULL || head->value == value) return head;\n    Data *prev = NULL, *curr = head;\n    while (curr != NULL && curr->value != value) {\n        prev = curr;\n        curr = curr->next;\n    }\n \n    if (curr != NULL && prev != NULL) {\n        prev->next = curr->next;\n        curr->next = head;\n        head = curr;\n    }\n    return head;\n}\n \nint main() {\n \n    Data *head = NULL, *curr;\n    for (int i = 1; i next)\n        printf(\"%d\", curr->value);\n    return 0; \n}",
+          "answer": "35421",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 108,
+      "title": "2025년 1회 Q40",
+      "exam": "2025_1",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 Java 코드에 대한 문제이다. 아래 코드를 확인하여 알맞는 출력값을 작성하시오.\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(calc(\"5\"));\n    }\n\n    static int calc(int value) {\n        if (value <= 1) return value;\n        return calc(value - 1) + calc(value - 2);\n    }\n\n    static int calc(String str) {\n        int value = Integer.valueOf(str);\n        if (value <= 1) return value;\n        return calc(value - 1) + calc(value - 3);\n    }\n}",
+          "answer": "4",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 109,
+      "title": "2025년 2회 Q5",
+      "exam": "2025_2",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 Java의 문제이다. 아래 코드를 보고 알맞는 출력값을 작성하시오.\npublic class Main {\n    public static void change(String[] data, String s){\n        data[0] = s;\n        s = \"Z\";\n    }\n    \n    public static void main(String[] args) {\n        String data[] = { \"A\" };\n        String s = \"B\";\n        \n        change(data, s);\n        System.out.print(data[0] + s);\n    }\n}",
+          "answer": "BB",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 110,
+      "title": "2025년 2회 Q9",
+      "exam": "2025_2",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 Java언어의 문제이다. 아래 코드를 보고 알맞는 출력값을 작성하시오.\npublic class Main {\n \n    static interface F {\n        int apply(int x) throws Exception;\n    }\n \n    public static int run(F f) {\n        try {\n            return f.apply(3);\n        } catch (Exception e) {\n            return 7;\n        }\n    }\n \n    public static void main(String[] args) {\n \n        F f = (x) -> {\n            if (x > 2) {\n                throw new Exception();\n            }\n            return x * 2;\n        };\n \n        System.out.print(run(f) + run((int n) -> n + 9));\n    }\n \n}",
+          "answer": "19",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 111,
+      "title": "2025년 2회 Q10",
+      "exam": "2025_2",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 Java언어의 문제이다. 아래 코드를 보고 알맞는 출력값을 작성하시오.\npublic class Main{\n \n    public static class Parent {\n \n        public int x(int i) { return i + 2; }\n        public static String id() { return \"P\";}\n        \n    }\n \n    public static class Child extends Parent {\n        \n        public int x(int i) { return i + 3; }\n        public String x(String s) { return s + \"R\"; }\n        public static String id() { return \"C\"; }\n        \n    }\n \n    public static void main(String[] args) {\n \n        Parent ref = new Child();\n        System.out.println(ref.x(2) + ref.id());\n        \n    }\n    \n}",
+          "answer": "5P",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 112,
+      "title": "2025년 2회 Q12",
+      "exam": "2025_2",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C언어의 문제이다. 아래 코드를 보고 알맞는 출력값을 작성하시오.\n#include <stdio.h>\n#define SIZE 3\n \ntypedef struct {\n    int a[SIZE];\n    int front;\n    int rear;\n} Queue;\n \nvoid enq(Queue* q, int val){\n    q->a[q->rear] = val; \n    q->rear = (q->rear + 1) % SIZE;\n}\n \nint deq(Queue* q) {\n    int val = q->a[q->front];\n    q->front = (q->front + 1) % SIZE;\n    return val;\n}\n \nint main() {\n    Queue q = {{0}, 0, 0};\n \n    enq(&q,1); enq(&q,2); deq(&q); enq(&q, 3);\n    \n    int first = deq(&q);\n    int second = deq(&q);\n    printf(\"%d 그리고 %d\", first, second);\n    \n    return 0;\n}",
+          "answer": "2 그리고 3",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 113,
+      "title": "2025년 2회 Q14",
+      "exam": "2025_2",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C언어의 문제이다. 아래 코드를 보고 알맞는 출력값을 작성하시오.\n#include \n \nstruct dat {\n    int x;\n    int y;\n};\n \nint main() {\n    struct dat a[] = {{1, 2}, {3, 4}, {5, 6}};\n    struct dat* ptr = a;\n    struct dat** pptr = &ptr;\n \n    (*pptr)[1] = (*pptr)[2];\n    printf(\"%d 그리고 %d\", a[1].x, a[1].y);\n \n    return 0;\n}",
+          "answer": "5 그리고 6",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 114,
+      "title": "2025년 2회 Q15",
+      "exam": "2025_2",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 Java언어의 문제이다. 아래 코드를 보고 알맞는 출력값을 작성하시오.\npublic class Main{\n    public static class BO {\n        public int v;\n        public BO(int v) {\n            this.v = v;\n        }\n    }\n    public static void main(String[] args) {\n        BO a = new BO(1);  // a.v = 1\n        BO b = new BO(2); // b.v = 2\n        BO c = new BO(3); // c.v = 3\n        \n        BO[] arr = {a, b, c}; // arr[0]=a, arr[1]=b, arr[2]=c\n        \n        BO t = arr[0]; // t = a\n        arr[0] = arr[2]; // arr[0] = c\n        arr[2] = t; // arr[2] = a\n        \n        arr[1].v = arr[0].v; //b.v = c.v(3)\n        System.out.println(a.v + \"a\" + b.v + \"b\" + c.v);\n    }\n}",
+          "answer": "1a3b3",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 115,
+      "title": "2025년 2회 Q16",
+      "exam": "2025_2",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C언어의 문제이다. 아래 코드를 보고 알맞는 출력값을 작성하시오.\n#include <stdio.h>\n#include <stdlib.h>\n \nstruct node {\n    char c;\n    struct node* p;\n};\n \nstruct node* func(char* s) {\n    struct node* h = NULL, *n;\n    \n    while(*s) {\n        n = malloc(sizeof(struct node));\n        n->c = *s++;\n        n->p = h;\n        h = n;\n    }\n    \n    return h;\n}\n \nint main() {\n    struct node* n = func(\"BEST\");\n    \n    while(n) {\n        putchar(n->c);\n        struct node* t = n;\n        n = n->p;\n        free(t);\n    }\n    \n    return 0;\n}",
+          "answer": "3 1 2",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 116,
+      "title": "2025년 2회 Q17",
+      "exam": "2025_2",
+      "language": "python",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 Pyhon언어의 문제이다. 아래 코드를 보고 알맞는 출력값을 작성하시오.\nlst = [1,2,3] #리스트\ndst = {i : i*2 for i in lst} #딕셔너리: Key(i)와 Value(i*2) 쌍 저장 → {1:2, 2:4, 3:6}\ns = set(dst.values()) #딕셔너리 값만 모아서 set → {2,4,6}\nlst[0] = 99 #[99,2,3]\ndst[2]=7 #{1:2, 2:7, 3:6}\ns.add(99) #{2,4,6,99}\nprint(len(s & set(dst.values()))) #{2,4,6,99} & {2,7,6} 교집합 구함 → {2,6} → 길이 2",
+          "answer": "2",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 117,
+      "title": "2025년 2회 Q18",
+      "exam": "2025_2",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C언어의 문제이다. 아래 코드를 보고 알맞는 출력값을 작성하시오.\nstruct node* func(char* s) {\n    struct node* h = NULL, *n;// h: head, n: 새 노드\n    \n\n1회차 기준으로 설명\n    while(*s) {// 문자열 끝('\\0')까지 반복\n        n = malloc(sizeof(struct node));//새 노드 동적 할당\n        n->c = *s++;//*s++ 후의 증가 예) n->c에 B하고 s는 다음 문자 E로 이동\n        n->p = h; //노드 n의 다음 노드를 현재 head(h)로 연결, [B] → NULL// h는 NULL\n        h = n;// head(h)를 n으로 바꾼다 h → [B] → NULL\n    }\n    \n    return h; //head 반환\n}",
+          "answer": "TSEB",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 244,
+      "title": "2025년 3회 Q5",
+      "exam": "2025_3",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C코드에 대한 문제이다. 아래 코드를 확인하여 알맞는 출력값을 작성하시오.\n#include \n \nstruct Test {\n    int i;\n    const char *g;\n};\n \nint main() {\n    struct Test test[] = {{1, \"AB\"}, {2, \"DC\"}, {3, \"EB\"}}; \n    struct Test *p = &test[1]; \n    printf(\"%s\", p->g + (p->i - 1));\n    return 0;\n}",
+          "answer": "C",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 118,
+      "title": "2025년 3회 Q6",
+      "exam": "2025_3",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C코드에 대한 문제이다. 아래 코드를 확인하여 알맞는 출력값을 작성하시오.\n#include \n \nint main(void) {\n    char str[] = \"REPUBLICOFKOREA\";\n    int a = 0;\n \n    while (str[a] != '\\0')\n        ++a;\n \n    putchar(str[a - 2]);\n    return 0;\n}",
+          "answer": "E",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 119,
+      "title": "2025년 3회 Q7",
+      "exam": "2025_3",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C코드에 대한 문제이다. 아래 코드를 확인하여 알맞는 출력값을 작성하시오.\n#include \n \nstruct Node {\n    struct Node* next;\n    unsigned int x;\n};\n \nint main() {\n    struct Node t1 = { 0, 5u };\n    struct Node t2 = { 0, 7u };\n    struct Node t3 = { 0, 11u };\n \n    t3.next = &t2;\n    t2.next = &t1;\n \n    struct Node* curr = &t3;\n    int sum = 0;\n \n    while (curr) {\n        sum = sum * 3 + curr->x;\n        curr = curr->next;\n    }\n \n    sum = (sum ^ 42u) + 100u;\n \n    printf(\"%u\\n\", sum);\n}",
+          "answer": "187",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 120,
+      "title": "2025년 3회 Q8",
+      "exam": "2025_3",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "아래 코드는 Machine 이라는 인터페이스를 정의하고 WashingMachine 클래스에서 해당 인터페이스를 사용하고자 한다. 빈칸에 들어갈 올바른 키워드를 작성하시오.\ninterface Machine {\n    void run();\n}\n \nclass WashingMachine (____빈칸____) Machine {  \n    private String name;\n \n    public WashingMachine() {\n        this.name = \"LG Washer\";\n    }\n \n    public void run() {\n        System.out.println(\"Washing machine running\");\n    }\n}\n \npublic class Main {\n    public static void main(String[] args) {\n        WashingMachine wm = new WashingMachine();\n        wm.run();\n    }\n}",
+          "answer": "implements",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 121,
+      "title": "2025년 3회 Q9",
+      "exam": "2025_3",
+      "language": "python",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 파이썬에 대한 문제이다. 아래 코드를 확인하여 출력값에 알맞는 값을 작성하시오.\ndata = [\n    [3, 5, 2, 4, 1],\n    [4, 5, 1],\n    [4, 4, 1, 5, 4],\n    [4, 5]\n]\n \nresult = {}\n \nfor index, lis in enumerate(data):\n    list_sum = sum(lis)\n    list_len = len(lis)\n \n    result[index] = (list_sum, list_len)\n \nprint(result)",
+          "answer": "0: (①, ②), 1: (③, ④), 2: (⑤, ⑥), 3: (⑦, ⑧)}",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 122,
+      "title": "2025년 3회 Q11",
+      "exam": "2025_3",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 Java의 상속과 생성자 호출에 관한 코드이다. 밑줄에 알맞은 단어를 작성하시오.\nclass Rectangle {\n \n    int width, height;\n \n    Rectangle(int width, int height) {\n        this.width = width;\n        this.height = height;\n    }\n}\n \nclass Square extends Rectangle {\n \n    Square(int a) {\n        ____(a,a);\n    }\n \n    int getSquareArea() {\n        return width * height;\n    }\n}\n \npublic class Main {\n    public static void main(String[] args) {\n        Square sq = new Square(10);\n        System.out.println(sq.getSquareArea());\n    }\n}",
+          "answer": "super",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 123,
+      "title": "2025년 3회 Q14",
+      "exam": "2025_3",
+      "language": "c",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 C코드에 대한 문제이다. 아래 코드를 확인하여 알맞는 출력값을 작성하시오.\n#include \nint main() {\n    int x=7, y=4, z;\n    z = y%3> 1;\n    z = x>5 && z\n}",
+          "answer": "-13",
+          "hint": ""
+        }
+      ]
+    },
+    {
+      "id": 124,
+      "title": "2025년 3회 Q16",
+      "exam": "2025_3",
+      "language": "java",
+      "questions": [
+        {
+          "id": 1,
+          "question": "다음은 Java에 대한 코드이다. 알맞는 출력값을 작성하시오.\nenum Tri {\n    A(\"A\"), B(\"AB\"), C(\"ABC\");\n \n    private String code;\n \n    Tri(String code) {\n        this.code = code;\n    }\n \n    public String code() {\n        return code;\n    }\n}\n \npublic class Main {\n    public static void main(String[] args) {\n        Tri t = Tri.values()[Tri.A.name().length()];\n        System.out.print(t.code());\n    }\n}",
+          "answer": "AB",
+          "hint": ""
+        }
+      ]
+    }
+  ]
+}

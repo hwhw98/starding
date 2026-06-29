@@ -1,0 +1,335 @@
+{
+  "id": "02",
+  "title": "데이터 입출력 구현",
+  "sections": [
+    {
+      "id": 1,
+      "title": "(1) 데이터 전환",
+      "contents": [
+        {
+          "heading": "데이터 전환의 개념",
+          "body": "기존 시스템 데이터를 추출→변환→적재하는 과정\n= ETL(Extraction, Transformation, Load)\n= 데이터 이행/이관(Data Migration)",
+          "keywords": ["ETL", "데이터 전환", "Extraction", "Transformation", "Loading", "데이터 이행"]
+        },
+        {
+          "heading": "데이터 전환 계획서",
+          "body": "전환 작업에 필요한 모든 계획을 기록하는 문서\n\n항목: 1.개요 2.대상/범위 3.환경 구성 4.조직/역할 5.일정 6.전환 방안 7.정비 방안 8.비상 계획 9.복구 대책",
+          "keywords": ["데이터 전환 계획서"]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "(2) 데이터 검증",
+      "contents": [
+        {
+          "heading": "데이터 검증의 개념",
+          "body": "원천→목적 시스템 전환이 정상 수행되었는지 확인하는 과정",
+          "keywords": ["데이터 검증"]
+        },
+        {
+          "heading": "검증 방법에 따른 분류",
+          "body": "1. 로그 검증: 추출/전환/적재 로그 검증\n2. 기본 항목 검증: 별도 요청 항목 검증\n3. 응용 프로그램 검증: 응용 프로그램 통한 정합성 검증\n4. 응용 데이터 검증: 업무 규칙 기준 정합성 검증\n5. 값 검증: 합계/범위/속성 변경 값 검증",
+          "keywords": ["로그 검증", "기본 항목 검증", "값 검증"]
+        },
+        {
+          "heading": "검증 단계에 따른 분류",
+          "body": "1. 추출: 원천 데이터 정합성 (로그 검증)\n2. 전환: 매핑 정의서 반영 확인 (로그 검증)\n3. DB 적재: 오류/누락 확인 (로그+기본 항목)\n4. 완료 후: 추가 정합성 검증 (응용 프로그램+데이터)",
+          "keywords": ["추출", "전환", "DB 적재", "정합성"]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "(3) 오류 데이터 측정 및 정제",
+      "contents": [
+        {
+          "heading": "오류 데이터 측정 및 정제",
+          "body": "고품질 데이터 운영/관리를 위해 수행\n\n1. 품질 분석: 원천/목적 데이터 정합성 확인\n2. 오류 측정: 정상/오류 수 측정, 오류 관리 목록 작성\n3. 오류 정제: 원천 데이터 정의 또는 전환 프로그램 수정",
+          "keywords": ["데이터 품질 분석", "오류 데이터 측정", "오류 데이터 정제"]
+        },
+        {
+          "heading": "오류 상태",
+          "body": "1. Open: 보고만 됨\n2. Assigned: 개발자에게 전달\n3. Fixed: 수정 완료\n4. Closed: 재테스트 후 오류 없음\n5. Deferred: 수정 연기\n6. Classified: 오류가 아님 확인",
+          "keywords": ["Open", "Assigned", "Fixed", "Closed", "Deferred", "Classified"]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "(4) 데이터베이스 개요",
+      "contents": [
+        {
+          "heading": "데이터베이스의 개념",
+          "mnemonic": "통저운공",
+          "body": "다수가 사용할 목적으로 관리하는 데이터 집합\n\n1. 통합 데이터: 중복 배제\n2. 저장 데이터: 저장 매체에 저장\n3. 운영 데이터: 업무 수행에 필수\n4. 공용 데이터: 여러 시스템이 공동 소유",
+          "keywords": ["데이터베이스", "Database", "통합된 데이터", "저장된 데이터", "운영 데이터", "공용 데이터"]
+        },
+        {
+          "heading": "데이터베이스 특성",
+          "mnemonic": "접변동내",
+          "body": "1. 실시간 접근성: 쿼리에 즉시 응답\n2. 계속적 변화: 삽입/삭제/갱신으로 최신 유지\n3. 동시 공용: 다수 사용자 이용\n4. 내용 참조: 요구 내용으로 참조",
+          "keywords": ["실시간 접근성", "계속적인 변화", "동시 공용", "내용 참조"]
+        },
+        {
+          "heading": "DBMS(DataBase Management System)",
+          "body": "DB 관리 SW. 파일 시스템의 종속성/중복성 문제 해결\n\n필수 기능:\n1. 정의: 데이터 형/구조/제약조건 명시\n2. 조작: 검색/갱신/삽입/삭제 인터페이스 제공\n3. 제어: 무결성/보안/권한/병행 제어",
+          "keywords": ["DBMS", "정의", "조작", "제어"]
+        },
+        {
+          "heading": "DBMS의 특징",
+          "mnemonic": "일회무효보",
+          "body": "1. 일관성: 조작 후 데이터 불변\n2. 회복성: 장애 시 복구\n3. 무결성: 서로 다른 데이터 저장 방지\n4. 효율성: 응답/저장 최적화\n5. 보안성: 불법 노출/변경 보호",
+          "keywords": ["일관성", "회복성", "무결성", "효율성", "보안성"]
+        },
+        {
+          "heading": "데이터베이스의 종류",
+          "body": "1. 파일 시스템: DB 전 단계\n2. RDBMS: 관계형 모델 기반\n3. HDBMS: 상하 종속 계층 모델\n4. NDBMS: 망상 형태 모델",
+          "keywords": ["RDBMS", "HDBMS", "NDBMS", "관계형", "계층형", "네트워크형"]
+        },
+        {
+          "heading": "스키마(Schema)",
+          "body": "DB 구조/제약조건의 전반적 명세\n\n1. 외부 스키마: 개인별 필요한 논리적 구조\n2. 개념 스키마: 전체 논리적 구조 (하나만 존재)\n3. 내부 스키마: 물리적 저장 구조 (레코드 형식/순서)",
+          "keywords": ["스키마", "Schema", "외부 스키마", "개념 스키마", "내부 스키마"]
+        },
+        {
+          "heading": "데이터의 독립성",
+          "body": "1. 논리적 독립성: 논리적 구조 변경해도 응용 프로그램 무영향\n2. 물리적 독립성: 물리적 장치 변경해도 응용 프로그램 무영향",
+          "keywords": ["논리적 독립성", "물리적 독립성", "데이터 독립성"]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "(5) 데이터 모델",
+      "contents": [
+        {
+          "heading": "데이터 모델의 개념",
+          "body": "현실 정보를 컴퓨터가 이해할 수 있도록 표현한 모델",
+          "keywords": ["데이터 모델"]
+        },
+        {
+          "heading": "데이터 모델의 구성요소",
+          "mnemonic": "연구제",
+          "body": "1. 연산\n2. 구조\n3. 제약조건",
+          "keywords": ["연산", "구조", "제약조건"]
+        },
+        {
+          "heading": "데이터 모델의 절차",
+          "mnemonic": "개논물",
+          "body": "1. 개념적: 추상적/개념적 표현, DB 무관, 산출물: E-R 다이어그램\n2. 논리적: DBMS 설정/스키마 설계/정규화, 관계/계층/네트워크 모델\n3. 물리적: 객체 생성(테이블/뷰/인덱스), 반 정규화",
+          "keywords": ["개념적 데이터 모델", "논리적 데이터 모델", "물리적 데이터 모델", "E-R 다이어그램"]
+        },
+        {
+          "heading": "논리적 데이터 모델 종류",
+          "mnemonic": "관계내",
+          "body": "1. 관계: 2차원 테이블, Codd 제안, 1:1/1:N/N:M 자유\n2. 계층: 트리 형태, 1:N만 허용\n3. 네트워크: 그래프 형태 (=CODASYL DBTG), N:M 관계",
+          "keywords": ["관계 데이터 모델", "계층 데이터 모델", "네트워크 데이터 모델", "Codd", "CODASYL"]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "(6) E-R 다이어그램",
+      "contents": [
+        {
+          "heading": "ERD(E-R 다이어그램)의 개념",
+          "body": "개체/속성/관계를 도식화한 다이어그램",
+          "keywords": ["ERD", "E-R 다이어그램", "개체-관계 다이어그램"]
+        },
+        {
+          "heading": "E-R 다이어그램 구성요소",
+          "body": "- 개체: 사각형(☐)\n- 속성: 원형(○)\n- 다중 값 속성: 이중 원형(◎)\n- 관계: 마름모(◇)\n- 연결선: 실선(—)",
+          "keywords": ["개체", "속성", "관계", "다중 값 속성"]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "(7) 관계 대수 및 관계 해석",
+      "contents": [
+        {
+          "heading": "관계 대수",
+          "body": "정보를 어떻게 유도하는가: 절차적 정형 언어\n- 일반 집합 연산자: 합교차카\n- 순수 관계 연산자: 셀프조디",
+          "keywords": ["관계 대수", "절차적 언어"]
+        },
+        {
+          "heading": "일반 집합 연산자",
+          "mnemonic": "합교차카",
+          "body": "1. 합집합(∪): 전체\n2. 교집합(∩): 공통\n3. 차집합(-): R에만 존재\n4. 카티션 프로덕트(x): 모든 튜플 연결",
+          "keywords": ["합집합", "교집합", "차집합", "카티션 프로덕트", "Union", "Intersection", "Difference"]
+        },
+        {
+          "heading": "순수 관계 연산자",
+          "mnemonic": "셀프조디",
+          "body": "릴레이션 1개: 셀렉트/프로젝트, 2개: 조인/디비전\n\n1. 셀렉트(σ): σ조건(R) - 행 추출\n2. 프로젝트(π): π속성(R) - 열 추출\n3. 조인(⋈): R⋈S - 공통 속성으로 연결\n4. 디비전(÷): R÷S - S 모든 튜플 관련 R 반환",
+          "keywords": ["셀렉트", "프로젝트", "조인", "디비전", "Select", "Project", "Join", "Division"]
+        },
+        {
+          "heading": "관계 해석",
+          "body": "정보가 무엇인가: 비절차적 언어 (프레디킷 해석 기반)",
+          "keywords": ["관계 해석", "비절차적 언어"]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "(8) 정규화(Normalization)",
+      "contents": [
+        {
+          "heading": "정규화의 개념",
+          "body": "데이터 중복성 제거로 이상 현상 방지",
+          "keywords": ["정규화", "Normalization"]
+        },
+        {
+          "heading": "이상 현상(Anomaly)",
+          "mnemonic": "삽삭갱",
+          "body": "데이터 중복으로 릴레이션 조작 시 발생하는 비합리적 현상\n\n1. 삽입 이상: 불필요 데이터 함께 삽입\n2. 삭제 이상: 필요 데이터까지 삭제\n3. 갱신 이상: 일부만 갱신되어 불일치",
+          "keywords": ["이상 현상", "Anomaly", "삽입 이상", "삭제 이상", "갱신 이상"]
+        },
+        {
+          "heading": "정규화 단계",
+          "mnemonic": "도부이결다조",
+          "body": "1NF→2NF→3NF→BCNF→4NF→5NF\n\n1. 1NF: 도메인 원자값\n2. 2NF: 부분 함수 종속 제거\n3. 3NF: 이행 함수 종속 제거 (A→B, B→C, A→C)\n4. BCNF: 결정자 모두 후보키\n5. 4NF: 다치 종속 제거\n6. 5NF: 조인 종속 제거 (후보키 통해서만 성립)",
+          "keywords": ["1NF", "2NF", "3NF", "BCNF", "4NF", "5NF", "원자값", "부분 함수 종속", "이행 함수 종속", "다치 종속", "조인 종속"]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "(9) 반 정규화(De-Normalization)",
+      "contents": [
+        {
+          "heading": "반 정규화의 개념",
+          "body": "정규화된 개체/속성/관계 단순화\n장점: 성능/관리 효율 향상 | 단점: 일관성/무결성 저하",
+          "keywords": ["반 정규화", "De-Normalization"]
+        },
+        {
+          "heading": "반 정규화 기법",
+          "mnemonic": "테병분중 컬중 관중",
+          "body": "1. 테이블 병합\n2. 테이블 분할\n3. 중복 테이블 추가 (집진특: 집계/진행/특정 부분)\n4. 중복 컬럼 허용\n5. 중복 관계 허용",
+          "keywords": ["테이블 병합", "테이블 분할", "중복 테이블", "중복 컬럼"]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "(10) 자료 구조",
+      "contents": [
+        {
+          "heading": "스택(Stack)",
+          "body": "PUSH(삽입)/POP(삭제) 한 방향\nLIFO(Last In First Out)",
+          "keywords": ["스택", "Stack", "PUSH", "POP", "LIFO"]
+        },
+        {
+          "heading": "큐(Queue)",
+          "body": "Rear에서 Enqueue(삽입), Front에서 Dequeue(삭제)\nFIFO(First In First Out)",
+          "keywords": ["큐", "Queue", "Enqueue", "Dequeue", "FIFO"]
+        },
+        {
+          "heading": "데크(Deque)",
+          "body": "양쪽 끝에서 삽입/삭제 모두 가능",
+          "keywords": ["데크", "Deque"]
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "(11) NoSQL",
+      "contents": [
+        {
+          "heading": "NoSQL의 개념",
+          "body": "= Not Only SQL. 비RDBMS\n조인 불가, 수평 확장 가능",
+          "keywords": ["NoSQL", "Not Only SQL"]
+        },
+        {
+          "heading": "NoSQL의 특징",
+          "mnemonic": "BASE",
+          "body": "1. Basically Available: 언제든 접근 가능\n2. Soft-State: 외부 정보로 상태 결정\n3. Eventually Consistency: 시간 경과 후 일관성 유지",
+          "keywords": ["BASE", "Basically Available", "Soft-State", "Eventually Consistency"]
+        },
+        {
+          "heading": "NoSQL의 유형 (DBMS 유형)",
+          "mnemonic": "키컬도그",
+          "body": "1. Key-Value: 키에 값 (Redis, DynamoDB)\n2. Column Family: Key 안에 (Column,Value) 조합 (HBase, Cassandra) *Bigtable 기반\n3. Document Store: 문서 타입(XML/JSON) (MongoDB, Couchbase)\n4. Graph: 그래프 표현 (Neo4j, AllegroGraph) *시멘틱웹/온톨로지",
+          "keywords": ["Key-Value", "Column Family", "Document Store", "Graph", "Redis", "MongoDB", "HBase", "Neo4j"]
+        },
+        {
+          "heading": "온톨로지(Ontology)",
+          "body": "실세계 개념 정보를 컴퓨터가 이해하도록 서술한 지식베이스",
+          "keywords": ["온톨로지", "Ontology", "지식베이스"]
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "(12) 빅데이터",
+      "contents": [
+        {
+          "heading": "빅데이터 특성",
+          "mnemonic": "V3",
+          "body": "1. Volume: PB급 대규모\n2. Variety: 로그/소셜/위치 등 다양\n3. Velocity: 빠른 증가/수집",
+          "keywords": ["빅데이터", "Volume", "Variety", "Velocity", "3V"]
+        },
+        {
+          "heading": "빅데이터 수집 및 처리 기술",
+          "body": "1. 비정형 수집: Chukwa, Flume, Scribe\n2. 정형 수집: Sqoop, Hiho, ETL, FTP\n3. 분산 저장/처리: HDFS, MapReduce\n4. 분산 DB: HBase",
+          "keywords": ["Chukwa", "Flume", "Scribe", "Sqoop", "HDFS", "MapReduce", "HBase"]
+        },
+        {
+          "heading": "빅데이터 분석 및 처리 기술",
+          "body": "1. 분석: 가공(Pig, Hive), 마이닝(Mahout)\n2. 실시간: SQL(Impala), 워크플로우(Oozie)\n3. 분산 코디네이션: Zookeeper\n4. 시각화: R",
+          "keywords": ["Pig", "Hive", "Mahout", "Impala", "Oozie", "Zookeeper", "R"]
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "(13) 데이터 마이닝",
+      "contents": [
+        {
+          "heading": "데이터 마이닝의 개념",
+          "body": "대규모 데이터에서 의미있는 정보를 파악해 의사결정 활용",
+          "keywords": ["데이터 마이닝", "Data Mining"]
+        },
+        {
+          "heading": "데이터 마이닝 기법",
+          "mnemonic": "분연 연데",
+          "body": "1. 분류(Classification): 과거 데이터로 모델 만들어 예측\n2. 연관(Association): 항목 간 종속 관계 (넥타이→셔츠)\n3. 연속(Sequence): 연관+시간 정보\n4. 군집화(Clustering): 유사 특성 그룹 분류 (정보 없이)",
+          "keywords": ["분류", "연관", "연속", "군집화", "Classification", "Association", "Sequence", "Clustering"]
+        },
+        {
+          "heading": "웹 마이닝",
+          "body": "웹에서 의미있는 정보를 찾는 기법",
+          "keywords": ["웹 마이닝", "Web Mining"]
+        },
+        {
+          "heading": "텍스트 마이닝",
+          "body": "대량 텍스트에서 의미있는 정보를 찾는 기법 (자연어/문서 처리)",
+          "keywords": ["텍스트 마이닝", "Text Mining"]
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "(14) 데이터베이스 설계",
+      "contents": [
+        {
+          "heading": "데이터베이스 설계의 개념",
+          "body": "사용자 요구를 DB 구조로 변형 후 DBMS로 구현",
+          "keywords": ["데이터베이스 설계"]
+        },
+        {
+          "heading": "데이터베이스 설계 시 고려사항",
+          "body": "1. 무결성: 연산 후 제약 조건 만족\n2. 일관성: 응답 처음~끝 일정\n3. 회복: 장애 시 직전 상태 복구\n4. 보안: 불법 노출/변경 보호\n5. 효율성: 응답/저장 최적화\n6. 확장: 운영 무영향으로 데이터 추가",
+          "keywords": ["무결성", "일관성", "회복", "보안", "효율성"]
+        },
+        {
+          "heading": "데이터베이스 설계 순서",
+          "body": "1. 요구 조건 분석: 용도 파악, 명세 작성\n2. 개념적 설계: 추상 개념 표현, E-R 다이어그램 (DBMS 독립)\n3. 논리적 설계: 논리적 구조로 매핑, 스키마/트랜잭션 인터페이스 설계\n4. 물리적 설계: 물리적 구조로 변환\n5. 구현: DDL로 DB 생성",
+          "keywords": ["요구 조건 분석", "개념적 설계", "논리적 설계", "물리적 설계", "구현"]
+        }
+      ]
+    }
+  ]
+}

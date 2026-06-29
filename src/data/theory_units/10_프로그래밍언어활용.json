@@ -1,0 +1,360 @@
+{
+  "id": "10",
+  "title": "프로그래밍 언어 활용",
+  "sections": [
+    {
+      "id": 1,
+      "title": "(1) 데이터 입·출력",
+      "contents": [
+        {
+          "heading": "출력 함수",
+          "body": "1. C: printf(\"서식문자열\", 변수)\n2. C++: cout << 변수 << endl;\n3. Java: System.out.print() / println() (println은 줄바꿈 포함)\n4. Python: print() (기본 줄바꿈, end=\"\"로 제거)",
+          "keywords": ["printf", "cout", "println", "print", "System.out"]
+        },
+        {
+          "heading": "입력 함수",
+          "body": "1. C: scanf(\"서식문자열\", &변수) — 주소 연산자(&) 필요\n2. C++: cin >> 변수;\n3. Java: Scanner sc = new Scanner(System.in); sc.nextInt() 등\n4. Python: input() — 문자열 반환, 정수는 int(input())",
+          "keywords": ["scanf", "cin", "Scanner", "input"]
+        },
+        {
+          "heading": "포맷 스트링 (서식 지정자)",
+          "body": "%c: 문자, %s: 문자열, %d: 10진수, %x: 16진수, %o: 8진수, %f: 실수, %u: 부호없는 10진수, %e: 지수, %ld: long 정수, %lf: double",
+          "keywords": ["%c", "%s", "%d", "%x", "%o", "%f", "서식 지정자", "포맷 스트링"]
+        },
+        {
+          "heading": "문자 vs 문자열",
+          "body": "C/C++: 문자는 작은따옴표('A'), char형 1바이트. 문자열은 큰따옴표(\"Hello\"), char[] 또는 포인터, 끝에 '\\0' 자동 추가\nJava: char=작은따옴표, String=큰따옴표\nPython: 둘 다 문자열",
+          "keywords": ["char", "String", "작은따옴표", "큰따옴표", "널 문자"]
+        },
+        {
+          "heading": "증감 연산자",
+          "body": "전위(++x/--x): 먼저 증감 후 문장 실행\n후위(x++/x--): 문장 먼저 실행 후 증감\n\n예: a=5일 때 printf(\"%d\",++a)→6, printf(\"%d\",a++)→5",
+          "keywords": ["++", "--", "전위 연산자", "후위 연산자", "Prefix", "Postfix"]
+        },
+        {
+          "heading": "비트 연산자",
+          "body": "& (AND): 둘 다 1이면 1. 5&3=1\n| (OR): 하나라도 1이면 1. 5|3=7\n^ (XOR): 다르면 1. 5^3=6\n~ (NOT): 비트 반전",
+          "keywords": ["&", "|", "^", "~", "AND", "OR", "XOR", "NOT", "비트 연산자"]
+        },
+        {
+          "heading": "시프트 연산자",
+          "body": "<< (왼쪽 시프트): x<<n = x*2^n. 3<<2=12\n>> (오른쪽 시프트): x>>n = x/2^n. 12>>2=3",
+          "keywords": ["<<", ">>", "시프트 연산자", "왼쪽 시프트", "오른쪽 시프트"]
+        },
+        {
+          "heading": "진수 변환",
+          "body": "2→10진수: 각 자릿수에 2^n 곱하여 합산. 1011(2)=11\n10→2진수: 2로 나눠 나머지를 역순으로. 13=1101(2)\n8진수: 2진수 3자리씩 묶음\n16진수: 2진수 4자리씩 묶음",
+          "keywords": ["2진수", "10진수", "8진수", "16진수", "진수 변환"]
+        },
+        {
+          "heading": "변수 표기법",
+          "body": "1. 헝가리안: 자료형 접두어 (intScore, strName)\n2. 스네이크: 언더스코어 연결 (my_variable)\n3. 카멜: 첫 단어 소문자, 이후 대문자 (myVariable)\n4. 파스칼: 모든 단어 첫 글자 대문자 (MyVariable)",
+          "keywords": ["헝가리안", "스네이크", "카멜", "파스칼", "Hungarian", "Snake", "Camel", "Pascal"]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "(2) 제어문",
+      "contents": [
+        {
+          "heading": "if문",
+          "body": "조건에 따라 실행문 선택하는 제어문\n\nC/Java: if(조건){} else if(조건){} else{}\nPython: if 조건: / elif 조건: / else: (들여쓰기로 블록 구분)",
+          "keywords": ["if", "else if", "elif", "else", "선택 제어문"]
+        },
+        {
+          "heading": "switch문",
+          "body": "조건값에 따라 case 선택 실행\n\nswitch(변수){ case 값: 실행문; break; default: 실행문; }\nbreak 없으면 fall-through. Python에는 없음 (3.10부터 match-case)",
+          "keywords": ["switch", "case", "break", "default", "fall-through"]
+        },
+        {
+          "heading": "for문",
+          "body": "C/Java: for(초기식; 조건식; 증감식){ 실행문; }\nPython: for 변수 in range(시작,끝,증감):\n  range(n): 0~n-1, range(a,b): a~b-1, range(a,b,c): a~b-1 c씩 증가",
+          "keywords": ["for", "range", "반복문", "초기식", "조건식", "증감식"]
+        },
+        {
+          "heading": "while문",
+          "body": "조건 참인 동안 반복\n\nC/Java: while(조건){} / do{}while(조건); — do-while은 최소 1번 실행\nPython: while 조건: (do-while 없음)",
+          "keywords": ["while", "do-while", "반복문"]
+        },
+        {
+          "heading": "루프 제어 명령문",
+          "body": "break: 반복문 즉시 탈출 (가장 가까운 하나만)\ncontinue: 현재 반복 건너뛰고 다음 반복으로",
+          "keywords": ["break", "continue", "루프 제어"]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "(3) 포인터",
+      "contents": [
+        {
+          "heading": "포인터의 개념",
+          "body": "변수의 메모리 주소를 저장하는 변수. C 언어에서 사용\n\n선언: 자료형 *포인터변수명; (int *p;)\n&(주소 연산자): 변수의 주소 반환\n*(간접 참조): 포인터가 가리키는 주소의 값 반환",
+          "keywords": ["포인터", "Pointer", "&", "*", "주소 연산자", "간접 참조"]
+        },
+        {
+          "heading": "포인터 변수 사용 예시",
+          "body": "int a=10; int *p=&a;\np: a의 주소, *p: 10, &a: a의 주소, &p: p 자신의 주소\n*p=20 → a도 20으로 변경 (같은 메모리 참조)",
+          "keywords": ["포인터 변수", "역참조", "주소"]
+        },
+        {
+          "heading": "배열과 포인터",
+          "body": "배열 이름 = 첫 번째 요소 주소 (포인터 상수)\n\narr == &arr[0], *(arr+1)==arr[1]\n포인터 연산: p+1은 자료형 크기만큼 이동 (int면 4바이트)",
+          "keywords": ["배열", "포인터 연산", "배열 포인터"]
+        },
+        {
+          "heading": "이중 포인터 (더블 포인터)",
+          "body": "포인터 변수의 주소를 저장하는 포인터\n\nint **pp; → **pp=*p=a=10, *pp=p=a의 주소, pp=p의 주소",
+          "keywords": ["이중 포인터", "더블 포인터", "**"]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "(4) 구조체",
+      "contents": [
+        {
+          "heading": "구조체의 개념",
+          "body": "서로 다른 자료형의 변수들을 하나로 묶는 사용자 정의 자료형\n\nstruct 구조체이름 { 자료형 멤버1; 자료형 멤버2; };",
+          "keywords": ["struct", "구조체", "사용자 정의 자료형"]
+        },
+        {
+          "heading": "구조체 변수 선언 및 접근",
+          "body": "선언: struct Student s1 = {\"홍길동\", 20, 95.5};\n접근: 점(.) 연산자 — s1.name\n포인터 접근: 화살표(->) 연산자 — p->name (= (*p).name)",
+          "keywords": ["구조체 변수", ".", "->", "점 연산자", "화살표 연산자"]
+        },
+        {
+          "heading": "열거체 (Enum)",
+          "body": "정수형 상수에 이름 부여하는 자료형\n\nenum Color { RED, GREEN, BLUE }; → RED=0, GREEN=1, BLUE=2\n특정 값 지정 가능: RED=1, GREEN=5, BLUE=6",
+          "keywords": ["enum", "열거체", "상수"]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "(5) 사용자 정의 함수",
+      "contents": [
+        {
+          "heading": "사용자 정의 함수의 개념",
+          "body": "구성: 반환형, 함수명, 매개변수, 함수 몸체, 반환값\n\nC/Java: 반환형 함수명(매개변수){ return 반환값; }\nPython: def 함수명(매개변수): return 반환값",
+          "keywords": ["함수", "Function", "return", "매개변수", "Parameter"]
+        },
+        {
+          "heading": "재귀 함수 (Recursive Function)",
+          "body": "자기 자신을 호출하는 함수. 반드시 종료 조건(Base Case) 필요\n\n팩토리얼: if(n<=1) return 1; return n*factorial(n-1);\n피보나치: if(n<=1) return n; return fibo(n-1)+fibo(n-2);",
+          "keywords": ["재귀 함수", "Recursive", "Base Case", "팩토리얼", "피보나치"]
+        },
+        {
+          "heading": "함수 포인터 (C언어)",
+          "body": "함수의 주소를 저장하는 포인터 변수. 함수 이름 = 시작 주소\n\n선언: int (*fp)(int, int) = add;\nfp(3,5) → 8. 콜백·함수 배열·동적 함수 선택에 활용",
+          "keywords": ["함수 포인터", "Function Pointer", "콜백"]
+        },
+        {
+          "heading": "값에 의한 호출 vs 참조에 의한 호출",
+          "body": "Call by Value: 값 복사 전달, 원본 변경 없음 (C, Java 기본 자료형)\nCall by Reference: 주소 전달, 원본 변경됨 (C 포인터, C++ & 참조자)",
+          "keywords": ["Call by Value", "Call by Reference", "값에 의한 호출", "참조에 의한 호출"]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "(6) Java의 클래스",
+      "contents": [
+        {
+          "heading": "클래스 정의",
+          "body": "객체를 만들기 위한 설계도. 속성(변수)+행위(메서드) 정의\n\nC++: 접근 제어자 한 번 지정→다음 제어자까지 적용\nJava: 변수/메서드마다 각각 접근 제어자 지정\nPython: 매개변수 앞에 self 필요 (자기 자신 참조)",
+          "keywords": ["class", "클래스", "private", "self"]
+        },
+        {
+          "heading": "접근 제어자",
+          "body": "1. public(+): 모든 클래스에서 접근 가능\n2. protected(#): 같은 패키지 + 상속 하위 클래스\n3. default(~): 같은 패키지 내에서만 (Java 전용)\n4. private(-): 같은 클래스 내에서만",
+          "keywords": ["public", "protected", "default", "private", "접근 제어자", "Access Modifier"]
+        },
+        {
+          "heading": "생성자와 소멸자",
+          "body": "생성자: 객체 생성 시 자동 호출, 멤버 변수 초기화, 클래스명과 동일, 반환형 없음\n  C++/Java: 클래스명(){}, Python: __init__(self)\n\n소멸자: 객체 제거 시 호출\n  C++: ~클래스명(){}, Java: 가비지 컬렉터 자동 해제, Python: __del__(self)",
+          "keywords": ["생성자", "소멸자", "Constructor", "Destructor", "__init__", "__del__"]
+        },
+        {
+          "heading": "자신 클래스 참조",
+          "body": "C++: this->, Java: this., Python: self.\nPython은 메서드 첫 매개변수로 self 필수",
+          "keywords": ["this", "self", "자기 참조"]
+        },
+        {
+          "heading": "상속 (Inheritance)",
+          "body": "상위 클래스의 변수·메서드를 하위 클래스가 물려받는 것\n\nC++: class 자식 : public 부모\nJava: class 자식 extends 부모\nPython: class 자식(부모):\n\n상위 접근: C++ 부모::메서드(), Java super.메서드(), Python super().메서드()",
+          "keywords": ["상속", "Inheritance", "extends", "super", "부모 클래스", "자식 클래스"]
+        },
+        {
+          "heading": "오버로딩 (Overloading)",
+          "body": "같은 이름 메서드를 매개변수 타입/개수 다르게 여러 개 정의. 컴파일 시 결정(정적 다형성)\n조건: 이름 동일, 매개변수 타입·개수·순서 중 하나 이상 다름 (반환형만 다른 것은 불가)",
+          "keywords": ["오버로딩", "Overloading", "정적 다형성"]
+        },
+        {
+          "heading": "오버라이딩 (Overriding)",
+          "body": "하위 클래스에서 상위 메서드를 동일 이름·매개변수·반환형으로 재정의. 실행 시 결정(동적 다형성)\nC++: virtual 필요, Java: @Override 권장, Python: 자동 적용",
+          "keywords": ["오버라이딩", "Overriding", "동적 다형성", "virtual", "@Override"]
+        },
+        {
+          "heading": "추상 클래스 (Abstract Class)",
+          "body": "추상 메서드(미구현) 포함 클래스. 자식이 반드시 구현. 자체 객체 생성 불가\n\nC++: virtual 반환형 메서드명()=0; (순수 가상 함수)\nJava: abstract 반환형 메서드명();\nPython: pass 또는 @abstractmethod",
+          "keywords": ["추상 클래스", "Abstract Class", "abstract", "= 0", "pass", "순수 가상 함수"]
+        },
+        {
+          "heading": "인터페이스 (Interface)",
+          "body": "추상 메서드+상수만 가진 구조. 다중 구현(implements) 가능 (다중 상속 대안)\n\ninterface로 정의, implements로 구현. 모든 추상 메서드 반드시 구현",
+          "keywords": ["인터페이스", "Interface", "interface", "implements", "추상 메서드", "다형성"]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "(7) Python 기초",
+      "contents": [
+        {
+          "heading": "Python의 특징",
+          "body": "인터프리터 언어, 동적 타이핑, 들여쓰기로 블록 구분, 객체지향/함수형/절차형 모두 지원, 다양한 라이브러리, 간결한 문법",
+          "keywords": ["Python", "인터프리터", "동적 타이핑", "들여쓰기"]
+        },
+        {
+          "heading": "Python 자료형 개요",
+          "body": "List[ ]: 순서O, 중복O, 변경O\nTuple( ): 순서O, 중복O, 변경X\nDictionary{ key:value }: 키-값 쌍, 순서X\nSet{ }: 순서X, 중복X",
+          "keywords": ["List", "Tuple", "Dictionary", "Set"]
+        },
+        {
+          "heading": "List (리스트)",
+          "body": "대괄호[ ]로 생성, 변경 가능(Mutable)\n\n주요 메서드: append(값), insert(인덱스,값), remove(값), pop(), sort(), reverse(), len()",
+          "keywords": ["List", "리스트", "append", "insert", "remove", "pop", "Mutable"]
+        },
+        {
+          "heading": "Dictionary (딕셔너리)",
+          "body": "중괄호{ }로 생성, 키-값 쌍, 키는 고유\n\n연산: d[키]=값 (추가/수정), del d[키] (삭제), d[키] (조회), keys(), values(), items()",
+          "keywords": ["Dictionary", "딕셔너리", "key", "value", "del", "keys", "values"]
+        },
+        {
+          "heading": "Set (세트)",
+          "body": "중괄호{ }로 생성, 중복 무시, 순서 없음\n\n메서드: add(값), remove(값/없으면 에러), discard(값/에러 없음)\n집합 연산: 합집합(|), 교집합(&), 차집합(-)",
+          "keywords": ["Set", "세트", "add", "remove", "합집합", "교집합", "차집합"]
+        },
+        {
+          "heading": "Tuple (튜플)",
+          "body": "소괄호( )로 생성, 변경 불가(Immutable)\n리스트보다 처리 속도 빠름. 수정 시 에러 발생",
+          "keywords": ["Tuple", "튜플", "Immutable", "소괄호"]
+        },
+        {
+          "heading": "리스트 슬라이싱",
+          "body": "리스트[시작:끝:증감] — 시작~끝-1까지 추출\n양수: 0부터(좌→우), 음수: -1부터(우→좌)\n\na=[0,1,2,3,4,5]: a[1:4]→[1,2,3], a[:3]→[0,1,2], a[-1]→5, a[::2]→[0,2,4], a[::-1]→역순",
+          "keywords": ["슬라이싱", "Slicing", "인덱스", "음수 인덱스"]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "(8) 프로그래밍 언어 분류 및 특징",
+      "contents": [
+        {
+          "heading": "프로그래밍 언어 분류 (실행 방식)",
+          "body": "1. 명령형(절차형): 순차적 명령 수행\n2. 객체지향: 객체 간 상호작용, 캡슐화·상속·다형성\n3. 함수형: 수학적 함수 조합, 순수 함수(부작용 없음)\n4. 논리형: 논리적 추론 기반, 규칙·사실 정의 후 질의",
+          "keywords": ["명령형", "절차형", "객체지향", "함수형", "논리형"]
+        },
+        {
+          "heading": "절차적 프로그래밍 언어",
+          "body": "포트란(FORTRAN): 과학 기술 계산용\nC: 시스템 프로그래밍 범용\n알골(ALGOL): 알고리즘 기술\n베이직(BASIC): 초보자 교육용",
+          "keywords": ["절차적 프로그래밍", "FORTRAN", "C", "ALGOL", "BASIC"]
+        },
+        {
+          "heading": "객체지향 프로그래밍 언어",
+          "mnemonic": "씨씨자델",
+          "body": "C++: C에 객체지향 추가\nC#: MS 개발 객체지향\nJava: 플랫폼 독립, JVM 위에서 실행\nDelphi: Object Pascal 기반",
+          "keywords": ["C++", "C#", "Java", "Delphi", "객체지향 언어"]
+        },
+        {
+          "heading": "선언형 언어",
+          "body": "함수형: LISP(리스트 처리, AI), Haskell(순수 함수형)\n논리형: Prolog(논리 추론, AI)\n특수: SQL(DB 질의)",
+          "keywords": ["선언형 언어", "LISP", "Haskell", "Prolog", "SQL", "함수형 언어", "논리형 언어"]
+        },
+        {
+          "heading": "스크립트 언어",
+          "mnemonic": "피피피자스",
+          "body": "컴파일 없이 인터프리터로 실행\n\nPHP: 서버 사이드 웹\nPerl: 텍스트 처리\nPython: 범용, 간결 문법\nJavaScript: 클라이언트 사이드 (Node.js로 서버도 가능)",
+          "keywords": ["스크립트 언어", "PHP", "Perl", "Python", "JavaScript"]
+        },
+        {
+          "heading": "프로그래밍 구현 기법",
+          "body": "1. 컴파일: 전체를 기계어로 번역 후 실행. 번역 느림, 실행 빠름 (C, C++)\n2. 인터프리터: 한 줄씩 해석 실행. 번역 빠름, 실행 느림 (Python, JS)\n3. 혼합형: 바이트코드 컴파일 후 가상 머신에서 인터프리트 (Java: javac→JVM)",
+          "keywords": ["컴파일", "인터프리터", "혼합형", "Compile", "Interpreter", "JVM", "바이트코드"]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "(9) 라이브러리",
+      "contents": [
+        {
+          "heading": "라이브러리의 개념",
+          "body": "자주 사용되는 기능을 미리 구현하여 모아 놓은 집합체. 개발 시간 단축, 코드 품질 향상",
+          "keywords": ["라이브러리", "Library"]
+        },
+        {
+          "heading": "라이브러리의 구성",
+          "mnemonic": "도설샘",
+          "body": "1. 도움말: 사용 방법 문서\n2. 설치 파일: 설치용 파일\n3. 샘플 코드: 활용 예제",
+          "keywords": ["도움말", "설치 파일", "샘플 코드"]
+        },
+        {
+          "heading": "모듈 (Module)",
+          "body": "변수·함수 등을 모아둔 파일\n\nPython: import 모듈명 / from 모듈명 import 함수명 / import 모듈명 as 별칭",
+          "keywords": ["모듈", "Module", "import", "from"]
+        },
+        {
+          "heading": "패키지 (Package)",
+          "body": "모듈을 디렉토리 구조로 계층 관리하는 라이브러리\n\nPython: __init__.py 있으면 패키지. import 패키지.모듈\nJava: package 선언, import 패키지.클래스;",
+          "keywords": ["패키지", "Package", "__init__.py", "import"]
+        },
+        {
+          "heading": "Java의 컬렉션 자료형",
+          "body": "1. ArrayList: 순서 있는 리스트. add/remove/get\n2. LinkedList: 노드 기반, 삽입/삭제 빈번 시 유리\n3. HashMap: 키-값 쌍. put/remove/get\n4. HashSet: 중복 무시, 순서 없음. add/remove",
+          "keywords": ["ArrayList", "LinkedList", "HashMap", "HashSet", "컬렉션"]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "(10) 객체지향 프로그래밍",
+      "contents": [
+        {
+          "heading": "객체지향 프로그래밍의 개념",
+          "body": "현실 세계 사물을 객체로 모델링하여 객체 간 상호작용으로 프로그래밍. 재사용성·유지보수성·확장성 향상",
+          "keywords": ["객체지향 프로그래밍", "OOP", "Object-Oriented Programming"]
+        },
+        {
+          "heading": "객체지향 프로그래밍의 구성 요소",
+          "mnemonic": "객클메",
+          "body": "1. 객체: 개체+속성+메서드로 이루어진 인스턴스. 클래스로부터 생성된 실체\n2. 클래스: 객체의 설계도. 속성(변수)+행위(메서드) 정의\n3. 메서드: 객체 간 통신 수단, 메시지를 통해 호출",
+          "keywords": ["객체", "Object", "클래스", "Class", "메서드", "Method", "인스턴스"]
+        },
+        {
+          "heading": "캡슐화 (Encapsulation)",
+          "body": "데이터+기능을 하나로 묶고 내부 구현을 숨기는 것. 접근 제어자로 정보 은닉 구현\n장점: 데이터 보호, 내부 변경 시 외부 영향 최소화, 유지보수성 향상",
+          "keywords": ["캡슐화", "Encapsulation", "정보 은닉", "Information Hiding"]
+        },
+        {
+          "heading": "상속 (Inheritance)",
+          "body": "상위 클래스의 속성·메서드를 하위 클래스가 물려받는 것. 재사용성 향상, 계층 구조 형성\n\n단일 상속: 부모 하나. 다중 상속: 부모 여럿 (C++, Python 지원, Java 미지원→interface로 대체)",
+          "keywords": ["상속", "Inheritance", "단일 상속", "다중 상속", "재사용성"]
+        },
+        {
+          "heading": "다형성 (Polymorphism)",
+          "body": "같은 이름의 메서드가 상황에 따라 다르게 동작\n\n오버로딩(정적): 같은 이름, 다른 매개변수 → 컴파일 시 결정\n오버라이딩(동적): 상위 메서드 재정의 → 실행 시 결정",
+          "keywords": ["다형성", "Polymorphism", "Overloading", "Overriding"]
+        },
+        {
+          "heading": "추상화 (Abstraction)",
+          "body": "불필요한 세부사항 제거, 핵심만 추출하여 표현\n\n1. 과정 추상화: 전반적 흐름만 파악\n2. 데이터 추상화: 데이터 구조의 대표적 표현\n3. 제어 추상화: 이벤트 절차의 대표적 표현\n\n구현: 추상 클래스, 인터페이스",
+          "keywords": ["추상화", "Abstraction", "과정 추상화", "데이터 추상화", "제어 추상화"]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1157 @@
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { supabaseAdmin } from '../supabaseAdmin';
+import './AdminPage.css';
+
+const TABS = [
+  { key: 'theory', label: '이론 단원' },
+  { key: 'theory_section', label: '이론 섹션' },
+  { key: 'theory_quiz', label: '이론 퀴즈' },
+  { key: 'coding_theory', label: '코딩 이론' },
+  { key: 'coding_quiz', label: '코딩 퀴즈' },
+  { key: 'hist_coding_quiz', label: '기출 코딩' },
+  { key: 'users', label: '사용자' },
+];
+
+const EXAMS = [
+  '2020_1','2020_2','2020_3','2020_4',
+  '2021_1','2021_2','2021_3',
+  '2022_1','2022_2','2022_3',
+  '2023_1','2023_2','2023_3',
+  '2024_1','2024_2','2024_3',
+  '2025_1','2025_2','2025_3',
+];
+
+function examLabel(code) {
+  if (!code) return '-';
+  const [y, n] = code.split('_');
+  return `${y}년 ${n}회`;
+}
+
+function AutoTextarea({ value, onChange, minRows = 1, ...props }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (ref.current) {
+      ref.current.style.height = 'auto';
+      ref.current.style.height = ref.current.scrollHeight + 'px';
+    }
+  }, [value]);
+
+  const handleKeyDown = (e) => {
+    const el = ref.current;
+    if (!el) return;
+    const { selectionStart, selectionEnd } = el;
+
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const next = value.slice(0, selectionStart) + '  ' + value.slice(selectionEnd);
+      fireChange(next, selectionStart + 2);
+    }
+  };
+
+  const lastVal = useRef(value);
+
+  const handleInput = (e) => {
+    const val = e.target.value;
+    const prev = lastVal.current;
+    lastVal.current = val;
+
+    if (val.length <= prev.length) { onChange(e); return; }
+
+    const pos = e.target.selectionStart;
+
+    if (pos >= 2 && val.slice(pos - 2, pos) === '- ') {
+      const next = val.slice(0, pos - 2) + '   · ' + val.slice(pos);
+      fireChange(next, pos + 2);
+      return;
+    }
+
+    if (pos >= 3 && val.slice(pos - 3, pos) === '/ss') {
+      const next = val.slice(0, pos - 3) + '<small>' + val.slice(pos);
+      fireChange(next, pos - 3 + 7);
+      return;
+    }
+
+    if (pos >= 3 && val.slice(pos - 3, pos) === '/uu') {
+      const next = val.slice(0, pos - 3) + '<big>' + val.slice(pos);
+      fireChange(next, pos - 3 + 5);
+      return;
+    }
+
+    if (pos >= 4 && val.slice(pos - 4, pos) === '/sub') {
+      const next = val.slice(0, pos - 4) + '<sub>' + val.slice(pos);
+      fireChange(next, pos - 4 + 5);
+      return;
+    }
+
+    if (pos >= 5 && val.slice(pos - 5, pos) === '/code') {
+      const next = val.slice(0, pos - 5) + '```sql\n\n```' + val.slice(pos);
+      fireChange(next, pos - 5 + 7);
+      return;
+    }
+
+    if (pos >= 3 && val.slice(pos - 3, pos) === '/ll') {
+      const before = val.slice(0, pos - 3);
+      const after = val.slice(pos);
+      const nlIdx = after.indexOf('\n');
+      const restOfLine = nlIdx >= 0 ? after.slice(0, nlIdx) : after;
+      const remainder = nlIdx >= 0 ? after.slice(nlIdx) : '';
+      const next = before + '<label>' + restOfLine + '</label>' + remainder;
+      fireChange(next, pos - 3 + 7);
+      return;
+    }
+
+    onChange(e);
+  };
+
+  const fireChange = (newVal, cursorPos) => {
+    onChange({ target: { value: newVal } });
+    requestAnimationFrame(() => {
+      if (ref.current) {
+        ref.current.selectionStart = ref.current.selectionEnd = cursorPos;
+      }
+    });
+  };
+
+  return (
+    <textarea {...props} ref={ref} rows={minRows} value={value} onKeyDown={handleKeyDown}
+      onChange={handleInput} style={{ overflow: 'hidden', resize: 'none' }} />
+  );
+}
+
+function AdminPage({ onBack, userName, refetch }) {
+  const [tab, setTab] = useState('theory');
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [editRow, setEditRow] = useState(null);
+  const [showAdd, setShowAdd] = useState(false);
+  const [search, setSearch] = useState('');
+  const [theoryList, setTheoryList] = useState([]);
+  const [sectionList, setSectionList] = useState([]);
+  const [codingTheoryList, setCodingTheoryList] = useState([]);
+  const [msg, setMsg] = useState('');
+  const [filterTheory, setFilterTheory] = useState('');
+  const [filterExam, setFilterExam] = useState('');
+
+  const showMsg = (text) => { setMsg(text); setTimeout(() => setMsg(''), 2500); };
+
+  const refreshLists = useCallback(() => {
+    supabaseAdmin.from('theory').select('id, title').order('display_order').then(({ data }) => {
+      if (data) setTheoryList(data);
+    });
+    supabaseAdmin.from('theory_section').select('id, theory_id, title').order('theory_id').order('display_order').then(({ data }) => {
+      if (data) setSectionList(data);
+    });
+    supabaseAdmin.from('coding_theory').select('id, title').order('display_order').then(({ data }) => {
+      if (data) setCodingTheoryList(data);
+    });
+  }, []);
+
+  useEffect(() => { refreshLists(); }, [refreshLists]);
+
+  const fetchRows = useCallback(async () => {
+    setLoading(true);
+    let query = supabaseAdmin.from(tab).select('*');
+
+    if (tab === 'theory' || tab === 'coding_theory') {
+      query = query.order('display_order');
+    } else if (tab === 'theory_section') {
+      query = query.order('theory_id').order('display_order');
+      if (filterTheory) query = query.eq('theory_id', filterTheory);
+    } else if (tab === 'theory_quiz') {
+      query = query.order('id');
+      if (filterTheory) query = query.eq('theory_id', filterTheory);
+      if (filterExam) query = query.eq('exam', filterExam);
+    } else if (tab === 'hist_coding_quiz') {
+      query = query.order('id');
+      if (filterExam) query = query.eq('exam', filterExam);
+    } else if (tab === 'users') {
+      query = query.order('created_at', { ascending: false });
+    } else {
+      query = query.order('id');
+    }
+
+    const { data, error } = await query;
+    if (error) showMsg('로드 실패: ' + error.message);
+    else setRows(data || []);
+    setLoading(false);
+  }, [tab, filterTheory, filterExam]);
+
+  useEffect(() => {
+    fetchRows();
+    setEditRow(null);
+    setShowAdd(false);
+    setSearch('');
+  }, [fetchRows]);
+
+  const filtered = rows.filter(r => {
+    if (!search) return true;
+    const s = search.toLowerCase();
+    return Object.values(r).some(v => v !== null && String(v).toLowerCase().includes(s));
+  });
+
+  const resetFilters = () => { setFilterTheory(''); setFilterExam(''); };
+
+  return (
+    <div className="admin-page">
+      <div className="admin-header">
+        <div className="admin-header-left">
+          <button className="btn-back" onClick={() => { if (refetch) refetch(); onBack(); }}>← 학습 페이지</button>
+          <h1>관리자</h1>
+        </div>
+        <span className="admin-user">{userName}</span>
+      </div>
+      <div className="admin-body">
+        <nav className="admin-tabs">
+          {TABS.map(t => (
+            <button key={t.key} className={`admin-tab ${tab === t.key ? 'active' : ''}`}
+              onClick={() => { setTab(t.key); resetFilters(); }}>{t.label}</button>
+          ))}
+        </nav>
+        <div className="admin-content">
+          <div className="admin-toolbar">
+            <input className="admin-search" placeholder="검색..." value={search}
+              onChange={e => setSearch(e.target.value)} />
+
+            {(tab === 'theory_section' || tab === 'theory_quiz') && (
+              <select className="admin-filter" value={filterTheory}
+                onChange={e => setFilterTheory(e.target.value)}>
+                <option value="">전체 단원</option>
+                {theoryList.map(t => <option key={t.id} value={t.id}>{t.id}. {t.title}</option>)}
+              </select>
+            )}
+
+            {(tab === 'theory_quiz' || tab === 'hist_coding_quiz') && (
+              <select className="admin-filter" value={filterExam}
+                onChange={e => setFilterExam(e.target.value)}>
+                <option value="">전체 시험</option>
+                {EXAMS.map(ex => <option key={ex} value={ex}>{examLabel(ex)}</option>)}
+              </select>
+            )}
+
+            {tab !== 'users' && (
+              <button className="btn-add" onClick={() => { setShowAdd(true); setEditRow(null); }}>+ 추가</button>
+            )}
+            <span className="admin-count">{filtered.length}건</span>
+          </div>
+          {msg && <div className="admin-msg">{msg}</div>}
+
+          {showAdd && tab !== 'theory_section' && tab !== 'coding_theory' && (
+            <SimpleForm tab={tab} row={null}
+              theoryList={theoryList} sectionList={sectionList} codingTheoryList={codingTheoryList}
+              filterTheory={filterTheory} filterExam={filterExam}
+              onSave={async (data) => {
+                const { error } = await supabaseAdmin.from(tab).insert(data);
+                if (error) showMsg('추가 실패: ' + error.message);
+                else { showMsg('추가 완료'); setShowAdd(false); fetchRows(); refreshLists(); if (refetch) refetch(); }
+              }}
+              onCancel={() => setShowAdd(false)} />
+          )}
+          {showAdd && tab === 'theory_section' && (
+            <SimpleForm tab="theory_section" row={null}
+              theoryList={theoryList} sectionList={sectionList} codingTheoryList={codingTheoryList}
+              filterTheory={filterTheory} filterExam={filterExam}
+              onSave={async (data) => {
+                const { error } = await supabaseAdmin.from('theory_section').insert(data);
+                if (error) showMsg('추가 실패: ' + error.message);
+                else { showMsg('추가 완료'); setShowAdd(false); fetchRows(); refreshLists(); if (refetch) refetch(); }
+              }}
+              onCancel={() => setShowAdd(false)} />
+          )}
+
+          {showAdd && tab === 'coding_theory' && (
+            <CodingTheoryEditor key="new" row={null} showMsg={showMsg}
+              onClose={() => { setShowAdd(false); fetchRows(); refreshLists(); if (refetch) refetch(); }}
+              allRows={filtered}
+              onNavigate={() => {}} />
+          )}
+
+          {editRow && tab !== 'theory_section' && tab !== 'coding_theory' && (
+            <SimpleForm tab={tab} row={editRow}
+              theoryList={theoryList} sectionList={sectionList} codingTheoryList={codingTheoryList}
+              filterTheory={filterTheory} filterExam={filterExam}
+              onSave={async (data) => {
+                const { error } = await supabaseAdmin.from(tab).update(data).eq('id', editRow.id);
+                if (error) showMsg('수정 실패: ' + error.message);
+                else { showMsg('수정 완료'); setEditRow(null); fetchRows(); refreshLists(); if (refetch) refetch(); }
+              }}
+              onCancel={() => setEditRow(null)} />
+          )}
+          {editRow && tab === 'theory_section' && (
+            <SectionEditor key={editRow.id} section={editRow} showMsg={showMsg}
+              onClose={() => { setEditRow(null); fetchRows(); refreshLists(); }}
+              theoryList={theoryList} refetch={refetch}
+              allSections={filtered}
+              onNavigate={(sec) => { setEditRow(sec); }} />
+          )}
+          {editRow && tab === 'coding_theory' && (
+            <CodingTheoryEditor key={editRow.id} row={editRow} showMsg={showMsg}
+              onClose={() => { setEditRow(null); fetchRows(); refreshLists(); if (refetch) refetch(); }}
+              allRows={filtered}
+              onNavigate={(r) => { setEditRow(r); }} />
+          )}
+
+          {loading ? <div className="admin-loading">로딩중...</div> : (
+            <TableView tab={tab} rows={filtered}
+              theoryList={theoryList} sectionList={sectionList} codingTheoryList={codingTheoryList}
+              onEdit={(r) => { setEditRow(r); setShowAdd(false); }}
+              onToggle={async (r) => {
+                const { error } = await supabaseAdmin.from(tab).update({ is_active: !r.is_active }).eq('id', r.id);
+                if (error) showMsg('변경 실패: ' + error.message);
+                else { showMsg(r.is_active ? '비활성화됨' : '활성화됨'); fetchRows(); if (refetch) refetch(); }
+              }}
+              onDelete={async (r) => {
+                if (!window.confirm('정말 삭제하시겠습니까?')) return;
+                const { error } = await supabaseAdmin.from(tab).delete().eq('id', r.id);
+                if (error) showMsg('삭제 실패: ' + error.message);
+                else { showMsg('삭제 완료'); fetchRows(); refreshLists(); if (refetch) refetch(); }
+              }}
+              onDuplicate={tab === 'coding_theory' ? async (r, targetLang) => {
+                const { id, created_at, updated_at, ...rest } = r;
+                const { error } = await supabaseAdmin.from('coding_theory').insert({
+                  ...rest,
+                  language: targetLang,
+                  title: rest.title + ` [${targetLang.toUpperCase()}]`,
+                  display_order: (rows.length + 1),
+                });
+                if (error) showMsg('복제 실패: ' + error.message);
+                else { showMsg(`${targetLang.toUpperCase()}로 복제 완료`); fetchRows(); refreshLists(); if (refetch) refetch(); }
+              } : null}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// =============================================
+// 섹션 에디터: 섹션 수정 + 안에 subtitle(콘텐츠) 인라인 편집
+// =============================================
+function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSections, onNavigate }) {
+  const [title, setTitle] = useState(section.title);
+  const [theoryId, setTheoryId] = useState(section.theory_id);
+  const [order, setOrder] = useState(section.display_order);
+  const [contents, setContents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [openItems, setOpenItems] = useState(new Set());
+
+  useEffect(() => {
+    supabaseAdmin.from('theory_content').select('*')
+      .eq('section_id', section.id).order('display_order')
+      .then(({ data }) => { setContents(data || []); setLoading(false); });
+  }, [section.id]);
+
+  const saveAll = async () => {
+    const { error } = await supabaseAdmin.from('theory_section')
+      .update({ title, theory_id: theoryId, display_order: order }).eq('id', section.id);
+    if (error) { showMsg('섹션 저장 실패: ' + error.message); return; }
+    let fail = 0;
+    for (const item of contents) {
+      const { id, created_at, updated_at, ...rest } = item;
+      const { error: e } = await supabaseAdmin.from('theory_content').update(rest).eq('id', id);
+      if (e) fail++;
+    }
+    showMsg(fail ? `저장 완료 (${fail}개 실패)` : '전체 저장 완료');
+  };
+
+  const curIdx = allSections ? allSections.findIndex(s => s.id === section.id) : -1;
+  const prevSection = curIdx > 0 ? allSections[curIdx - 1] : null;
+  const nextSection = allSections && curIdx < allSections.length - 1 ? allSections[curIdx + 1] : null;
+
+  const goNav = async (target) => {
+    await saveAll();
+    onNavigate(target);
+  };
+
+  const addContent = async () => {
+    const maxOrder = contents.length > 0 ? Math.max(...contents.map(c => c.display_order)) : 0;
+    const { data, error } = await supabaseAdmin.from('theory_content').insert({
+      section_id: section.id, heading: '새 항목', body: '', description: '', sub: '',
+      mnemonic: '', keywords: [], display_order: maxOrder + 1,
+    }).select().single();
+    if (error) showMsg('추가 실패: ' + error.message);
+    else {
+      setContents([...contents, data]);
+      setOpenItems(new Set([...openItems, data.id]));
+      showMsg('항목 추가됨');
+    }
+  };
+
+  const deleteContent = async (id) => {
+    if (!window.confirm('이 항목을 삭제하시겠습니까?')) return;
+    const { error } = await supabaseAdmin.from('theory_content').delete().eq('id', id);
+    if (error) showMsg('삭제 실패: ' + error.message);
+    else { setContents(contents.filter(c => c.id !== id)); showMsg('삭제됨'); }
+  };
+
+  const toggleItem = (id) => {
+    const next = new Set(openItems);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    setOpenItems(next);
+  };
+
+  const updateField = (id, key, value) => {
+    setContents(contents.map(c => c.id === id ? { ...c, [key]: value } : c));
+  };
+
+  return (
+    <div className="section-editor-wrap">
+      <div className="admin-form section-editor">
+        <div className="section-editor-header">
+          <h3>섹션 수정: {section.title}</h3>
+          <div className="section-nav-btns">
+            {prevSection && <button className="btn-secondary" onClick={() => goNav(prevSection)}>← 이전</button>}
+            {nextSection && <button className="btn-secondary" onClick={() => goNav(nextSection)}>다음 →</button>}
+            <button className="btn-secondary" onClick={onClose}>닫기</button>
+          </div>
+        </div>
+
+        <div className="section-meta">
+          <div className="admin-field">
+            <label>소속 단원</label>
+            <select value={theoryId || ''} onChange={e => setTheoryId(e.target.value || null)}>
+              <option value="">미연결</option>
+              {theoryList.map(t => <option key={t.id} value={t.id}>{t.id}. {t.title}</option>)}
+            </select>
+          </div>
+          <div className="admin-field">
+            <label>섹션 제목</label>
+            <input type="text" value={title} onChange={e => setTitle(e.target.value)} />
+          </div>
+          <div className="admin-field">
+            <label>순서</label>
+            <input type="number" value={order} onChange={e => setOrder(parseInt(e.target.value) || 0)} />
+          </div>
+          <button className="btn-save" onClick={saveAll}>전체 저장</button>
+        </div>
+
+        <div className="section-contents-header">
+          <h4>Subtitle 목록 ({contents.length}개)</h4>
+          <button className="btn-add-sm" onClick={addContent}>+ 추가</button>
+        </div>
+
+        {loading ? <div className="admin-loading">로딩중...</div> : (
+          <div className="section-contents">
+            {contents.map((item) => (
+              <div key={item.id} className="content-item">
+                <div className="content-item-header" onClick={() => toggleItem(item.id)}>
+                  <span className="content-toggle">{openItems.has(item.id) ? '▾' : '▸'}</span>
+                  <span className="content-item-title">{item.heading || '(제목 없음)'}</span>
+                  <span className="content-item-id">#{item.id}</span>
+                </div>
+
+                {openItems.has(item.id) && (
+                  <div className="content-item-body">
+                    <div className="admin-field">
+                      <label>subtitle (큰 제목)</label>
+                      <input type="text" value={item.heading || ''}
+                        onChange={e => updateField(item.id, 'heading', e.target.value)} />
+                    </div>
+                    <div className="admin-field">
+                      <label>describe (제목 옆 설명)</label>
+                      <AutoTextarea value={item.description || ''}
+                        onChange={e => updateField(item.id, 'description', e.target.value)} />
+                    </div>
+                    <div className="admin-field">
+                      <label>sub (하위 라벨)</label>
+                      <AutoTextarea value={item.sub || ''}
+                        onChange={e => updateField(item.id, 'sub', e.target.value)} />
+                    </div>
+                    <div className="admin-field">
+                      <label>유형</label>
+                      <select value={item.content_type || 'text'}
+                        onChange={e => updateField(item.id, 'content_type', e.target.value)}>
+                        <option value="text">설명 (자유형식)</option>
+                        <option value="ordered">순서 (1. 2. 3.)</option>
+                      </select>
+                    </div>
+                    <div className="admin-field">
+                      <label>content (본문)</label>
+                      <AutoTextarea minRows={3} value={item.body || ''}
+                        onChange={e => updateField(item.id, 'body', e.target.value)} />
+                      <div className="field-hint">Tab 스페이스2 · - 동그라미 · /ss 작게 · /uu 크게 · /sub 흐리게 · /ll 라벨 · /code 코드박스 · 1. 2. 번호색</div>
+                    </div>
+                    <div className="admin-field">
+                      <label>암기법</label>
+                      <input type="text" value={item.mnemonic || ''}
+                        onChange={e => updateField(item.id, 'mnemonic', e.target.value)} />
+                    </div>
+                    <div className="admin-field">
+                      <label>키워드 (JSON)</label>
+                      <textarea rows={2} className="field-code"
+                        value={typeof item.keywords === 'string' ? item.keywords : JSON.stringify(item.keywords || [], null, 2)}
+                        onChange={e => {
+                          try { updateField(item.id, 'keywords', JSON.parse(e.target.value)); }
+                          catch { updateField(item.id, 'keywords', e.target.value); }
+                        }} />
+                    </div>
+                    <div className="admin-field">
+                      <label>순서</label>
+                      <input type="number" value={item.display_order ?? ''}
+                        onChange={e => updateField(item.id, 'display_order', parseInt(e.target.value) || 0)} />
+                    </div>
+                    <div className="content-item-actions">
+                      <button className="btn-save" onClick={saveAll}>전체 저장</button>
+                      <button className="btn-sm btn-delete" onClick={() => deleteContent(item.id)}>삭제</button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+            {contents.length === 0 && <div className="admin-empty">항목이 없습니다</div>}
+          </div>
+        )}
+      </div>
+
+      <div className="section-preview">
+        <div className="section-preview-header">미리보기</div>
+        <div className="section-preview-body">{(() => {
+          const highlightKw = (text, kws) => {
+            if (!kws || !kws.length || typeof text !== 'string') return text;
+            const sorted = [...kws].sort((a, b) => b.length - a.length);
+            const regex = new RegExp(`(${sorted.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
+            const kwLower = sorted.map(k => k.toLowerCase());
+            return text.split(regex).map((part, j) =>
+              kwLower.includes(part.toLowerCase()) ? <span key={j} className="dk-kw">{part}</span> : part
+            );
+          };
+          const renderPreviewInline = (text, kws) => {
+            if (!text) return null;
+            return text.split(/(<small>[\s\S]*?<\/small>|<big>[\s\S]*?<\/big>|<label>[\s\S]*?<\/label>|<sub>[\s\S]*?<\/sub>)/g).map((p, i) => {
+              if (p.startsWith('<small>') && p.endsWith('</small>'))
+                return <span key={i} style={{ fontSize: '0.85em', color: 'var(--text-muted)' }}>{highlightKw(p.slice(7, -8), kws)}</span>;
+              if (p.startsWith('<big>') && p.endsWith('</big>'))
+                return <span key={i} style={{ fontSize: '1.15em', fontWeight: 600 }}>{highlightKw(p.slice(5, -6), kws)}</span>;
+              if (p.startsWith('<label>') && p.endsWith('</label>'))
+                return <span key={i} className="dk-content-label">{p.slice(7, -8)}</span>;
+              if (p.startsWith('<sub>') && p.endsWith('</sub>'))
+                return <span key={i} className="dk-sub-text">{highlightKw(p.slice(5, -6), kws)}</span>;
+              return <React.Fragment key={i}>{highlightKw(p, kws)}</React.Fragment>;
+            });
+          };
+          return (<>
+          <h3 className="dk-section-title">{title}</h3>
+          <div className="dk-theory-body">
+            {contents.map((c, ci) => (
+              <div key={ci}>
+                {c.heading && (
+                  <h4 className="dk-section-subtitle">
+                    {c.heading}
+                    {c.description && <div className="dk-sub-desc">{c.description.split('\n').map((line, li) => <div key={li} className="dk-sub-line">{renderPreviewInline(line, c.keywords)}</div>)}</div>}
+                    {c.sub && <div className="dk-sub-line dk-sub-sub">{renderPreviewInline(c.sub, c.keywords)}</div>}
+                  </h4>
+                )}
+                {c.mnemonic && (
+                  <div className="dk-mnemonic">
+                    <span className="dk-mnemonic-label">암기법</span>
+                    <span className="dk-mnemonic-text">{c.mnemonic}</span>
+                  </div>
+                )}
+                {c.body && <PreviewBody body={c.body} keywords={c.keywords} />}
+              </div>
+            ))}
+          </div>
+          </>);
+        })()}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PreviewBody({ body, keywords }) {
+  if (!body) return null;
+  const kws = Array.isArray(keywords) ? keywords : [];
+  const renderText = (text) => {
+    if (typeof text !== 'string') return text;
+    const parts = text.split(/(<small>|<\/small>|<big>|<\/big>|<label>[^<]*<\/label>|<sub>[^<]*<\/sub>)/g);
+    let small = false, big = false;
+    return parts.map((part, i) => {
+      if (part.startsWith('<label>') && part.endsWith('</label>'))
+        return <span key={i} className="dk-content-label">{part.slice(7, -8)}</span>;
+      if (part.startsWith('<sub>') && part.endsWith('</sub>'))
+        return <span key={i} className="dk-sub-text">{part.slice(5, -6)}</span>;
+      if (part === '<small>') { small = true; return null; }
+      if (part === '</small>') { small = false; return null; }
+      if (part === '<big>') { big = true; return null; }
+      if (part === '</big>') { big = false; return null; }
+      const highlighted = kws.length
+        ? part.split(new RegExp(`(${kws.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'g')).map((p, j) =>
+            kws.includes(p) ? <span key={`${i}-${j}`} className="dk-kw">{p}</span> : p
+          )
+        : part;
+      if (small) return <span key={i} style={{ fontSize: '0.85em', color: 'var(--text-muted)' }}>{highlighted}</span>;
+      if (big) return <span key={i} style={{ fontSize: '1.15em', fontWeight: 600 }}>{highlighted}</span>;
+      // 인라인 숫자+점 색상
+      if (typeof part === 'string' && /\d+\.(?!\d)/.test(part)) {
+        const numParts = part.split(/(\d+\.)(?!\d)\s?/g);
+        if (numParts.length > 2) {
+          return <React.Fragment key={i}>{numParts.map((np, ni) =>
+            /^\d+\.$/.test(np) ? <span key={ni} className="dk-num-circle">{np} </span> : np
+          )}</React.Fragment>;
+        }
+      }
+      // SQL 키워드 굵게
+      if (typeof part === 'string') {
+        const sqlKws = '(?:SELECT|FROM|WHERE|INSERT|INTO|UPDATE|SET|DELETE|CREATE|ALTER|DROP|TABLE|VIEW|INDEX|GRANT|REVOKE|JOIN|LEFT|RIGHT|INNER|OUTER|ORDER BY|GROUP BY|HAVING|DISTINCT|UNION ALL|UNION|INTERSECT|MINUS|EXCEPT|VALUES|ADD|MODIFY|CASCADE|RESTRICT|REFERENCES|FOREIGN KEY|PRIMARY KEY|CONSTRAINT|ROLLBACK|COMMIT|SAVEPOINT|FUNCTION|PROCEDURE|TRIGGER|REPLACE|TRUNCATE|COUNT|SUM|AVG|MAX|MIN|ROLLUP|CUBE|RANK|DENSE_RANK|ROW_NUMBER|OVER|PARTITION|NOT NULL|NULL|EXISTS|BETWEEN|LIKE|ASC|DESC)';
+        const sqlParts = part.split(new RegExp('(\\b' + sqlKws + '\\b:?)', 'gi'));
+        if (sqlParts.length > 1) {
+          const testRe = new RegExp('^\\b' + sqlKws + '\\b:?$', 'i');
+          return <React.Fragment key={i}>{sqlParts.map((sp, si) =>
+            testRe.test(sp) ? <strong key={si}>{sp}</strong> : sp
+          )}</React.Fragment>;
+        }
+      }
+      return <React.Fragment key={i}>{highlighted}</React.Fragment>;
+    });
+  };
+
+  const lines = body.split('\n');
+  const elements = [];
+  let i = 0;
+  while (i < lines.length) {
+    const t = lines[i].trim();
+    if (!t) { elements.push(<br key={i} />); i++; continue; }
+    if (t.startsWith('```')) {
+      const lang = t.slice(3).trim();
+      const codeLines = [];
+      i++;
+      while (i < lines.length && !lines[i].trim().startsWith('```')) {
+        codeLines.push(lines[i]);
+        i++;
+      }
+      if (i < lines.length) i++;
+      const hlSql = (code) => {
+        const kwRe = /\b(SELECT|FROM|WHERE|INSERT|INTO|UPDATE|SET|DELETE|CREATE|ALTER|DROP|TABLE|VIEW|INDEX|GRANT|REVOKE|ON|TO|WITH|AS|AND|OR|NOT|IN|EXISTS|BETWEEN|LIKE|IS|NULL|JOIN|LEFT|RIGHT|INNER|OUTER|FULL|CROSS|NATURAL|ORDER|BY|GROUP|HAVING|DISTINCT|ALL|UNION|INTERSECT|MINUS|EXCEPT|VALUES|ADD|MODIFY|COLUMN|CASCADE|RESTRICT|REFERENCES|FOREIGN|PRIMARY|KEY|CONSTRAINT|CHECK|DEFAULT|UNIQUE|ROLLBACK|COMMIT|SAVEPOINT|BEGIN|END|DECLARE|IF|THEN|ELSE|ELSIF|LOOP|WHILE|FOR|RETURN|FUNCTION|PROCEDURE|TRIGGER|REPLACE|FORCE|DESC|ASC|COUNT|SUM|AVG|MAX|MIN|ROLLUP|CUBE|RANK|DENSE_RANK|ROW_NUMBER|OVER|PARTITION|TRUNCATE)\b/gi;
+        return code.split(kwRe).map((p, pi) =>
+          kwRe.test(p) ? <span key={pi} className="dk-sql-kw">{p}</span> : p
+        );
+      };
+      const hlComment = (code) => {
+        return code.split('\n').map((line, li, arr) => {
+          const cmIdx = line.indexOf('//');
+          const hashIdx = (lang === 'python') ? line.indexOf('#') : -1;
+          const idx = cmIdx >= 0 && hashIdx >= 0 ? Math.min(cmIdx, hashIdx) : cmIdx >= 0 ? cmIdx : hashIdx;
+          if (idx >= 0) {
+            return <React.Fragment key={li}>{line.slice(0, idx)}<span className="dk-code-comment">{line.slice(idx)}</span>{li < arr.length - 1 ? '\n' : ''}</React.Fragment>;
+          }
+          return li < arr.length - 1 ? line + '\n' : line;
+        });
+      };
+      const isSql = lang && lang.toLowerCase() === 'sql';
+      elements.push(
+        <div key={`code-${i}`} className="dk-code-block">
+          {lang && <span className="dk-code-lang">{lang}</span>}
+          <pre>{isSql ? hlSql(codeLines.join('\n')) : hlComment(codeLines.join('\n'))}</pre>
+        </div>
+      );
+      continue;
+    }
+    if (/^\d+\.\s/.test(t)) {
+      const match = t.match(/^(\d+\.)\s*(.*)/);
+      elements.push(<div key={i} className="dk-numbered-item"><span className="dk-num-circle">{match[1]}</span><span>{renderText(match[2])}</span></div>);
+    } else if (t.startsWith('· ')) {
+      elements.push(<div key={i} className="dk-list-item" style={{ paddingLeft: 12 }}><span className="dk-dash">·</span><span>{renderText(t.slice(2))}</span></div>);
+    } else if (t.startsWith('- ')) {
+      elements.push(<div key={i} className="dk-list-item"><span className="dk-dash">-</span><span>{renderText(t.slice(2))}</span></div>);
+    } else if (t.startsWith('→')) {
+      elements.push(<div key={i} className="dk-list-item dk-indent"><span className="dk-dash">-</span><span>{renderText(t.slice(1).trim())}</span></div>);
+    } else if (t.startsWith('암기법:') || t.startsWith('암기법 :')) {
+      elements.push(<div key={i} className="dk-mnemonic"><span className="dk-mnemonic-label">암기법</span><span className="dk-mnemonic-text">{t.replace(/^암기법\s*:\s*/, '')}</span></div>);
+    } else if (t.startsWith('<label>') && t.endsWith('</label>')) {
+      elements.push(<p key={i} className="dk-content-label">{t.slice(7, -8)}</p>);
+    } else {
+      elements.push(<p key={i} className="dk-text-line">{renderText(t)}</p>);
+    }
+    i++;
+  }
+  return <div>{elements}</div>;
+}
+
+// =============================================
+// 코딩 이론 에디터: subtitle 접기/펼치기 + 미리보기
+// =============================================
+function parseSections(content) {
+  if (!content) return [{ heading: '', body: '' }];
+  const lines = content.split('\n');
+  const sections = [];
+  let curHeading = '';
+  let curBody = [];
+  for (const line of lines) {
+    if (line.trim().startsWith('## ')) {
+      if (curHeading || curBody.length > 0) {
+        sections.push({ heading: curHeading, body: curBody.join('\n').replace(/^\n+|\n+$/g, '') });
+      }
+      curHeading = line.trim().replace(/^##\s*/, '');
+      curBody = [];
+    } else {
+      curBody.push(line);
+    }
+  }
+  sections.push({ heading: curHeading, body: curBody.join('\n').replace(/^\n+|\n+$/g, '') });
+  return sections.length > 0 ? sections : [{ heading: '', body: '' }];
+}
+
+function serializeSections(sections) {
+  return sections.map(s => {
+    const parts = [];
+    if (s.heading) parts.push(`## ${s.heading}`);
+    if (s.body) parts.push(s.body);
+    return parts.join('\n');
+  }).join('\n\n');
+}
+
+function CodingTheoryEditor({ row, showMsg, onClose, allRows, onNavigate }) {
+  const isNew = !row;
+  const [language, setLanguage] = useState(row?.language || 'c');
+  const [title, setTitle] = useState(row?.title || '');
+  const [sections, setSections] = useState(() => parseSections(row?.content));
+  const [keywords, setKeywords] = useState(
+    typeof row?.keywords === 'string' ? row.keywords : JSON.stringify(row?.keywords || [], null, 2)
+  );
+  const [order, setOrder] = useState(row?.display_order ?? 0);
+  const [openItems, setOpenItems] = useState(new Set());
+
+  useEffect(() => {
+    if (!row?.id) return;
+    supabaseAdmin.from('coding_theory').select('*').eq('id', row.id).single()
+      .then(({ data }) => {
+        if (data) {
+          setLanguage(data.language || 'c');
+          setTitle(data.title || '');
+          setSections(parseSections(data.content));
+          setKeywords(JSON.stringify(data.keywords || [], null, 2));
+          setOrder(data.display_order ?? 0);
+        }
+      });
+  }, [row?.id]);
+
+  const save = async () => {
+    let kw;
+    try { kw = JSON.parse(keywords); } catch { kw = []; }
+    const content = serializeSections(sections);
+    const payload = { language, title, content, keywords: kw, display_order: order };
+    if (isNew) {
+      const { error } = await supabaseAdmin.from('coding_theory').insert(payload);
+      if (error) showMsg('추가 실패: ' + error.message);
+      else { showMsg('추가 완료'); onClose(); }
+    } else {
+      const { error } = await supabaseAdmin.from('coding_theory').update(payload).eq('id', row.id);
+      if (error) showMsg('저장 실패: ' + error.message);
+      else showMsg('저장 완료');
+    }
+  };
+
+  const curIdx = allRows ? allRows.findIndex(r => r.id === row?.id) : -1;
+  const prevRow = curIdx > 0 ? allRows[curIdx - 1] : null;
+  const nextRow = allRows && curIdx < allRows.length - 1 ? allRows[curIdx + 1] : null;
+
+  const goNav = async (target) => {
+    await save();
+    onNavigate(target);
+  };
+
+  const toggleItem = (idx) => {
+    const next = new Set(openItems);
+    if (next.has(idx)) next.delete(idx); else next.add(idx);
+    setOpenItems(next);
+  };
+
+  const updateSection = (idx, key, value) => {
+    setSections(sections.map((s, i) => i === idx ? { ...s, [key]: value } : s));
+  };
+
+  const addSection = () => {
+    setSections([...sections, { heading: '새 항목', body: '' }]);
+    setOpenItems(new Set([...openItems, sections.length]));
+  };
+
+  const deleteSection = (idx) => {
+    if (!window.confirm('이 항목을 삭제하시겠습니까?')) return;
+    setSections(sections.filter((_, i) => i !== idx));
+    const next = new Set();
+    openItems.forEach(i => { if (i < idx) next.add(i); else if (i > idx) next.add(i - 1); });
+    setOpenItems(next);
+  };
+
+  const moveSection = (idx, dir) => {
+    const target = idx + dir;
+    if (target < 0 || target >= sections.length) return;
+    const next = [...sections];
+    [next[idx], next[target]] = [next[target], next[idx]];
+    setSections(next);
+    const nextOpen = new Set();
+    openItems.forEach(i => {
+      if (i === idx) nextOpen.add(target);
+      else if (i === target) nextOpen.add(idx);
+      else nextOpen.add(i);
+    });
+    setOpenItems(nextOpen);
+  };
+
+  let parsedKw = [];
+  try { parsedKw = JSON.parse(keywords); } catch {}
+
+  return (
+    <div className="section-editor-wrap">
+      <div className="admin-form section-editor">
+        <div className="section-editor-header">
+          <h3>{isNew ? '코딩 이론 추가' : `코딩 이론 수정: ${row.title}`}</h3>
+          <div className="section-nav-btns">
+            {prevRow && <button className="btn-secondary" onClick={() => goNav(prevRow)}>← 이전</button>}
+            {nextRow && <button className="btn-secondary" onClick={() => goNav(nextRow)}>다음 →</button>}
+            <button className="btn-secondary" onClick={onClose}>닫기</button>
+          </div>
+        </div>
+
+        <div className="section-meta">
+          <div className="admin-field">
+            <label>언어</label>
+            <select value={language} onChange={e => setLanguage(e.target.value)}>
+              <option value="c">C</option>
+              <option value="java">Java</option>
+              <option value="python">Python</option>
+              <option value="common">공통</option>
+            </select>
+          </div>
+          <div className="admin-field">
+            <label>제목</label>
+            <input type="text" value={title} onChange={e => setTitle(e.target.value)} />
+          </div>
+          <div className="admin-field">
+            <label>순서</label>
+            <input type="number" value={order} onChange={e => setOrder(parseInt(e.target.value) || 0)} />
+          </div>
+          <div className="admin-field">
+            <label>키워드 (JSON)</label>
+            <textarea rows={2} className="field-code" value={keywords}
+              onChange={e => setKeywords(e.target.value)} />
+          </div>
+          <button className="btn-save" onClick={save}>전체 저장</button>
+        </div>
+
+        <div className="section-contents-header">
+          <h4>Subtitle 목록 ({sections.length}개)</h4>
+          <button className="btn-add-sm" onClick={addSection}>+ 추가</button>
+        </div>
+
+        <div className="section-contents">
+          {sections.map((item, idx) => (
+            <div key={idx} className="content-item">
+              <div className="content-item-header" onClick={() => toggleItem(idx)}>
+                <span className="content-toggle">{openItems.has(idx) ? '▾' : '▸'}</span>
+                <span className="content-item-title">{item.heading || '(제목 없음)'}</span>
+                <span className="content-item-id">#{idx + 1}</span>
+              </div>
+
+              {openItems.has(idx) && (
+                <div className="content-item-body">
+                  <div className="admin-field">
+                    <label>subtitle (제목)</label>
+                    <input type="text" value={item.heading}
+                      onChange={e => updateSection(idx, 'heading', e.target.value)} />
+                  </div>
+                  <div className="admin-field">
+                    <label>content (본문)</label>
+                    <AutoTextarea minRows={3} value={item.body}
+                      onChange={e => updateSection(idx, 'body', e.target.value)} />
+                    <div className="field-hint">Tab 스페이스2 · - 동그라미 · /ss 작게 · /uu 크게 · /sub 흐리게 · /ll 라벨 · /code 코드박스 · 1. 2. 번호색</div>
+                  </div>
+                  <div className="content-item-actions">
+                    <button className="btn-save" onClick={save}>전체 저장</button>
+                    <button className="btn-sm btn-secondary" onClick={() => moveSection(idx, -1)} disabled={idx === 0}>↑</button>
+                    <button className="btn-sm btn-secondary" onClick={() => moveSection(idx, 1)} disabled={idx === sections.length - 1}>↓</button>
+                    <button className="btn-sm btn-delete" onClick={() => deleteSection(idx)}>삭제</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+          {sections.length === 0 && <div className="admin-empty">항목이 없습니다</div>}
+        </div>
+      </div>
+
+      <div className="section-preview">
+        <div className="section-preview-header">미리보기</div>
+        <div className="section-preview-body">
+          <h3 className="dk-section-title">{title}</h3>
+          <div className="dk-theory-body">
+            {sections.map((s, si) => (
+              <div key={si}>
+                {s.heading && <h4 className="dk-section-subtitle">{s.heading}</h4>}
+                {s.body && <PreviewBody body={s.body} keywords={parsedKw} />}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// =============================================
+// 테이블 뷰 / 폼 헬퍼
+// =============================================
+function getColumns(tab) {
+  const cols = {
+    theory: ['id', 'title', 'display_order', 'is_active'],
+    theory_section: ['id', 'theory_id', 'title', 'display_order', 'is_active'],
+    theory_quiz: ['id', 'theory_id', 'section_id', 'exam', 'question', 'answer', 'explanation', 'is_active'],
+    coding_theory: ['id', 'language', 'title', 'display_order', 'is_active'],
+    coding_quiz: ['id', 'coding_theory_id', 'unit_title', 'language', 'level', 'code', 'answer', 'explanation', 'is_active'],
+    hist_coding_quiz: ['id', 'coding_theory_id', 'exam', 'language', 'question', 'answer', 'explanation', 'is_active'],
+    users: ['id', 'name', 'email', 'is_admin', 'is_subscribed', 'created_at'],
+  };
+  return cols[tab] || [];
+}
+
+function getEditFields(tab) {
+  const fields = {
+    theory: [
+      { key: 'id', label: 'ID', type: 'text' },
+      { key: 'title', label: '제목', type: 'text' },
+      { key: 'display_order', label: '순서', type: 'number' },
+    ],
+    theory_section: [
+      { key: 'theory_id', label: '소속 단원', type: 'theory_select' },
+      { key: 'title', label: '섹션 제목', type: 'text' },
+      { key: 'display_order', label: '순서', type: 'number' },
+    ],
+    theory_quiz: [
+      { key: 'theory_id', label: '단원', type: 'theory_select' },
+      { key: 'section_id', label: '소주제 (섹션)', type: 'section_select' },
+      { key: 'exam', label: '시험회차', type: 'exam_select' },
+      { key: 'question', label: '문제', type: 'textarea' },
+      { key: 'answer', label: '답', type: 'textarea' },
+      { key: 'explanation', label: '해설', type: 'textarea' },
+      { key: 'hint', label: '힌트', type: 'textarea' },
+    ],
+    coding_theory: [
+      { key: 'language', label: '언어', type: 'select', options: ['c', 'java', 'python', 'common'] },
+      { key: 'title', label: '제목', type: 'text' },
+      { key: 'content', label: '내용', type: 'textarea' },
+      { key: 'keywords', label: '키워드 (JSON)', type: 'json' },
+      { key: 'display_order', label: '순서', type: 'number' },
+    ],
+    coding_quiz: [
+      { key: 'coding_theory_id', label: '연결 코딩이론', type: 'coding_theory_select' },
+      { key: 'unit_id', label: '유닛 ID', type: 'number' },
+      { key: 'unit_title', label: '유닛 제목', type: 'text' },
+      { key: 'language', label: '언어', type: 'select', options: ['c', 'java', 'python'] },
+      { key: 'level', label: '난이도', type: 'text' },
+      { key: 'code', label: '코드', type: 'code' },
+      { key: 'answer', label: '답', type: 'textarea' },
+      { key: 'explanation', label: '해설', type: 'textarea' },
+    ],
+    hist_coding_quiz: [
+      { key: 'coding_theory_id', label: '연결 코딩이론', type: 'coding_theory_select' },
+      { key: 'chapter_id', label: '챕터 ID', type: 'number' },
+      { key: 'exam', label: '시험회차', type: 'exam_select' },
+      { key: 'language', label: '언어', type: 'select', options: ['c', 'java', 'python'] },
+      { key: 'question', label: '문제', type: 'textarea' },
+      { key: 'answer', label: '답', type: 'textarea' },
+      { key: 'explanation', label: '해설', type: 'textarea' },
+      { key: 'hint', label: '힌트', type: 'textarea' },
+    ],
+    users: [
+      { key: 'name', label: '이름', type: 'text' },
+      { key: 'email', label: '이메일', type: 'text' },
+      { key: 'is_admin', label: '관리자', type: 'checkbox' },
+      { key: 'is_subscribed', label: '구독', type: 'checkbox' },
+    ],
+  };
+  return fields[tab] || [];
+}
+
+function truncate(val, max = 40) {
+  if (val === null || val === undefined) return '-';
+  const s = typeof val === 'object' ? JSON.stringify(val) : String(val);
+  return s.length > max ? s.slice(0, max) + '...' : s;
+}
+
+function fkLabel(val, list) {
+  if (!val) return '-';
+  const item = list.find(t => String(t.id) === String(val));
+  return item ? item.title : String(val);
+}
+
+function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdit, onToggle, onDelete, onDuplicate }) {
+  const cols = getColumns(tab);
+  const hasActive = rows.length > 0 && 'is_active' in (rows[0] || {});
+
+  return (
+    <div className="admin-table-wrap">
+      <table className="admin-table">
+        <thead>
+          <tr>
+            {cols.map(c => {
+              const label = c === 'theory_id' ? '단원' : c === 'section_id' ? '소주제'
+                : c === 'coding_theory_id' ? '코딩이론' : c === 'exam' ? '시험회차'
+                : c === 'explanation' ? '해설' : c;
+              return <th key={c}>{label}</th>;
+            })}
+            <th>액션</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(r => (
+            <tr key={r.id} className={r.is_active === false ? 'row-inactive' : ''}>
+              {cols.map(c => (
+                <td key={c} className={c === 'question' || c === 'code' || c === 'body' || c === 'explanation' ? 'td-wide' : ''}>
+                  {c === 'is_active' || c === 'is_admin' || c === 'is_subscribed'
+                    ? (r[c] ? '✓' : '✗')
+                    : c === 'theory_id' ? fkLabel(r[c], theoryList)
+                    : c === 'section_id' ? fkLabel(r[c], sectionList)
+                    : c === 'coding_theory_id' ? fkLabel(r[c], codingTheoryList)
+                    : c === 'exam' ? examLabel(r[c])
+                    : truncate(r[c])}
+                </td>
+              ))}
+              <td className="td-actions">
+                <button className="btn-sm btn-edit" onClick={() => onEdit(r)}>수정</button>
+                {hasActive && (
+                  <button className={`btn-sm ${r.is_active ? 'btn-deactivate' : 'btn-activate'}`}
+                    onClick={() => onToggle(r)}>
+                    {r.is_active ? '비활성화' : '활성화'}
+                  </button>
+                )}
+                {onDuplicate && (
+                  <DuplicateButton row={r} onDuplicate={onDuplicate} />
+                )}
+                <button className="btn-sm btn-delete" onClick={() => onDelete(r)}>삭제</button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {rows.length === 0 && <div className="admin-empty">데이터가 없습니다</div>}
+    </div>
+  );
+}
+
+function DuplicateButton({ row, onDuplicate }) {
+  const [open, setOpen] = useState(false);
+  const langs = ['c', 'java', 'python', 'common'].filter(l => l !== row.language);
+  return (
+    <div className="dup-wrap">
+      <button className="btn-sm btn-dup" onClick={() => setOpen(!open)}>복제</button>
+      {open && (
+        <div className="dup-menu">
+          {langs.map(l => (
+            <button key={l} className="dup-option" onClick={() => { onDuplicate(row, l); setOpen(false); }}>
+              {l.toUpperCase()}로 복제
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FormFields({ fields, data, setData, theoryList, sectionList, codingTheoryList }) {
+  const currentTheoryId = data.theory_id || '';
+  const filteredSections = sectionList.filter(s => !currentTheoryId || s.theory_id === currentTheoryId);
+
+  return (
+    <div className="admin-form-fields">
+      {fields.map(f => (
+        <div key={f.key} className="admin-field">
+          <label>{f.label}</label>
+          {f.type === 'text' && (
+            <input type="text" value={data[f.key] || ''}
+              onChange={e => setData({ ...data, [f.key]: e.target.value })} />
+          )}
+          {f.type === 'number' && (
+            <input type="number" value={data[f.key] ?? ''}
+              onChange={e => setData({ ...data, [f.key]: parseInt(e.target.value) || 0 })} />
+          )}
+          {f.type === 'textarea' && (
+            <textarea rows={4} value={data[f.key] || ''}
+              onChange={e => setData({ ...data, [f.key]: e.target.value })} />
+          )}
+          {f.type === 'code' && (
+            <textarea rows={8} className="field-code" value={data[f.key] || ''}
+              onChange={e => setData({ ...data, [f.key]: e.target.value })} />
+          )}
+          {f.type === 'json' && (
+            <textarea rows={4} className="field-code"
+              value={typeof data[f.key] === 'string' ? data[f.key] : JSON.stringify(data[f.key], null, 2)}
+              onChange={e => {
+                try { setData({ ...data, [f.key]: JSON.parse(e.target.value) }); }
+                catch { setData({ ...data, [f.key]: e.target.value }); }
+              }} />
+          )}
+          {f.type === 'checkbox' && (
+            <input type="checkbox" checked={!!data[f.key]}
+              onChange={e => setData({ ...data, [f.key]: e.target.checked })} />
+          )}
+          {f.type === 'select' && (
+            <select value={data[f.key] || ''} onChange={e => setData({ ...data, [f.key]: e.target.value })}>
+              <option value="">선택</option>
+              {f.options.map(o => <option key={o} value={o}>{o}</option>)}
+            </select>
+          )}
+          {f.type === 'exam_select' && (
+            <select value={data[f.key] || ''} onChange={e => setData({ ...data, [f.key]: e.target.value })}>
+              <option value="">선택</option>
+              {EXAMS.map(ex => <option key={ex} value={ex}>{examLabel(ex)}</option>)}
+            </select>
+          )}
+          {f.type === 'theory_select' && (
+            <select value={data[f.key] || ''}
+              onChange={e => setData({ ...data, [f.key]: e.target.value || null, section_id: null })}>
+              <option value="">미연결</option>
+              {theoryList.map(t => <option key={t.id} value={t.id}>{t.id}. {t.title}</option>)}
+            </select>
+          )}
+          {f.type === 'section_select' && (
+            <select value={data[f.key] || ''}
+              onChange={e => setData({ ...data, [f.key]: e.target.value ? parseInt(e.target.value) : null })}>
+              <option value="">미연결</option>
+              {filteredSections.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
+            </select>
+          )}
+          {f.type === 'coding_theory_select' && (
+            <select value={data[f.key] || ''} onChange={e => setData({ ...data, [f.key]: e.target.value ? parseInt(e.target.value) : null })}>
+              <option value="">미연결</option>
+              {codingTheoryList.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
+            </select>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SimpleForm({ tab, row, theoryList, sectionList, codingTheoryList, filterTheory, filterExam, onSave, onCancel }) {
+  const fields = getEditFields(tab);
+  const isNew = !row;
+  const initial = row ? { ...row } : {};
+  if (isNew) {
+    if (filterTheory && (tab === 'theory_section' || tab === 'theory_quiz')) initial.theory_id = filterTheory;
+    if (filterExam && (tab === 'theory_quiz' || tab === 'hist_coding_quiz')) initial.exam = filterExam;
+  }
+
+  const [data, setData] = useState(initial);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const payload = {};
+    fields.forEach(f => { if (data[f.key] !== undefined && data[f.key] !== '') payload[f.key] = data[f.key]; });
+    onSave(payload);
+  };
+
+  return (
+    <form className="admin-form" onSubmit={handleSubmit}>
+      <h3>{isNew ? '새로 추가' : `수정 (ID: ${row.id})`}</h3>
+      <FormFields fields={fields} data={data} setData={setData}
+        theoryList={theoryList} sectionList={sectionList} codingTheoryList={codingTheoryList} />
+      <div className="admin-form-btns">
+        <button type="submit" className="btn-save">{isNew ? '추가' : '저장'}</button>
+        <button type="button" className="btn-secondary" onClick={onCancel}>취소</button>
+      </div>
+    </form>
+  );
+}
+
+export default AdminPage;

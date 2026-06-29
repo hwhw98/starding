@@ -1,0 +1,911 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { useData } from '../DataContext';
+import { ProblemCard } from './CodingPage';
+import { highlightKeywords } from '../utils/renderHelpers';
+
+
+function QuizCard({ question, number, stateId, problemStates, onStateChange, userAnswers, saveUserAnswer }) {
+  const { getQuizUnit, unitNames } = useData();
+  const chId = parseInt(stateId.split('-')[1]);
+  const currentUnit = getQuizUnit(chId);
+  const [overrideVal, setOverrideVal] = useState(() => {
+    try { const o = JSON.parse(localStorage.getItem('quizTopicOverrides') || '{}'); return o[chId] || ''; } catch { return ''; }
+  });
+  const [userAnswer, setUserAnswer] = useState((userAnswers && userAnswers[stateId]) || '');
+  const [isCorrect, setIsCorrect] = useState(null);
+  const [showHint, setShowHint] = useState(false);
+  const [showAnswer, setShowAnswer] = useState(false);
+  const [showExplanation, setShowExplanation] = useState(false);
+
+  const normalize = (s) => s.replace(/[\s,./→·:()]/g, '').toLowerCase();
+
+  const styledText = (s) => {
+    const parts = s.split(/(\(\s{4,}\)|\(\s+[가나다라A-D①②③④⑤⑥1-9]\s+\))/g);
+    return parts.map((p, i) => {
+      if (/^\(\s{4,}\)$/.test(p) || /^\(\s+[가나다라A-D①②③④⑤⑥1-9]\s+\)$/.test(p))
+        return <span key={i} className="dk-q-blank">{p}</span>;
+      return p;
+    });
+  };
+
+  const renderQuestion = (text) => {
+    if (!text) return null;
+    const lines = text.split('\n');
+
+    const isQuestionEnd = (s) => /[?？]$|시오[.．]?$|시오\s*$|것은\s*$|것인가[.?]?\s*$/.test(s.trim());
+    const isCircle = (s) => /^[ㅇ•·]\s/.test(s.trim());
+    const isNumbered = (s) => /^[①②③④⑤⑥⑦⑧⑨⑩]|^\(\s*\d+\s*\)|^\d+[.)]\s/.test(s.trim());
+    const isDash = (s) => /^[-–]\s/.test(s.trim());
+    const isBulletLine = (s) => isCircle(s) || isNumbered(s);
+
+    let splitIdx = -1;
+    for (let i = 0; i < lines.length; i++) {
+      if (isQuestionEnd(lines[i])) { splitIdx = i; break; }
+    }
+    if (splitIdx < 0 && lines.length > 1) {
+      for (let i = 1; i < lines.length; i++) {
+        if (isBulletLine(lines[i]) || isDash(lines[i])) { splitIdx = i - 1; break; }
+      }
+    }
+
+    const questionLines = splitIdx >= 0 ? lines.slice(0, splitIdx + 1) : lines;
+    const bodyLines = splitIdx >= 0 ? lines.slice(splitIdx + 1) : [];
+
+    const renderInline = (s) => {
+      const blankRe = /(\*\*[^*]+\*\*|\(\s{4,}\)|\(\s+[가나다라A-D①②③④⑤⑥1-9]\s+\))/g;
+      const parts = s.split(blankRe);
+      return parts.map((p, i) => {
+        if (p.startsWith('**') && p.endsWith('**'))
+          return <strong key={i}>{p.slice(2, -2)}</strong>;
+        if (/^\(\s{4,}\)$/.test(p) || /^\(\s+[가나다라A-D①②③④⑤⑥1-9]\s+\)$/.test(p))
+          return <span key={i} className="dk-q-blank">{p}</span>;
+        return p;
+      });
+    };
+
+    const elements = [];
+    questionLines.forEach((line, i) => {
+      const t = line.trim();
+      if (t) elements.push(<div key={`q-${i}`} className="dk-q-line">{renderInline(t)}</div>);
+    });
+
+    if (bodyLines.length > 0) {
+      const bodyElements = [];
+      const bogiElements = [];
+      let inBogi = false;
+
+      bodyLines.forEach((line, i) => {
+        const t = line.trim();
+        if (!t) return;
+
+        const isBogiLine = /^[[\[〈<＜]?\s*보기\s*[]\]〉>＞]?\s*$/i.test(t) || /^보기$/.test(t) || /^\[보기\]/.test(t);
+        if (isBogiLine) { inBogi = true; return; }
+
+        if (inBogi) {
+          bogiElements.push(<div key={`bg-${i}`}>{renderInline(t)}</div>);
+          return;
+        }
+
+        if (isCircle(t)) {
+          bodyElements.push(<div key={i} className="dk-q-bullet dk-q-circle">{renderInline(t.replace(/^[ㅇ•·]\s*/, ''))}</div>);
+        } else if (isNumbered(t)) {
+          bodyElements.push(<div key={i} className="dk-q-numbered">{renderInline(t)}</div>);
+        } else if (isDash(t)) {
+          bodyElements.push(<div key={i} className="dk-q-bullet dk-q-dash">{renderInline(t.replace(/^[-–]\s*/, ''))}</div>);
+        } else {
+          bodyElements.push(<div key={i} className="dk-q-line">{renderInline(t)}</div>);
+        }
+      });
+
+      if (bodyElements.length > 0) {
+        elements.push(<div key="body" className="dk-q-body">{bodyElements}</div>);
+      }
+      if (bogiElements.length > 0) {
+        elements.push(
+          <div key="bogi" className="dk-q-bogi">
+            <span className="dk-q-bogi-label">{'<보기>'}</span>
+            {bogiElements}
+          </div>
+        );
+      }
+    }
+
+    return elements;
+  };
+
+  const handleCheck = () => {
+    const userNorm = normalize(userAnswer);
+    const answerNorm = normalize(question.answer);
+    let correct = userNorm === answerNorm;
+    if (!correct) {
+      const answerParts = question.answer.split(/[,、]\s*/).map(normalize);
+      const userParts = userAnswer.split(/[,、\s]+/).map(normalize).filter(Boolean);
+      correct = answerParts.length > 1
+        && answerParts.every(ap => userParts.some(up => up.includes(ap) || ap.includes(up)));
+    }
+    setIsCorrect(correct);
+    onStateChange(stateId, correct ? 'correct' : 'wrong');
+  };
+
+  const handleRetry = () => {
+    setUserAnswer('');
+    setIsCorrect(null);
+    setShowHint(false);
+    setShowAnswer(false);
+  };
+
+  const currentState = problemStates[stateId] || 'none';
+
+  return (
+    <div id={`problem-${stateId}`} className={`dk-quiz-card ${isCorrect === true ? 'dk-solved' : ''}`}>
+      <div className="dk-quiz-header">
+        <span className="dk-quiz-num">Q{number}</span>
+        {currentState === 'wrong' && <span className="dk-badge dk-badge-fail">오답</span>}
+        {currentState === 'correct' && <span className="dk-badge dk-badge-ok">정답</span>}
+        {currentState === 'triangle' && <span className="dk-badge dk-badge-tri">애매</span>}
+        <span className="dk-topic-map" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 4 }}>
+          <span style={{ fontSize: 10, color: '#475569' }}>현:{currentUnit || '?'}</span>
+          <input
+            className="dk-topic-input"
+            value={overrideVal}
+            onChange={(e) => {
+              const v = e.target.value;
+              setOverrideVal(v);
+              try {
+                const o = JSON.parse(localStorage.getItem('quizTopicOverrides') || '{}');
+                if (v) o[chId] = v; else delete o[chId];
+                localStorage.setItem('quizTopicOverrides', JSON.stringify(o));
+              } catch {}
+            }}
+            placeholder="idx"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </span>
+      </div>
+      <div className="dk-quiz-question">{renderQuestion(question.question)}</div>
+      {question.image && (
+        <img src={question.image} alt="" className="dk-problem-img" />
+      )}
+      {question.tables && question.tables.map((tbl, ti) => {
+        const colCount = tbl.headers.length || Math.max(...tbl.rows.map(r => r.length));
+        return (
+          <table key={ti} className="dk-q-table">
+            {tbl.headers.length > 0 && (
+              <thead><tr>{tbl.headers.map((h, hi) => <th key={hi}>{styledText(h)}</th>)}</tr></thead>
+            )}
+            <tbody>
+              {tbl.rows.map((row, ri) => {
+                const finalRow = row.length < colCount
+                  ? Array(colCount).fill('').map((_, ci) => ci < colCount - row.length ? '' : row[ci - (colCount - row.length)])
+                  : row;
+                return <tr key={ri}>{finalRow.map((cell, ci) => <td key={ci}>{styledText(cell)}</td>)}</tr>;
+              })}
+            </tbody>
+          </table>
+        );
+      })}
+      {showHint && (
+        <div className="dk-hint-box">
+          <span className="dk-hint-label">HINT</span> {question.hint}
+        </div>
+      )}
+      {showAnswer && (
+        <div className="dk-answer-reveal">
+          <span className="dk-answer-label">정답</span> {question.answer}
+        </div>
+      )}
+      {showExplanation && question.explanation && (
+        <div className="dk-explanation-box">
+          <span className="dk-explanation-label">해설</span> {question.explanation}
+        </div>
+      )}
+      <div className="dk-answer-row">
+        <textarea
+          className={`dk-answer-input ${isCorrect === true ? 'dk-input-ok' : ''} ${isCorrect === false ? 'dk-input-fail' : ''}`}
+          placeholder="정답을 입력하세요"
+          value={userAnswer}
+          onChange={(e) => { setUserAnswer(e.target.value); if (saveUserAnswer) saveUserAnswer(stateId, e.target.value); if (isCorrect !== null) setIsCorrect(null); }}
+          rows={1}
+          disabled={isCorrect === true}
+        />
+        {isCorrect === true ? (
+          <button className="dk-btn-retry" onClick={handleRetry}>다시</button>
+        ) : (
+          <>
+            <button className="dk-btn-hint" onClick={() => setShowHint(!showHint)}>
+              {showHint ? '숨기기' : '힌트'}
+            </button>
+            <button className="dk-btn-show-answer" onClick={() => setShowAnswer(!showAnswer)}>
+              {showAnswer ? '숨기기' : '정답'}
+            </button>
+            {question.explanation && (
+              <button className="dk-btn-explanation" onClick={() => setShowExplanation(!showExplanation)}>
+                {showExplanation ? '숨기기' : '해설'}
+              </button>
+            )}
+            <button className="dk-btn-check" onClick={handleCheck}>확인</button>
+          </>
+        )}
+      </div>
+      {isCorrect === true && <div className="dk-result dk-result-ok">정답입니다!</div>}
+      {isCorrect === false && (
+        <div className="dk-result dk-result-fail">오답! 정답: <code>{question.answer}</code></div>
+      )}
+    </div>
+  );
+}
+
+function ConceptCard({ concept, number, problemStates, onStateChange, userAnswers, saveUserAnswer }) {
+  const stateId = `cq-${concept.id}`;
+  const [userInput, setUserInput] = useState(userAnswers?.[stateId] || '');
+  const [isCorrect, setIsCorrect] = useState(null);
+  const [showAnswer, setShowAnswer] = useState(false);
+  const [showExplanation, setShowExplanation] = useState(false);
+  const currentState = problemStates?.[stateId];
+
+  const handleCheck = () => {
+    const trimmed = userInput.trim();
+    if (!trimmed) return;
+    saveUserAnswer?.(stateId, trimmed);
+    const correct = concept.answer.split('\n').some(a =>
+      trimmed.replace(/\s/g, '').toLowerCase().includes(a.replace(/[()（）]/g, '').replace(/\s/g, '').toLowerCase().slice(0, 4))
+    );
+    setIsCorrect(correct);
+    onStateChange?.(stateId, correct ? 'correct' : 'wrong');
+  };
+
+  const handleRetry = () => {
+    setUserInput('');
+    setIsCorrect(null);
+    setShowAnswer(false);
+    setShowExplanation(false);
+  };
+
+  return (
+    <div className={`dk-quiz-card ${currentState === 'correct' ? 'dk-solved' : ''}`} id={`problem-${stateId}`}>
+      <div className="dk-quiz-header">
+        <span className="dk-quiz-num" style={{ color: '#a855f7' }}>C{number}</span>
+        {currentState === 'correct' && <span className="dk-badge dk-badge-ok">정답</span>}
+        {currentState === 'wrong' && <span className="dk-badge dk-badge-fail">오답</span>}
+      </div>
+      <div className="dk-quiz-question">{concept.question}</div>
+      <div className="dk-answer-row">
+        <textarea className={`dk-answer-input ${isCorrect === true ? 'dk-input-ok' : isCorrect === false ? 'dk-input-fail' : ''}`}
+          placeholder="정답을 입력하세요"
+          value={userInput} onChange={e => setUserInput(e.target.value)} />
+        <button className="dk-btn-show-answer" onClick={() => setShowAnswer(!showAnswer)}>정답</button>
+        <button className="dk-btn-check" onClick={handleCheck}>확인</button>
+      </div>
+      {showAnswer && (
+        <div className="dk-answer-reveal"><span className="dk-answer-label">정답</span>{concept.answer}</div>
+      )}
+      {concept.explanation && (
+        showExplanation ? (
+          <div className="dk-explanation-box"><span className="dk-explanation-label">해설</span>{concept.explanation}</div>
+        ) : showAnswer && (
+          <button className="dk-btn-explanation" onClick={() => setShowExplanation(true)}>해설</button>
+        )
+      )}
+      {isCorrect === true && <div className="dk-result dk-result-ok">정답입니다!</div>}
+      {isCorrect === false && <div className="dk-result dk-result-fail">오답! <button className="dk-btn-retry" style={{ marginLeft: 'auto' }} onClick={handleRetry}>다시풀기</button></div>}
+    </div>
+  );
+}
+
+function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates, onStateChange, userAnswers, saveUserAnswer, isSubscribed, isTheoryUnitLocked, isSectionLocked, isContentLocked, isQuizLocked, starredProblems, unstarProblem }) {
+  const { theoryData, quizData, codingData, histCoding, unitNames, quizUnitMap, getQuizUnit, getQuizzesForUnit, getUnitQuizCount, getSectionQuizCount, conceptQuizBySection } = useData();
+  const scrollTargetRef = useRef(null);
+  const [isTheoryRandom, setIsTheoryRandom] = useState(false);
+  const [theoryRandomOrder, setTheoryRandomOrder] = useState([]);
+  const [isCodingRandom, setIsCodingRandom] = useState(false);
+  const [codingRandomOrder, setCodingRandomOrder] = useState([]);
+
+  useEffect(() => { setIsTheoryRandom(false); setIsCodingRandom(false); }, [mode]);
+
+  useEffect(() => {
+    if (mode === 'learn' && selectedChapterId !== null) {
+      const timer = setTimeout(() => {
+        if (scrollTargetRef.current) {
+          scrollTargetRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [mode, selectedChapterId]);
+
+  const renderInline = (text, keywords) => {
+    const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|<small>[\s\S]*?<\/small>|<big>[\s\S]*?<\/big>|<label>[\s\S]*?<\/label>|<sub>[\s\S]*?<\/sub>)/g);
+    return parts.flatMap((part, i) => {
+      if (part.startsWith('**') && part.endsWith('**'))
+        return [<strong key={i}>{highlightKeywords(part.slice(2, -2), keywords, `b${i}`)}</strong>];
+      if (part.startsWith('`') && part.endsWith('`'))
+        return [<code key={i} className="dk-inline-code">{part.slice(1, -1)}</code>];
+      if (part.startsWith('<small>') && part.endsWith('</small>'))
+        return [<span key={i} style={{ fontSize: '0.85em', color: 'var(--text-muted)' }}>{highlightKeywords(part.slice(7, -8), keywords, `s${i}`)}</span>];
+      if (part.startsWith('<big>') && part.endsWith('</big>'))
+        return [<span key={i} style={{ fontSize: '1.15em', fontWeight: 600 }}>{highlightKeywords(part.slice(5, -6), keywords, `g${i}`)}</span>];
+      if (part.startsWith('<label>') && part.endsWith('</label>'))
+        return [<span key={i} className="dk-content-label">{part.slice(7, -8)}</span>];
+      if (part.startsWith('<sub>') && part.endsWith('</sub>'))
+        return [<span key={i} className="dk-sub-text">{highlightKeywords(part.slice(5, -6), keywords, `sub${i}`)}</span>];
+      // 인라인 숫자 "1. xxx 2. yyy" 에서 숫자+점 색상 처리
+      const numParts = part.split(/(\d+\.)\s?/g);
+      if (numParts.length > 2) {
+        return numParts.map((np, ni) => {
+          if (/^\d+\.$/.test(np)) return <span key={`${i}-n${ni}`} className="dk-num-circle">{np} </span>;
+          return <React.Fragment key={`${i}-t${ni}`}>{highlightKeywords(np, keywords, `t${i}-${ni}`)}</React.Fragment>;
+        });
+      }
+      const sqlKws = '(?:SELECT|FROM|WHERE|INSERT|INTO|UPDATE|SET|DELETE|CREATE|ALTER|DROP|TABLE|VIEW|INDEX|GRANT|REVOKE|JOIN|LEFT|RIGHT|INNER|OUTER|ORDER BY|GROUP BY|HAVING|DISTINCT|UNION ALL|UNION|INTERSECT|MINUS|EXCEPT|VALUES|ADD|MODIFY|CASCADE|RESTRICT|REFERENCES|FOREIGN KEY|PRIMARY KEY|CONSTRAINT|ROLLBACK|COMMIT|SAVEPOINT|FUNCTION|PROCEDURE|TRIGGER|REPLACE|TRUNCATE|COUNT|SUM|AVG|MAX|MIN|ROLLUP|CUBE|RANK|DENSE_RANK|ROW_NUMBER|OVER|PARTITION|NOT NULL|NULL|EXISTS|BETWEEN|LIKE|ASC|DESC)';
+      const sqlParts = part.split(new RegExp('(\\b' + sqlKws + '\\b:?)', 'gi'));
+      if (sqlParts.length > 1) {
+        const testRe = new RegExp('^\\b' + sqlKws + '\\b:?$', 'i');
+        return sqlParts.map((sp, si) =>
+          testRe.test(sp) ? <strong key={`${i}-sq${si}`}>{sp}</strong> : <React.Fragment key={`${i}-st${si}`}>{highlightKeywords(sp, keywords, `t${i}-${si}`)}</React.Fragment>
+        );
+      }
+      return highlightKeywords(part, keywords, `t${i}`);
+    });
+  };
+
+  const renderContent = (content, keywords) => {
+    const lines = content.split('\n');
+    const elements = [];
+    const isSubtitle = (l) => (l.startsWith('**') && l.endsWith('**')) || l.startsWith('### ') || l.startsWith('## ');
+    const isPlainText = (l) => l.trim() && !l.startsWith('-') && !l.startsWith('  -') && !l.startsWith('|') && !l.startsWith('```') && !l.startsWith('---') && !l.startsWith('암기법') && !l.startsWith('【') && !/^\d+\.\s/.test(l) && !l.trimStart().startsWith('→') && !isSubtitle(l);
+    const isListStart = (l) => l && (l.trim().startsWith('-') || l.trim().startsWith('→') || /^\d+\.\s/.test(l.trim()));
+    const hasParens = (l) => /[(\[（]/.test(l);
+    const isKoreanOnly = (l) => /^[가-힣\s·]+$/.test(l.trim());
+    const getSubtitleText = (l) => l.replace(/^#+\s*/, '').replace(/\*\*/g, '');
+
+    let idx = 0;
+    while (idx < lines.length) {
+      const line = lines[idx];
+      const t = line.trim();
+
+      if (!t) {
+        const prev = lines[idx - 1];
+        const next = lines.slice(idx + 1).find(l => l.trim());
+        const isAfterHeading = prev && isSubtitle(prev);
+        const isBeforeHeading = next && isSubtitle(next.trim());
+        const isBeforeMnemonic = next && (next.trim().startsWith('암기법:') || next.trim().startsWith('암기법 :'));
+        if (!isAfterHeading && !isBeforeHeading && !isBeforeMnemonic) elements.push(<br key={idx} />);
+        idx++; continue;
+      }
+      if (line.startsWith('```')) {
+        const lang = line.slice(3).trim();
+        const codeLines = [];
+        idx++;
+        while (idx < lines.length && !lines[idx].startsWith('```')) {
+          codeLines.push(lines[idx]);
+          idx++;
+        }
+        if (idx < lines.length) idx++;
+        const highlightSql = (code) => {
+          const kwRegex = /\b(SELECT|FROM|WHERE|INSERT|INTO|UPDATE|SET|DELETE|CREATE|ALTER|DROP|TABLE|VIEW|INDEX|GRANT|REVOKE|ON|TO|WITH|AS|AND|OR|NOT|IN|EXISTS|BETWEEN|LIKE|IS|NULL|JOIN|LEFT|RIGHT|INNER|OUTER|FULL|CROSS|NATURAL|ORDER|BY|GROUP|HAVING|DISTINCT|ALL|UNION|INTERSECT|MINUS|EXCEPT|VALUES|ADD|MODIFY|COLUMN|CASCADE|RESTRICT|REFERENCES|FOREIGN|PRIMARY|KEY|CONSTRAINT|CHECK|DEFAULT|UNIQUE|ROLLBACK|COMMIT|SAVEPOINT|BEGIN|END|DECLARE|IF|THEN|ELSE|ELSIF|LOOP|WHILE|FOR|RETURN|FUNCTION|PROCEDURE|TRIGGER|REPLACE|FORCE|DESC|ASC|COUNT|SUM|AVG|MAX|MIN|ROLLUP|CUBE|RANK|DENSE_RANK|ROW_NUMBER|OVER|PARTITION|TRUNCATE)\b/gi;
+          return code.split(kwRegex).map((part, pi) =>
+            kwRegex.test(part) ? <span key={pi} className="dk-sql-kw">{part}</span> : part
+          );
+        };
+        elements.push(
+          <div key={`code-${idx}`} className="dk-code-block">
+            {lang && <span className="dk-code-lang">{lang}</span>}
+            <pre>{highlightSql(codeLines.join('\n'))}</pre>
+          </div>
+        );
+        continue;
+      }
+      if (line.startsWith('---')) { elements.push(<hr key={idx} className="dk-divider" />); idx++; continue; }
+      if (line.startsWith('【') && line.includes('】')) { elements.push(<h5 key={idx} className="dk-keyword-title">{line}</h5>); idx++; continue; }
+      if (line.startsWith('암기법:') || line.startsWith('암기법 :')) {
+        elements.push(<div key={idx} className="dk-mnemonic"><span className="dk-mnemonic-label">암기법</span><span className="dk-mnemonic-text">{line.replace(/^암기법\s*:\s*/, '')}</span></div>);
+        idx++; continue;
+      }
+
+      if (isSubtitle(line)) {
+        const title = getSubtitleText(line);
+        let descLines = [];
+        let ni = idx + 1;
+        while (ni < lines.length && !lines[ni].trim()) ni++;
+        if (ni < lines.length && isPlainText(lines[ni])) {
+          const nextLine = lines[ni].trim();
+          let afterNi = ni + 1;
+          while (afterNi < lines.length && !lines[afterNi].trim()) afterNi++;
+          const lineAfter = afterNi < lines.length ? lines[afterNi].trim() : '';
+          const nextIsListOrContent = isListStart(lineAfter);
+          if (hasParens(title) && isKoreanOnly(nextLine)) {
+            descLines.push(nextLine);
+            if (afterNi < lines.length && isPlainText(lines[afterNi]) && !isListStart(lines[afterNi].trim())) {
+              descLines.push(lines[afterNi].trim());
+              idx = afterNi + 1;
+            } else {
+              idx = ni + 1;
+            }
+          } else if (!nextIsListOrContent) {
+            descLines.push(nextLine);
+            idx = ni + 1;
+          } else {
+            idx++;
+          }
+        } else {
+          idx++;
+        }
+        elements.push(
+          <h4 key={`st-${idx}`} className="dk-section-subtitle">
+            {title}
+            {descLines.length > 0 && (
+              <div className="dk-sub-desc">
+                {descLines.map((d, di) => <div key={di} className="dk-sub-line">{renderInline(d, keywords)}</div>)}
+              </div>
+            )}
+          </h4>
+        );
+        continue;
+      }
+
+      if (line.startsWith('|')) { elements.push(<p key={idx} className="dk-table-line">{line}</p>); idx++; continue; }
+      if (line.trimStart().startsWith('→')) {
+        elements.push(<div key={idx} className="dk-list-item dk-indent"><span className="dk-dash">-</span><span>{renderInline(line.replace(/^\s*→\s*/, ''), keywords)}</span></div>);
+        idx++; continue;
+      }
+      if (line.startsWith('  - ')) {
+        elements.push(<div key={idx} className="dk-list-item dk-indent"><span className="dk-dash">-</span><span>{renderInline(line.replace(/^\s*-\s/, ''), keywords)}</span></div>);
+        idx++; continue;
+      }
+      if (line.startsWith('- ')) {
+        elements.push(<div key={idx} className="dk-list-item"><span className="dk-dash">-</span><span>{renderInline(line.replace(/^-\s/, ''), keywords)}</span></div>);
+        idx++; continue;
+      }
+      if (line.trimStart().startsWith('· ')) {
+        elements.push(<div key={idx} className="dk-list-item dk-indent"><span className="dk-dash">·</span><span>{renderInline(line.replace(/^\s*·\s*/, ''), keywords)}</span></div>);
+        idx++; continue;
+      }
+      if (/^\d+\.\s/.test(line)) {
+        const groupItems = [];
+        while (idx < lines.length && /^\d+\.\s/.test(lines[idx].trim())) {
+          const l = lines[idx].trim();
+          const n = l.match(/^(\d+)\./)[1];
+          groupItems.push(<div key={idx} className="dk-numbered-item"><span className="dk-num-circle">{n}.</span><span>{renderInline(l.replace(/^\d+\.\s*/, ''), keywords)}</span></div>);
+          idx++;
+        }
+        elements.push(<div key={`ng-${idx}`} className="dk-numbered-group">{groupItems}</div>);
+        continue;
+      }
+      if (line.trim().startsWith('<label>') && line.trim().endsWith('</label>')) {
+        elements.push(<p key={idx} className="dk-content-label">{line.trim().slice(7, -8)}</p>);
+      } else {
+        elements.push(<p key={idx} className="dk-text-line">{renderInline(line, keywords)}</p>);
+      }
+      idx++;
+    }
+    return elements;
+  };
+
+  if (mode === 'quiz') {
+    return (
+      <div className="dk-content-flow">
+        <div className="dk-page-header">
+          <h1 className="dk-page-title">이론 기출문제</h1>
+          <p className="dk-page-desc">단원별로 정리된 퀴즈</p>
+        </div>
+        {(() => {
+          let seqNum = 0;
+          const unitId01 = '01';
+          const unit01Chapters = getQuizzesForUnit(1);
+          const FREE_QUIZ_COUNT = 2;
+
+          return unitNames.map((name, si) => {
+            const unitNum = si + 1;
+            const unitId = String(unitNum).padStart(2, '0');
+            const unitLocked = isTheoryUnitLocked && isTheoryUnitLocked(unitId);
+            const unitChapters = getQuizzesForUnit(unitNum);
+            if (unitChapters.length === 0) return null;
+
+            if (unitLocked) {
+              return (
+                <section key={unitNum} id={`theory-cat-${unitNum}`} className="dk-quiz-inline">
+                  <h4 className="dk-quiz-inline-title" style={{ color: '#38bdf8' }}>
+                    <span className="dk-cat-dot" style={{ background: '#38bdf8' }}></span>
+                    🔒 {name}
+                  </h4>
+                  <div className="dk-locked-inline">구독 후 이용할 수 있습니다</div>
+                </section>
+              );
+            }
+
+            return (
+              <section key={unitNum} id={`theory-cat-${unitNum}`} className="dk-quiz-inline">
+                <h4 className="dk-quiz-inline-title" style={{ color: '#38bdf8' }}>
+                  <span className="dk-cat-dot" style={{ background: '#38bdf8' }}></span>
+                  {name}
+                  <span className="dk-unit-count">{unitChapters.length}</span>
+                </h4>
+                <div className="dk-quiz-grid">
+                  {unitChapters.map((ch, ci) =>
+                    ch.questions.map(q => {
+                      seqNum++;
+                      const quizLocked = !isSubscribed && unitId === unitId01 && ci >= FREE_QUIZ_COUNT;
+                      if (quizLocked) {
+                        return (
+                          <div key={`${ch.id}-${q.id}`} className="dk-problem-card dk-problem-locked">
+                            <div className="dk-locked-inline">🔒 구독 전용</div>
+                          </div>
+                        );
+                      }
+                      return (
+                        <QuizCard key={`${ch.id}-${q.id}`} question={q} number={seqNum}
+                          stateId={`tq-${ch.id}-${q.id}`}
+                          problemStates={problemStates} onStateChange={onStateChange}
+                          userAnswers={userAnswers} saveUserAnswer={saveUserAnswer} />
+                      );
+                    })
+                  )}
+                </div>
+              </section>
+            );
+          });
+        })()}
+      </div>
+    );
+  }
+
+  if (mode === 'wrong') {
+    const wrongChapters = quizData.chapters.filter(ch =>
+      ch.questions.some(q => problemStates[`tq-${ch.id}-${q.id}`] === 'wrong')
+    );
+    if (wrongChapters.length === 0) {
+      return (
+        <div className="dk-content-flow">
+          <div className="dk-page-header">
+            <h1 className="dk-page-title">이론 오답</h1>
+            <p className="dk-page-desc">오답으로 표시된 문제가 없습니다</p>
+          </div>
+        </div>
+      );
+    }
+    const wrongByUnit = {};
+    wrongChapters.forEach(ch => {
+      const u = quizUnitMap[ch.id] || 1;
+      if (!wrongByUnit[u]) wrongByUnit[u] = [];
+      wrongByUnit[u].push(ch);
+    });
+    return (
+      <div className="dk-content-flow">
+        <div className="dk-page-header">
+          <h1 className="dk-page-title">이론 오답</h1>
+          <p className="dk-page-desc">틀린 문제만 단원별로 모아서 다시 풀어보세요</p>
+        </div>
+        {(() => {
+          let seqNum = 0;
+          return unitNames.map((name, ui) => {
+            const unitNum = ui + 1;
+            const chapters = wrongByUnit[unitNum];
+            if (!chapters || chapters.length === 0) return null;
+            return (
+              <section key={unitNum} className="dk-quiz-inline">
+                <h4 className="dk-quiz-inline-title" style={{ color: '#38bdf8' }}>
+                  <span className="dk-cat-dot" style={{ background: '#38bdf8' }}></span>
+                  {name}
+                  <span className="dk-unit-count">{chapters.length}문제</span>
+                </h4>
+                <div className="dk-quiz-grid">
+                  {chapters.map((ch, idx) =>
+                    ch.questions.filter(q => problemStates[`tq-${ch.id}-${q.id}`] === 'wrong').map((q) => {
+                      seqNum++;
+                      return (
+                        <QuizCard key={`${ch.id}-${q.id}`} question={q} number={seqNum}
+                          stateId={`tq-${ch.id}-${q.id}`} problemStates={problemStates} onStateChange={onStateChange} />
+                      );
+                    })
+                  )}
+                </div>
+              </section>
+            );
+          });
+        })()}
+      </div>
+    );
+  }
+
+  const isStarred = (id) => starredProblems ? starredProblems.has(id) : problemStates[id] === 'wrong';
+
+  if (mode === 'wrong-concepts') {
+    const countMap = {};
+    quizData.chapters.forEach(ch => {
+      ch.questions.forEach(q => {
+        if (isStarred(`tq-${ch.id}-${q.id}`)) {
+          const u = getQuizUnit(ch.id);
+          if (u) countMap[u] = (countMap[u] || 0) + 1;
+        }
+      });
+    });
+    const sortedUnits = Object.entries(countMap)
+      .map(([u, count]) => ({ unitNum: parseInt(u), count }))
+      .sort((a, b) => b.count - a.count);
+
+    if (sortedUnits.length === 0) {
+      return (
+        <div className="dk-content-flow">
+          <div className="dk-page-header">
+            <h1 className="dk-page-title">오답 개념</h1>
+            <p className="dk-page-desc">오답으로 표시된 이론 문제가 없습니다</p>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div className="dk-content-flow">
+        <div className="dk-page-header">
+          <h1 className="dk-page-title">오답 개념</h1>
+          <p className="dk-page-desc">오답 문제가 속한 단원을 오답 수 순으로 정리</p>
+        </div>
+        {sortedUnits.map(({ unitNum, count }) => {
+          const unit = theoryData.units[unitNum - 1];
+          if (!unit) return null;
+          return (
+            <div key={unitNum} className="dk-section">
+              <h3 className="dk-section-title">
+                {unitNames[unitNum - 1]}
+                <span className="dk-unit-count">오답 {count}</span>
+              </h3>
+              {unit.sections.map((sec, si) => (
+              <div key={si} className="dk-theory-body">
+                {sec.contents.map((c, ci) => (
+                  <div key={ci}>
+                    {c.heading && (
+                      <h4 className="dk-section-subtitle">
+                        {c.heading}
+                        {c.description && <div className="dk-sub-desc"><div className="dk-sub-line">{c.description}</div></div>}
+                        {c.sub && <div className="dk-sub-line dk-sub-sub">{c.sub}</div>}
+                      </h4>
+                    )}
+                    {c.body && renderContent(c.body, c.keywords || [])}
+                  </div>
+                ))}
+              </div>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  if (mode === 'wrong-problems') {
+    const wrongTheory = [];
+    quizData.chapters.forEach(ch => {
+      ch.questions.forEach(q => {
+        const stateId = `tq-${ch.id}-${q.id}`;
+        if (isStarred(stateId)) {
+          const tIdx = getQuizUnit(ch.id);
+          wrongTheory.push({ ch, q, stateId, tIdx });
+        }
+      });
+    });
+    const countMap = {};
+    wrongTheory.forEach(({ tIdx }) => { if (tIdx !== undefined) countMap[tIdx] = (countMap[tIdx] || 0) + 1; });
+    wrongTheory.forEach(item => { item.conceptCount = item.tIdx !== undefined ? (countMap[item.tIdx] || 0) : 0; });
+    const theorySorted = [...wrongTheory].sort((a, b) => b.conceptCount - a.conceptCount);
+
+    const wrongCoding = [];
+    codingData.units.forEach(unit => {
+      unit.problems.forEach(p => {
+        const stateId = `cp-${unit.id}-${p.id}`;
+        if (isStarred(stateId)) {
+          wrongCoding.push({ problem: p, stateId });
+        }
+      });
+    });
+    histCoding.chapters.forEach(ch => {
+      const stateId = `hc-${ch.id}-1`;
+      if (isStarred(stateId)) {
+        wrongCoding.push({ problem: ch.questions[0], stateId });
+      }
+    });
+
+    const shuffle = (arr) => {
+      const s = [...arr];
+      for (let i = s.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [s[i], s[j]] = [s[j], s[i]];
+      }
+      return s;
+    };
+
+    const toggleTheoryRandom = () => {
+      if (!isTheoryRandom) setTheoryRandomOrder(shuffle(theorySorted));
+      setIsTheoryRandom(!isTheoryRandom);
+    };
+    const toggleCodingRandom = () => {
+      if (!isCodingRandom) setCodingRandomOrder(shuffle(wrongCoding));
+      setIsCodingRandom(!isCodingRandom);
+    };
+
+    const theoryDisplay = isTheoryRandom
+      ? theoryRandomOrder.filter(item => isStarred(item.stateId))
+      : theorySorted;
+    const codingDisplay = isCodingRandom
+      ? codingRandomOrder.filter(item => isStarred(item.stateId))
+      : wrongCoding;
+
+    if (wrongTheory.length === 0 && wrongCoding.length === 0) {
+      return (
+        <div className="dk-content-flow">
+          <div className="dk-page-header">
+            <h1 className="dk-page-title">오답 문제</h1>
+            <p className="dk-page-desc">오답으로 표시된 문제가 없습니다</p>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div className="dk-content-flow">
+        <div className="dk-page-header">
+          <h1 className="dk-page-title">오답 문제</h1>
+          <p className="dk-page-desc">
+            이론 {wrongTheory.length} · 코딩 {wrongCoding.length}
+          </p>
+        </div>
+
+        {wrongTheory.length > 0 && (
+          <section className="dk-quiz-inline">
+            <h4 className="dk-quiz-inline-title" style={{ color: '#f59e0b' }}>
+              <span className="dk-cat-dot" style={{ background: '#f59e0b' }}></span>
+              이론 오답
+              <span className="dk-unit-count">{wrongTheory.length}</span>
+              <button className={`dk-random-btn ${isTheoryRandom ? 'active' : ''}`} onClick={toggleTheoryRandom} style={{ marginLeft: 'auto' }}>
+                {isTheoryRandom ? '빈출순' : '랜덤'}
+              </button>
+            </h4>
+            <div className="dk-quiz-grid">
+              {theoryDisplay.map((item, idx) => {
+                const unitNum = item.tIdx;
+                const uName = unitNum ? unitNames[unitNum - 1] : null;
+                return (
+                  <div key={item.stateId} className="dk-quiz-card-wrapper">
+                    {uName && (
+                      <span className="dk-cat-badge" style={{ background: '#38bdf820', color: '#38bdf8', borderColor: '#38bdf840' }}>
+                        {uName}
+                      </span>
+                    )}
+                    {item.conceptCount > 1 && (
+                      <span className="dk-concept-label">
+                        <span className="dk-concept-count">{item.conceptCount}</span>
+                      </span>
+                    )}
+                    <QuizCard question={item.q} number={idx + 1}
+                      stateId={item.stateId}
+                      problemStates={problemStates} onStateChange={onStateChange}
+                      userAnswers={userAnswers} saveUserAnswer={saveUserAnswer} />
+                    {unstarProblem && (
+                      <button className="dk-btn-unstar" onClick={() => unstarProblem(item.stateId)}>★ 오답 해제</button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {wrongCoding.length > 0 && (
+          <section className="dk-quiz-inline">
+            <h4 className="dk-quiz-inline-title" style={{ color: '#3b82f6' }}>
+              <span className="dk-cat-dot" style={{ background: '#3b82f6' }}></span>
+              코딩 오답
+              <span className="dk-unit-count">{wrongCoding.length}</span>
+              <button className={`dk-random-btn ${isCodingRandom ? 'active' : ''}`} onClick={toggleCodingRandom} style={{ marginLeft: 'auto' }}>
+                {isCodingRandom ? '순서대로' : '랜덤'}
+              </button>
+            </h4>
+            <div className="dk-problems-grid">
+              {codingDisplay.map((item, idx) => (
+                <div key={item.stateId} className="dk-quiz-card-wrapper">
+                  <ProblemCard problem={item.problem} index={idx}
+                    stateId={item.stateId} problemStates={problemStates} onStateChange={onStateChange}
+                    userAnswers={userAnswers} saveUserAnswer={saveUserAnswer} />
+                  {unstarProblem && (
+                    <button className="dk-btn-unstar" onClick={() => unstarProblem(item.stateId)}>★ 오답 해제</button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    );
+  }
+
+  // learn mode
+  const unitIdx = openSectionIdx ?? 0;
+  const unitNum = unitIdx + 1;
+  const unit = theoryData.units[unitIdx];
+  const relatedQuizzes = getQuizzesForUnit(unitNum);
+
+  if (!unit) return null;
+
+  const unitId = unit.id;
+  const locked = isTheoryUnitLocked && isTheoryUnitLocked(unitId);
+
+  if (locked) {
+    return (
+      <div className="dk-content-flow">
+        <div className="dk-page-header">
+          <h1 className="dk-page-title">{unitNames[unitIdx]}</h1>
+        </div>
+        <div className="dk-locked-overlay">
+          <div className="dk-locked-icon">🔒</div>
+          <h2>구독 전용 콘텐츠</h2>
+          <p>{unitNames[unitIdx]} 단원은 구독자만 이용할 수 있습니다.</p>
+          <p className="dk-locked-free">01 단원 첫 번째 소주제를 무료로 체험해보세요.</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="dk-content-flow">
+      <div className="dk-page-header">
+        <h1 className="dk-page-title">{unitNames[unitIdx]}</h1>
+        <p className="dk-page-desc">{getUnitQuizCount(unitNum)}개 기출문제</p>
+      </div>
+      {unit.sections.map((sec, si) => {
+        const secLocked = isSectionLocked && isSectionLocked(sec.id, si);
+        return (
+        <div key={si} id={`theory-sec-${unitNum}-${sec.id}`}>
+          <div className="dk-section">
+            <h3 className="dk-section-title">
+              {secLocked && <span className="dk-lock-icon">🔒</span>}
+              {sec.title.replace(/^\(\d+\)\s*/, '')}
+              {!secLocked && getSectionQuizCount(sec.id) > 0 && (() => {
+                const cnt = getSectionQuizCount(sec.id);
+                const total = getUnitQuizCount(unitNum);
+                const ratio = total > 0 ? cnt / total : 0;
+                const tier = ratio >= 0.2 ? 'hot' : ratio >= 0.1 ? 'warm' : 'cool';
+                return (
+                  <span className={`dk-section-quiz-cnt sq-${tier}`}>
+                    기출 {cnt}/{total}
+                  </span>
+                );
+              })()}
+            </h3>
+            {secLocked ? (
+              <div className="dk-locked-inline">구독 후 이용할 수 있습니다</div>
+            ) : (
+            <div className="dk-theory-body">
+              {sec.contents.map((c, ci) => {
+                const allKw = c.keywords || [];
+                const parts = [];
+                if (c.heading) parts.push(
+                  <h4 key={`h-${ci}`} className="dk-section-subtitle">
+                    {c.heading}
+                    {c.description && <div className="dk-sub-desc">{c.description.split('\n').map((line, li) => <div key={li} className="dk-sub-line">{renderInline(line, allKw)}</div>)}</div>}
+                    {c.sub && <div className="dk-sub-line dk-sub-sub">{c.sub}</div>}
+                  </h4>
+                );
+                if (c.mnemonic) parts.push(<div key={`m-${ci}`} className="dk-mnemonic"><span className="dk-mnemonic-label">암기법</span><span className="dk-mnemonic-text">{c.mnemonic}</span></div>);
+                if (c.body) parts.push(<div key={`b-${ci}`}>{renderContent(c.body, allKw)}</div>);
+                return <div key={ci}>{parts}</div>;
+              })}
+            </div>
+            )}
+            {conceptQuizBySection && conceptQuizBySection[sec.id] && conceptQuizBySection[sec.id].length > 0 && (
+              <div style={{ marginTop: 16 }}>
+                <div className="dk-inline-quiz-title" style={{ color: '#a855f7', fontSize: 14 }}>연습문제 <span className="dk-unit-count">{conceptQuizBySection[sec.id].length}</span></div>
+                <div className="dk-quiz-grid">
+                  {conceptQuizBySection[sec.id].map((cq, ci) => (
+                    <ConceptCard key={cq.id} concept={cq} number={ci + 1}
+                      problemStates={problemStates} onStateChange={onStateChange}
+                      userAnswers={userAnswers} saveUserAnswer={saveUserAnswer} />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+      })}
+    </div>
+  );
+}
+
+export default TheoryContent;
