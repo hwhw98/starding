@@ -2,16 +2,6 @@ import React, { useState } from 'react';
 import { useData } from '../DataContext';
 import { highlightKeywords } from '../utils/renderHelpers';
 
-const codingToTheory = {
-  1: 2, 11: 2,
-  2: 3, 3: 3, 4: 3, 5: 3, 12: 3, 13: 3,
-  6: 4, 7: 4, 9: 4,
-  8: 5,
-  10: 6,
-  14: 7, 15: 7, 16: 7, 17: 7, 18: 7, 19: 7, 20: 7, 21: 7, 22: 7,
-  23: 8, 24: 8, 25: 8, 26: 8, 27: 8, 28: 8, 29: 8, 30: 8, 31: 8, 32: 8, 33: 8,
-};
-
 function buildHistAssignment(histCoding) {
   const histAssignment = {};
   histCoding.chapters.forEach(ch => {
@@ -167,6 +157,7 @@ export function ProblemCard({ problem, index, stateId, problemStates, onStateCha
   );
 }
 
+/* eslint-disable no-unused-vars */
 function renderTheoryContent(content, keywords) {
   const langColors = { 'C': '#f97316', 'C++': '#a78bfa', 'C/C++': '#f97316', 'C/C++/Java': '#94a3b8', 'Java': '#3b82f6', 'Python': '#10b981' };
   const langBlockRegex = /^\[([^\]]*(?:C\+\+|C|Java|Python)[^\]]*)\]\s*$/;
@@ -182,7 +173,7 @@ function renderTheoryContent(content, keywords) {
 
   const isSubtitleLine = (l) => l.startsWith('## ') || l.startsWith('### ') || (l.startsWith('**') && l.endsWith('**'));
   const isPlainLine = (l) => l && !l.startsWith('-') && !l.startsWith('  -') && !l.startsWith('|') && !l.startsWith('```') && !l.startsWith('---') && !l.startsWith('암기법') && !/^\d+\.\s/.test(l) && !l.trimStart().startsWith('→') && !isSubtitleLine(l) && !l.match(langBlockRegex) && !l.match(langLineRegex);
-  const hasParens = (l) => /[(\[（]/.test(l);
+  const hasParens = (l) => /[([（]/.test(l);
   const isKoreanOnly = (l) => /^[가-힣\s·]+$/.test(l.trim());
 
   const renderLine = (t, idx) => {
@@ -210,8 +201,6 @@ function renderTheoryContent(content, keywords) {
     if (!t) {
       const next = lines.slice(i + 1).find(l => l.trim());
       const prev = i > 0 ? lines.slice(0, i).reverse().find(l => l.trim()) : '';
-      const nextIsHeading = next && (isSubtitleLine(next.trim()) || next.trim().match(langBlockRegex) || next.trim().match(langLineRegex));
-      const prevIsHeading = prev && (isSubtitleLine(prev.trim()));
       i++; continue;
     }
 
@@ -318,10 +307,10 @@ function renderTheoryContent(content, keywords) {
 
   return elements;
 }
+/* eslint-enable no-unused-vars */
 
 function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUserAnswer, activeUnitIds, showCommonOnly, isCodingUnitLocked, isSubscribed }) {
   const { codingData, codingTheory, histCoding } = useData();
-  const histAssignment = buildHistAssignment(histCoding);
 
   if (mode === 'wrong') {
     const wrongUnits = codingData.units.filter(unit =>
@@ -384,55 +373,6 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
       </div>
     );
   }
-
-  const renderTheorySections = (getQuizFn, statePrefix) => {
-    let globalIdx = 0;
-    return codingTheory.chapters.filter(ch => !ch.title.includes('개요')).map(ch => {
-      const related = getQuizFn(ch.id);
-      if (related.length === 0) return null;
-      const count = Array.isArray(related[0]?.problems) ? related.reduce((s, u) => s + u.problems.length, 0) : related.length;
-      return (
-        <section key={ch.id} id={`coding-theory-${ch.id}`} className="dk-section">
-          <h3 className="dk-section-title">
-            {ch.title.replace(/^\(\d+\)\s*/, '')}
-            <span className="dk-unit-count">{count}문제</span>
-          </h3>
-          {(() => {
-            const langColors = { c: '#f59e0b', java: '#3b82f6', python: '#10b981' };
-            const langLabels = { c: 'C', java: 'Java', python: 'Python' };
-            const byLang = {};
-            related.forEach(hCh => {
-              const l = hCh.language || 'c';
-              if (!byLang[l]) byLang[l] = [];
-              byLang[l].push(hCh);
-            });
-            const langs = Object.keys(byLang);
-            const showLabel = langs.length > 1;
-            return langs.map(lang => (
-              <div key={lang} style={{ marginBottom: showLabel ? 12 : 0 }}>
-                {showLabel && (
-                  <div style={{ fontSize: 13, fontWeight: 700, color: langColors[lang] || '#94a3b8', marginBottom: 6 }}>
-                    {langLabels[lang] || lang}
-                  </div>
-                )}
-                <div className="dk-problems-grid">
-                  {byLang[lang].map(hCh => {
-                    const cell = (
-                      <ProblemCard key={hCh.id} problem={hCh.questions[0]} index={globalIdx}
-                        stateId={`hc-${hCh.id}-1`} problemStates={problemStates} onStateChange={onStateChange}
-                        userAnswers={userAnswers} saveUserAnswer={saveUserAnswer} />
-                    );
-                    globalIdx++;
-                    return cell;
-                  })}
-                </div>
-              </div>
-            ));
-          })()}
-        </section>
-      );
-    });
-  };
 
   if (mode === 'hist') {
     const langLabels = { c: 'C', java: 'Java', python: 'Python' };

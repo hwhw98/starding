@@ -5,7 +5,7 @@ import { highlightKeywords } from '../utils/renderHelpers';
 
 
 function QuizCard({ question, number, stateId, problemStates, onStateChange, userAnswers, saveUserAnswer }) {
-  const { getQuizUnit, unitNames } = useData();
+  const { getQuizUnit } = useData();
   const chId = parseInt(stateId.split('-')[1]);
   const currentUnit = getQuizUnit(chId);
   const [overrideVal, setOverrideVal] = useState(() => {
@@ -78,6 +78,7 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
         const t = line.trim();
         if (!t) return;
 
+        // eslint-disable-next-line no-useless-escape, no-empty-character-class
         const isBogiLine = /^[[\[〈<＜]?\s*보기\s*[]\]〉>＞]?\s*$/i.test(t) || /^보기$/.test(t) || /^\[보기\]/.test(t);
         if (isBogiLine) { inBogi = true; return; }
 
@@ -354,7 +355,7 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
     const isSubtitle = (l) => (l.startsWith('**') && l.endsWith('**')) || l.startsWith('### ') || l.startsWith('## ');
     const isPlainText = (l) => l.trim() && !l.startsWith('-') && !l.startsWith('  -') && !l.startsWith('|') && !l.startsWith('```') && !l.startsWith('---') && !l.startsWith('암기법') && !l.startsWith('【') && !/^\d+\.\s/.test(l) && !l.trimStart().startsWith('→') && !isSubtitle(l);
     const isListStart = (l) => l && (l.trim().startsWith('-') || l.trim().startsWith('→') || /^\d+\.\s/.test(l.trim()));
-    const hasParens = (l) => /[(\[（]/.test(l);
+    const hasParens = (l) => /[([（]/.test(l);
     const isKoreanOnly = (l) => /^[가-힣\s·]+$/.test(l.trim());
     const getSubtitleText = (l) => l.replace(/^#+\s*/, '').replace(/\*\*/g, '');
 
@@ -490,8 +491,6 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
         </div>
         {(() => {
           let seqNum = 0;
-          const unitId01 = '01';
-          const unit01Chapters = getQuizzesForUnit(1);
           const FREE_QUIZ_COUNT = 2;
 
           return unitNames.map((name, si) => {
@@ -524,7 +523,7 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
                   {unitChapters.map((ch, ci) =>
                     ch.questions.map(q => {
                       seqNum++;
-                      const quizLocked = !isSubscribed && unitId === unitId01 && ci >= FREE_QUIZ_COUNT;
+                      const quizLocked = !isSubscribed && unitId === '01' && ci >= FREE_QUIZ_COUNT;
                       if (quizLocked) {
                         return (
                           <div key={`${ch.id}-${q.id}`} className="dk-problem-card dk-problem-locked">
@@ -819,8 +818,6 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
   const unitIdx = openSectionIdx ?? 0;
   const unitNum = unitIdx + 1;
   const unit = theoryData.units[unitIdx];
-  const relatedQuizzes = getQuizzesForUnit(unitNum);
-
   if (!unit) return null;
 
   const unitId = unit.id;

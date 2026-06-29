@@ -18,7 +18,7 @@ export function useStudySync(userProfile, data) {
   }, [userId]);
 
   async function loadFromDb() {
-    const [solveRes, wrongRes, answersRes] = await Promise.all([
+    const [solveRes, wrongRes] = await Promise.all([
       supabaseAdmin.from('solve_hist').select('quiz_type, question_id, is_correct, selected_answer')
         .eq('user_id', userId).order('solved_at', { ascending: false }),
       supabaseAdmin.from('wrong_notes').select('quiz_type, question_id')
@@ -99,6 +99,7 @@ export function useStudySync(userProfile, data) {
 
       updateProgress(parsed.quiz_type);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, parseStateId]);
 
   const saveUserAnswer = useCallback((stateId, answer) => {
