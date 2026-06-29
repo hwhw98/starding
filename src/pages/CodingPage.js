@@ -501,8 +501,8 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
               {!locked && matchedUnit && <span className="dk-unit-count">{matchedUnit.problems.length}문제</span>}
             </h3>
 
-            <div className="dk-theory-section-inline">
-              <div className="dk-theory-text">{renderCodingTheory(ch.content, ch.keywords)}</div>
+            <div className="dk-theory-body">
+              {renderCodingTheory(ch.content, ch.keywords)}
             </div>
 
             {locked && <div className="dk-locked-inline">구독 전용 콘텐츠입니다</div>}
@@ -599,7 +599,7 @@ function renderCodingTheory(content, keywords) {
   let i = 0;
   while (i < lines.length) {
     const t = lines[i].trim();
-    if (!t) { elements.push(<br key={i} />); i++; continue; }
+    if (!t) { i++; continue; }
     if (t.startsWith('```')) {
       const lang = t.slice(3).trim();
       const codeLines = [];
