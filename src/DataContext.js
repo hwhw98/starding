@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from './config/supabaseClient';
-import { supabaseAdmin } from './config/supabaseAdmin';
 
 const DataContext = createContext(null);
 
@@ -35,7 +34,7 @@ export function DataProvider({ children }) {
       supabase.from('coding_theory').select('*').eq('is_active', true).order('display_order'),
       supabase.from('coding_quiz').select('*').eq('is_active', true).order('unit_id').order('id'),
       supabase.from('hist_coding_quiz').select('*').eq('is_active', true).order('id'),
-      supabaseAdmin.from('concept_quiz').select('*').eq('is_active', true).order('id'),
+      supabase.from('concept_quiz').select('*').eq('is_active', true).order('id'),
     ]);
 
     // theory.json 형식 재구성

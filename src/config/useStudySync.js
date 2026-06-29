@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { supabaseAdmin } from './supabaseAdmin';
+import { supabase } from './supabaseClient';
 
 export function useStudySync(userProfile, data) {
   const [problemStates, setProblemStates] = useState({});
@@ -19,9 +19,9 @@ export function useStudySync(userProfile, data) {
 
   async function loadFromDb() {
     const [solveRes, wrongRes] = await Promise.all([
-      supabaseAdmin.from('solve_hist').select('quiz_type, question_id, is_correct, selected_answer')
+      supabase.from('solve_hist').select('quiz_type, question_id, is_correct, selected_answer')
         .eq('user_id', userId).order('solved_at', { ascending: false }),
-      supabaseAdmin.from('wrong_notes').select('quiz_type, question_id')
+      supabase.from('wrong_notes').select('quiz_type, question_id')
         .eq('user_id', userId),
       Promise.resolve(null),
     ]);
@@ -80,7 +80,7 @@ export function useStudySync(userProfile, data) {
     if (!parsed || !parsed.question_id) return;
 
     if (state === 'correct' || state === 'wrong' || state === 'triangle') {
-      supabaseAdmin.from('solve_hist').insert({
+      supabase.from('solve_hist').insert({
         user_id: userId,
         quiz_type: parsed.quiz_type,
         question_id: parsed.question_id,
@@ -90,7 +90,7 @@ export function useStudySync(userProfile, data) {
 
       if (state === 'wrong' || state === 'triangle') {
         setStarredProblems(prev => new Set(prev).add(stateId));
-        supabaseAdmin.from('wrong_notes').upsert({
+        supabase.from('wrong_notes').upsert({
           user_id: userId,
           quiz_type: parsed.quiz_type,
           question_id: parsed.question_id,
@@ -121,12 +121,12 @@ export function useStudySync(userProfile, data) {
     if (!userId) return;
     const courseType = quizType === 'theory' ? 'theory' : 'coding';
 
-    const { count: totalCount } = await supabaseAdmin
+    const { count: totalCount } = await supabase
       .from(quizType === 'theory' ? 'theory_quiz' : quizType === 'coding' ? 'coding_quiz' : 'hist_coding_quiz')
       .select('id', { count: 'exact', head: true })
       .eq('is_active', true);
 
-    const { data: solved } = await supabaseAdmin
+    const { data: solved } = await supabase
       .from('solve_hist')
       .select('question_id')
       .eq('user_id', userId)
@@ -136,7 +136,7 @@ export function useStudySync(userProfile, data) {
     const uniqueSolved = new Set((solved || []).map(r => r.question_id)).size;
     const percent = totalCount > 0 ? Math.round((uniqueSolved / totalCount) * 10000) / 100 : 0;
 
-    await supabaseAdmin.from('study_progress').upsert({
+    await supabase.from('study_progress').upsert({
       user_id: userId,
       course_type: courseType,
       completed_percent: percent,
@@ -153,7 +153,7 @@ export function useStudySync(userProfile, data) {
     if (!userId) return;
     const parsed = parseStateId(stateId);
     if (!parsed) return;
-    supabaseAdmin.from('wrong_notes').delete()
+    supabase.from('wrong_notes').delete()
       .eq('user_id', userId)
       .eq('quiz_type', parsed.quiz_type)
       .eq('question_id', parsed.question_id)

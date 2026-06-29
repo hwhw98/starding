@@ -120,23 +120,19 @@ body {
   gap: 9px;
 }
 
-.top-bar-logo {
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  background: var(--text-primary);
-  color: var(--bg-base);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  font-weight: 700;
+.top-bar-logo-img {
+  width: 24px;
+  height: 24px;
 }
 
 .top-bar-title {
   font-size: 18px;
   font-weight: 700;
   color: var(--text-primary);
+}
+.top-bar-title-en {
+  color: var(--accent);
+  margin-left: 1px;
   letter-spacing: -0.3px;
 }
 

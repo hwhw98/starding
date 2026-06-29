@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { supabaseAdmin } from '../config/supabaseAdmin';
+import { supabase } from '../config/supabaseClient';
 import './AdminPage.css';
 
 const TABS = [
@@ -135,13 +135,13 @@ function AdminPage({ onBack, userName, refetch }) {
   const showMsg = (text) => { setMsg(text); setTimeout(() => setMsg(''), 2500); };
 
   const refreshLists = useCallback(() => {
-    supabaseAdmin.from('theory').select('id, title').order('display_order').then(({ data }) => {
+    supabase.from('theory').select('id, title').order('display_order').then(({ data }) => {
       if (data) setTheoryList(data);
     });
-    supabaseAdmin.from('theory_section').select('id, theory_id, title').order('theory_id').order('display_order').then(({ data }) => {
+    supabase.from('theory_section').select('id, theory_id, title').order('theory_id').order('display_order').then(({ data }) => {
       if (data) setSectionList(data);
     });
-    supabaseAdmin.from('coding_theory').select('id, title').order('display_order').then(({ data }) => {
+    supabase.from('coding_theory').select('id, title').order('display_order').then(({ data }) => {
       if (data) setCodingTheoryList(data);
     });
   }, []);
@@ -150,7 +150,7 @@ function AdminPage({ onBack, userName, refetch }) {
 
   const fetchRows = useCallback(async () => {
     setLoading(true);
-    let query = supabaseAdmin.from(tab).select('*');
+    let query = supabase.from(tab).select('*');
 
     if (tab === 'theory' || tab === 'coding_theory') {
       query = query.order('display_order');
@@ -240,7 +240,7 @@ function AdminPage({ onBack, userName, refetch }) {
               theoryList={theoryList} sectionList={sectionList} codingTheoryList={codingTheoryList}
               filterTheory={filterTheory} filterExam={filterExam}
               onSave={async (data) => {
-                const { error } = await supabaseAdmin.from(tab).insert(data);
+                const { error } = await supabase.from(tab).insert(data);
                 if (error) showMsg('추가 실패: ' + error.message);
                 else { showMsg('추가 완료'); setShowAdd(false); fetchRows(); refreshLists(); if (refetch) refetch(); }
               }}
@@ -251,7 +251,7 @@ function AdminPage({ onBack, userName, refetch }) {
               theoryList={theoryList} sectionList={sectionList} codingTheoryList={codingTheoryList}
               filterTheory={filterTheory} filterExam={filterExam}
               onSave={async (data) => {
-                const { error } = await supabaseAdmin.from('theory_section').insert(data);
+                const { error } = await supabase.from('theory_section').insert(data);
                 if (error) showMsg('추가 실패: ' + error.message);
                 else { showMsg('추가 완료'); setShowAdd(false); fetchRows(); refreshLists(); if (refetch) refetch(); }
               }}
@@ -270,7 +270,7 @@ function AdminPage({ onBack, userName, refetch }) {
               theoryList={theoryList} sectionList={sectionList} codingTheoryList={codingTheoryList}
               filterTheory={filterTheory} filterExam={filterExam}
               onSave={async (data) => {
-                const { error } = await supabaseAdmin.from(tab).update(data).eq('id', editRow.id);
+                const { error } = await supabase.from(tab).update(data).eq('id', editRow.id);
                 if (error) showMsg('수정 실패: ' + error.message);
                 else { showMsg('수정 완료'); setEditRow(null); fetchRows(); refreshLists(); if (refetch) refetch(); }
               }}
@@ -295,19 +295,19 @@ function AdminPage({ onBack, userName, refetch }) {
               theoryList={theoryList} sectionList={sectionList} codingTheoryList={codingTheoryList}
               onEdit={(r) => { setEditRow(r); setShowAdd(false); }}
               onToggle={async (r) => {
-                const { error } = await supabaseAdmin.from(tab).update({ is_active: !r.is_active }).eq('id', r.id);
+                const { error } = await supabase.from(tab).update({ is_active: !r.is_active }).eq('id', r.id);
                 if (error) showMsg('변경 실패: ' + error.message);
                 else { showMsg(r.is_active ? '비활성화됨' : '활성화됨'); fetchRows(); if (refetch) refetch(); }
               }}
               onDelete={async (r) => {
                 if (!window.confirm('정말 삭제하시겠습니까?')) return;
-                const { error } = await supabaseAdmin.from(tab).delete().eq('id', r.id);
+                const { error } = await supabase.from(tab).delete().eq('id', r.id);
                 if (error) showMsg('삭제 실패: ' + error.message);
                 else { showMsg('삭제 완료'); fetchRows(); refreshLists(); if (refetch) refetch(); }
               }}
               onDuplicate={tab === 'coding_theory' ? async (r, targetLang) => {
                 const { id, created_at, updated_at, ...rest } = r;
-                const { error } = await supabaseAdmin.from('coding_theory').insert({
+                const { error } = await supabase.from('coding_theory').insert({
                   ...rest,
                   language: targetLang,
                   title: rest.title + ` [${targetLang.toUpperCase()}]`,
@@ -336,19 +336,19 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
   const [openItems, setOpenItems] = useState(new Set());
 
   useEffect(() => {
-    supabaseAdmin.from('theory_content').select('*')
+    supabase.from('theory_content').select('*')
       .eq('section_id', section.id).order('display_order')
       .then(({ data }) => { setContents(data || []); setLoading(false); });
   }, [section.id]);
 
   const saveAll = async () => {
-    const { error } = await supabaseAdmin.from('theory_section')
+    const { error } = await supabase.from('theory_section')
       .update({ title, theory_id: theoryId, display_order: order }).eq('id', section.id);
     if (error) { showMsg('섹션 저장 실패: ' + error.message); return; }
     let fail = 0;
     for (const item of contents) {
       const { id, created_at, updated_at, ...rest } = item;
-      const { error: e } = await supabaseAdmin.from('theory_content').update(rest).eq('id', id);
+      const { error: e } = await supabase.from('theory_content').update(rest).eq('id', id);
       if (e) fail++;
     }
     showMsg(fail ? `저장 완료 (${fail}개 실패)` : '전체 저장 완료');
@@ -365,7 +365,7 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
 
   const addContent = async () => {
     const maxOrder = contents.length > 0 ? Math.max(...contents.map(c => c.display_order)) : 0;
-    const { data, error } = await supabaseAdmin.from('theory_content').insert({
+    const { data, error } = await supabase.from('theory_content').insert({
       section_id: section.id, heading: '새 항목', body: '', description: '', sub: '',
       mnemonic: '', keywords: [], display_order: maxOrder + 1,
     }).select().single();
@@ -379,7 +379,7 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
 
   const deleteContent = async (id) => {
     if (!window.confirm('이 항목을 삭제하시겠습니까?')) return;
-    const { error } = await supabaseAdmin.from('theory_content').delete().eq('id', id);
+    const { error } = await supabase.from('theory_content').delete().eq('id', id);
     if (error) showMsg('삭제 실패: ' + error.message);
     else { setContents(contents.filter(c => c.id !== id)); showMsg('삭제됨'); }
   };
@@ -714,7 +714,7 @@ function CodingTheoryEditor({ row, showMsg, onClose, allRows, onNavigate }) {
 
   useEffect(() => {
     if (!row?.id) return;
-    supabaseAdmin.from('coding_theory').select('*').eq('id', row.id).single()
+    supabase.from('coding_theory').select('*').eq('id', row.id).single()
       .then(({ data }) => {
         if (data) {
           setLanguage(data.language || 'c');
@@ -732,11 +732,11 @@ function CodingTheoryEditor({ row, showMsg, onClose, allRows, onNavigate }) {
     const content = serializeSections(sections);
     const payload = { language, title, content, keywords: kw, display_order: order };
     if (isNew) {
-      const { error } = await supabaseAdmin.from('coding_theory').insert(payload);
+      const { error } = await supabase.from('coding_theory').insert(payload);
       if (error) showMsg('추가 실패: ' + error.message);
       else { showMsg('추가 완료'); onClose(); }
     } else {
-      const { error } = await supabaseAdmin.from('coding_theory').update(payload).eq('id', row.id);
+      const { error } = await supabase.from('coding_theory').update(payload).eq('id', row.id);
       if (error) showMsg('저장 실패: ' + error.message);
       else showMsg('저장 완료');
     }
