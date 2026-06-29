@@ -75,7 +75,7 @@ function App() {
   const [session, setSession] = useState(null);
   const [userProfile, setUserProfile] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [showAdmin, setShowAdmin] = useState(() => window.location.hash === '#admin');
+  const [showAdmin, setShowAdmin] = useState(false);
   const [category, setCategory] = useState('coding');
   const [subTab, setSubTab] = useState('learn');
   const [sidebarWidth, setSidebarWidth] = useState(280);
