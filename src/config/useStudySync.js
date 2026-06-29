@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabaseAdmin } from './supabaseAdmin';
 
 export function useStudySync(userProfile, data) {
@@ -8,8 +8,7 @@ export function useStudySync(userProfile, data) {
   const [loaded, setLoaded] = useState(false);
   const userId = userProfile?.id;
   const { parseStateId, dbIdToStateId } = data;
-  const pendingSaves = useRef([]);
-  const saveTimer = useRef(null);
+
 
   // DB에서 로드
   useEffect(() => {
