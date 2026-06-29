@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { supabase } from './supabaseClient';
-import { supabaseAdmin } from './supabaseAdmin';
+import { supabase } from './config/supabaseClient';
+import { supabaseAdmin } from './config/supabaseAdmin';
 
 const DataContext = createContext(null);
 

@@ -7,9 +7,9 @@ import CodeRunner from './components/CodeRunner';
 import MemoPanel from './components/MemoPanel';
 import AdminPage from './pages/AdminPage';
 import LoginPage from './pages/LoginPage';
-import { supabase } from './supabaseClient';
-import { useStudySync } from './useStudySync';
-import { useSubscription } from './useSubscription';
+import { supabase } from './config/supabaseClient';
+import { useStudySync } from './config/useStudySync';
+import { useSubscription } from './config/useSubscription';
 
 const codingGroups = [
   { label: '공통', ids: [], isCommon: true },

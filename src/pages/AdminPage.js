@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { supabaseAdmin } from '../supabaseAdmin';
+import { supabaseAdmin } from '../config/supabaseAdmin';
 import './AdminPage.css';
 
 const TABS = [

@@ -1,5 +1,5 @@
 import { useMemo, useCallback } from 'react';
-import { useData } from './DataContext';
+import { useData } from '../DataContext';
 
 export function useSubscription(userProfile) {
   const { theoryData } = useData();
