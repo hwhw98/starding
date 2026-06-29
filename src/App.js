@@ -135,7 +135,7 @@ function App() {
   }, []);
 
   const goAdmin = () => { window.location.hash = '#admin'; };
-  const goStudy = () => { window.location.hash = ''; };
+  const goStudy = () => { window.location.hash = ''; if (session) fetchProfile(session.user.id); };
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
