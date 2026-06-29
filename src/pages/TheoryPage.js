@@ -885,7 +885,12 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
               })}
             </div>
             )}
-            {conceptQuizBySection && conceptQuizBySection[sec.id] && conceptQuizBySection[sec.id].length > 0 && (
+            {!isSubscribed && conceptQuizBySection && conceptQuizBySection[sec.id] && conceptQuizBySection[sec.id].length > 0 && si > 0 ? (
+              <div style={{ marginTop: 16 }}>
+                <div className="dk-inline-quiz-title" style={{ color: '#a855f7', fontSize: 14 }}>연습문제 <span className="dk-unit-count">{conceptQuizBySection[sec.id].length}</span></div>
+                <div className="dk-locked-inline">구독 후 이용할 수 있습니다</div>
+              </div>
+            ) : conceptQuizBySection && conceptQuizBySection[sec.id] && conceptQuizBySection[sec.id].length > 0 && (
               <div style={{ marginTop: 16 }}>
                 <div className="dk-inline-quiz-title" style={{ color: '#a855f7', fontSize: 14 }}>연습문제 <span className="dk-unit-count">{conceptQuizBySection[sec.id].length}</span></div>
                 <div className="dk-quiz-grid">
