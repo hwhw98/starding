@@ -774,8 +774,8 @@ body {
    Right panel (aside)
    =========================== */
 .right-panel {
-  width: 300px;
-  min-width: 300px;
+  width: 305px;
+  min-width: 305px;
   flex-shrink: 0;
   border-left: 1px solid var(--border);
   background: var(--bg-sidebar);
@@ -1976,7 +1976,7 @@ body {
 }
 
 .cr-run-btn {
-  padding: 5px 7px;
+  padding: 5px 12px;
   border: none;
   background: linear-gradient(135deg, #22c55e, #16a34a);
   color: white;
