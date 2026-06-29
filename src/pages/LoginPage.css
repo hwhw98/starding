@@ -26,22 +26,7 @@
   align-items: center;
 }
 
-/* 브랜드 마크 — "정" 로고칩 */
-.login-card::before {
-  content: "정";
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  background: var(--text-primary);
-  color: var(--bg-base);
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.5px;
-  margin-bottom: 20px;
-}
+.login-logo { width: 52px; height: 52px; margin-bottom: 20px; border-radius: 14px; }
 
 .login-title {
   font-size: 22px;
