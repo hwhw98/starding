@@ -357,12 +357,15 @@ function App() {
                         </button>
                         {isOpen && unit && (
                           <div className="toc-subtopics">
-                            {unit.sections.map((sec, si) => (
-                              <button key={si} className={`toc-subtopic ${selectedChapterId === sec.id ? 'active' : ''}`}
-                                onClick={() => { setSelectedChapterId(sec.id); scrollTo(`theory-sec-${unitNum}-${sec.id}`); }}>
-                                <span className="toc-subtopic-label">{sec.title.replace(/^\(\d+\)\s*/, '')}</span>
-                              </button>
-                            ))}
+                            {unit.sections.map((sec, si) => {
+                              if (!isSubscribed && isSectionLocked(sec.id, si)) return null;
+                              return (
+                                <button key={si} className={`toc-subtopic ${selectedChapterId === sec.id ? 'active' : ''}`}
+                                  onClick={() => { setSelectedChapterId(sec.id); scrollTo(`theory-sec-${unitNum}-${sec.id}`); }}>
+                                  <span className="toc-subtopic-label">{sec.title.replace(/^\(\d+\)\s*/, '')}</span>
+                                </button>
+                              );
+                            })}
                           </div>
                         )}
                       </div>
@@ -430,12 +433,11 @@ function App() {
                       {openCodingGroup === group.label && group.isCommon && (
                         <div className="toc-subtopics">
                           {codingTheory.chapters.filter(ch => ch.language === 'common' && !ch.title.includes('개요')).map((ch, idx) => {
-                            const locked = !isSubscribed && idx > 0;
+                            if (!isSubscribed && idx > 0) return null;
                             return (
-                              <button key={ch.id} className={`toc-subtopic ${locked ? 'toc-locked' : ''}`}
-                                onClick={() => { if (!locked) scrollTo(`common-theory-${ch.id}`); }}
-                                disabled={locked}>
-                                <span className="toc-subtopic-label">{locked ? '🔒 ' : ''}{ch.title.replace(/^\(\d+\)\s*/, '')}</span>
+                              <button key={ch.id} className="toc-subtopic"
+                                onClick={() => scrollTo(`common-theory-${ch.id}`)}>
+                                <span className="toc-subtopic-label">{ch.title.replace(/^\(\d+\)\s*/, '')}</span>
                               </button>
                             );
                           })}
@@ -446,12 +448,11 @@ function App() {
                           {group.ids.map((id, idx) => {
                             const unit = codingData.units.find(u => u.id === id);
                             if (!unit) return null;
-                            const locked = !isSubscribed && idx > 0;
+                            if (!isSubscribed && idx > 0) return null;
                             return (
-                              <button key={id} className={`toc-subtopic ${locked ? 'toc-locked' : ''}`}
-                                onClick={() => { if (!locked) scrollTo(`coding-${id}`); }}
-                                disabled={locked}>
-                                <span className="toc-subtopic-label">{locked ? '🔒 ' : ''}{unit.title.replace(/^(C |Java |Python )/, '')}</span>
+                              <button key={id} className="toc-subtopic"
+                                onClick={() => scrollTo(`coding-${id}`)}>
+                                <span className="toc-subtopic-label">{unit.title.replace(/^(C |Java |Python )/, '')}</span>
                               </button>
                             );
                           })}
@@ -593,6 +594,20 @@ function App() {
               problems = [...theoryProblemList, ...codingProblemList].filter(p => starredProblems.has(p.id));
               label = '오답 현황';
             } else { return null; }
+            if (!isSubscribed && problems) {
+              problems = problems.filter(p => {
+                if (p.id.startsWith('tq-')) {
+                  const unitNum = quizUnitMap[parseInt(p.id.split('-')[1])];
+                  const unitId = String(unitNum).padStart(2, '0');
+                  if (isTheoryUnitLocked(unitId)) return false;
+                }
+                if (p.id.startsWith('cp-')) {
+                  const unitId = parseInt(p.id.split('-')[1]);
+                  if (isCodingUnitLocked(unitId)) return false;
+                }
+                return true;
+              });
+            }
             const fc = problems.filter(p => problemStates[p.id] === 'correct').length;
             return (
               <>

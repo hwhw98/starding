@@ -488,17 +488,7 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
             const unitChapters = getQuizzesForUnit(unitNum);
             if (unitChapters.length === 0) return null;
 
-            if (unitLocked) {
-              return (
-                <section key={unitNum} id={`theory-cat-${unitNum}`} className="dk-quiz-inline">
-                  <h4 className="dk-quiz-inline-title" style={{ color: '#38bdf8' }}>
-                    <span className="dk-cat-dot" style={{ background: '#38bdf8' }}></span>
-                    🔒 {name}
-                  </h4>
-                  <div className="dk-locked-inline">구독 후 이용할 수 있습니다</div>
-                </section>
-              );
-            }
+            if (unitLocked) return null;
 
             return (
               <section key={unitNum} id={`theory-cat-${unitNum}`} className="dk-quiz-inline">

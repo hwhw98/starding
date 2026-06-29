@@ -311,6 +311,7 @@ function renderTheoryContent(content, keywords) {
 
 function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUserAnswer, activeUnitIds, showCommonOnly, isCodingUnitLocked, isSubscribed }) {
   const { codingData, codingTheory, histCoding } = useData();
+  const [histIdx, setHistIdx] = useState(0);
 
   if (mode === 'wrong') {
     const wrongUnits = codingData.units.filter(unit =>
@@ -377,47 +378,37 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
   if (mode === 'hist') {
     const langLabels = { c: 'C', java: 'Java', python: 'Python' };
     const langOrder = ['c', 'java', 'python'];
-    const byLang = {};
-    histCoding.chapters.forEach(ch => {
-      const l = ch.language || 'c';
-      if (!byLang[l]) byLang[l] = [];
-      byLang[l].push(ch);
+    const allHist = [];
+    langOrder.forEach(lang => {
+      const chapters = histCoding.chapters.filter(ch => (ch.language || 'c') === lang);
+      const visible = isSubscribed ? chapters : chapters.slice(0, 2);
+      visible.forEach(ch => allHist.push({ ch, lang }));
     });
+    const total = allHist.length;
+    const safeIdx = Math.min(histIdx, total - 1);
+    const current = allHist[safeIdx];
 
-    let globalIdx = 0;
-    const FREE_HIST = 2;
     return (
       <div className="dk-content-flow">
         <div className="dk-page-header">
           <h1 className="dk-page-title">코딩 기출문제</h1>
           <p className="dk-page-desc">실제 시험에 출제된 코딩 문제 ({histCoding.chapters.length}문제)</p>
         </div>
-        {langOrder.filter(l => byLang[l]?.length > 0).map(lang => {
-          const chapters = isSubscribed ? byLang[lang] : byLang[lang].slice(0, FREE_HIST);
-          const totalCount = byLang[lang].length;
-          return (
-          <section key={lang} id={`hist-lang-${lang}`} className="dk-section">
-            <h3 className="dk-section-title">
-              {langLabels[lang]}
-              <span className="dk-unit-count">{totalCount}문제</span>
-            </h3>
-            <div className="dk-problems-grid">
-              {chapters.map(hCh => {
-                const cell = (
-                  <ProblemCard key={hCh.id} problem={hCh.questions[0]} index={globalIdx}
-                    stateId={`hc-${hCh.id}-1`} problemStates={problemStates} onStateChange={onStateChange}
-                    userAnswers={userAnswers} saveUserAnswer={saveUserAnswer} />
-                );
-                globalIdx++;
-                return cell;
-              })}
+        {current && (
+          <section className="dk-section">
+            <div className="dk-hist-nav">
+              <button className="dk-hist-nav-btn" onClick={() => setHistIdx(Math.max(0, safeIdx - 1))} disabled={safeIdx === 0}>← 이전</button>
+              <span className="dk-hist-nav-info">{langLabels[current.lang]} · {safeIdx + 1} / {total}</span>
+              <button className="dk-hist-nav-btn" onClick={() => setHistIdx(Math.min(total - 1, safeIdx + 1))} disabled={safeIdx === total - 1}>다음 →</button>
             </div>
-            {!isSubscribed && totalCount > FREE_HIST && (
-              <div className="dk-locked-inline">구독하면 나머지 {totalCount - FREE_HIST}문제를 풀 수 있습니다</div>
-            )}
+            <ProblemCard problem={current.ch.questions[0]} index={safeIdx}
+              stateId={`hc-${current.ch.id}-1`} problemStates={problemStates} onStateChange={onStateChange}
+              userAnswers={userAnswers} saveUserAnswer={saveUserAnswer} />
           </section>
-          );
-        })}
+        )}
+        {!isSubscribed && (
+          <div className="dk-locked-inline" style={{ marginTop: 12 }}>무료: 언어당 2문제 제공</div>
+        )}
       </div>
     );
   }

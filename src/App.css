@@ -1482,6 +1482,18 @@ body {
 }
 
 /* Problem cards */
+.dk-hist-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px; padding: 8px 0;
+}
+.dk-hist-nav-btn {
+  padding: 6px 16px; border: 1px solid var(--border); border-radius: 6px;
+  background: transparent; color: var(--text-secondary); cursor: pointer; font-size: 13px;
+}
+.dk-hist-nav-btn:hover:not(:disabled) { background: var(--bg-active); }
+.dk-hist-nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+.dk-hist-nav-info { color: var(--text-dim); font-size: 13px; }
+
 .dk-problems-grid {
   display: flex;
   flex-direction: column;
