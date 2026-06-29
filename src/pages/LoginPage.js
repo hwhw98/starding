@@ -23,7 +23,7 @@ function LoginPage() {
     <div className="login-page">
       <div className="login-card">
         <img className="login-logo" src="/favicon.ico" alt="logo" />
-        <h1 className="login-title">정처기<span style={{ color: 'var(--accent, #06b6d4)' }}>Certy</span></h1>
+        <h1 className="login-title">정처기<span style={{ color: 'var(--accent, #06b6d4)' }}> Certy</span></h1>
         <p className="login-subtitle">정보처리기사 학습 플랫폼</p>
 
         <button className="login-google" onClick={handleGoogleLogin} disabled={loading}>
