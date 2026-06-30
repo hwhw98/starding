@@ -296,7 +296,7 @@ function renderTheoryContent(content, keywords) {
 }
 /* eslint-enable no-unused-vars */
 
-function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUserAnswer, activeUnitIds, showCommonOnly, isCodingUnitLocked, isSubscribed }) {
+function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUserAnswer, activeUnitIds, showCommonOnly, isCodingUnitLocked, isSubscribed, codingAccess = isSubscribed }) {
   const { codingData, codingTheory, histCoding } = useData();
 
   if (mode === 'wrong') {
@@ -407,7 +407,7 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
   const commonTheoryChapters = codingTheory.chapters.filter(ch => ch.language === 'common' && !ch.title.includes('개요'));
 
   if (showCommonOnly) {
-    const visibleCommon = isSubscribed ? commonTheoryChapters : commonTheoryChapters.slice(0, 1);
+    const visibleCommon = codingAccess ? commonTheoryChapters : commonTheoryChapters.slice(0, 1);
     return (
       <div className="dk-content-flow">
         <div className="dk-page-header">
@@ -422,14 +422,14 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
             </div>
           </section>
         ))}
-        {!isSubscribed && commonTheoryChapters.length > 1 && (
+        {!codingAccess && commonTheoryChapters.length > 1 && (
           <div className="dk-locked-inline">구독하면 나머지 {commonTheoryChapters.length - 1}개 공통 이론을 볼 수 있습니다</div>
         )}
       </div>
     );
   }
 
-  if (!isSubscribed && (activeLang === 'java' || activeLang === 'python')) {
+  if (!codingAccess && (activeLang === 'java' || activeLang === 'python')) {
     const langLabel = activeLang === 'java' ? 'Java' : 'Python';
     return (
       <div className="dk-content-flow">
@@ -460,13 +460,13 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
         <p className="dk-page-desc">C · Java · Python 기초부터 심화까지</p>
       </div>
 
-      {langTheoryChapters.slice(0, isSubscribed ? undefined : 1).map(ch => {
+      {langTheoryChapters.slice(0, codingAccess ? undefined : 1).map(ch => {
         const matchedUnit = findMatchingUnit(ch.title, units);
         if (matchedUnit) matchedUnitIds.add(matchedUnit.id);
         const locked = matchedUnit && isCodingUnitLocked && isCodingUnitLocked(matchedUnit.id);
         const shortTitle = ch.title.replace(/^(C |Java |Python )/, '');
         const visibleProblems = matchedUnit
-          ? (!isSubscribed ? matchedUnit.problems.slice(0, 1) : matchedUnit.problems)
+          ? (!codingAccess ? matchedUnit.problems.slice(0, 1) : matchedUnit.problems)
           : [];
 
         return (
@@ -495,7 +495,7 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
                     );
                   })}
                 </div>
-                {!isSubscribed && matchedUnit.problems.length > 1 && (
+                {!codingAccess && matchedUnit.problems.length > 1 && (
                   <div className="dk-locked-inline">구독하면 나머지 {matchedUnit.problems.length - 1}문제를 풀 수 있습니다</div>
                 )}
               </>
@@ -503,7 +503,7 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
           </section>
         );
       })}
-      {!isSubscribed && langTheoryChapters.length > 1 && (
+      {!codingAccess && langTheoryChapters.length > 1 && (
         <div className="dk-locked-inline">구독하면 나머지 {langTheoryChapters.length - 1}개 단원을 볼 수 있습니다</div>
       )}
 

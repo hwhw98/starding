@@ -16,6 +16,12 @@ const CopyIcon = () => (
 
 const referralKey = (userId) => `certy_referral_${userId || 'anon'}`;
 
+function examLabel(e) {
+  if (!e) return '';
+  if (e.exam_year && e.exam_round) return `${e.exam_year}년 ${e.exam_round}회`;
+  return new Date(e.exam_date).toLocaleDateString('ko-KR');
+}
+
 export default function SubscribePage({ onBack, userProfile }) {
   const [savedReferral, setSavedReferral] = useState(() => localStorage.getItem(referralKey(userProfile?.id)) || '');
   const [referralEmail, setReferralEmail] = useState('');
@@ -23,21 +29,69 @@ export default function SubscribePage({ onBack, userProfile }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
-  const [nextExam, setNextExam] = useState(null);
+  const [exams, setExams] = useState([]);
+  const [selectedPlan, setSelectedPlan] = useState('full_next');
 
   useEffect(() => {
     const today = new Date().toISOString().slice(0, 10);
     supabase.from('exam_schedule')
-      .select('exam_name, exam_date')
+      .select('exam_year, exam_round, exam_date')
       .eq('cert', '정처기')
       .eq('is_active', true)
       .gte('exam_date', today)
       .order('exam_date', { ascending: true })
-      .limit(1)
-      .then(({ data }) => setNextExam((data && data[0]) || null));
+      .limit(2)
+      .then(({ data }) => setExams(data || []));
   }, []);
 
+  const nextExam = exams[0] || null;
+  const afterExam = exams[1] || null;
+
+  // 플랜 목록 (다다음 플랜은 다가오는 시험이 2개 이상일 때만)
+  const plans = [
+    nextExam && {
+      id: 'full_next',
+      price: 4900,
+      title: '다음 시험까지',
+      period: `${examLabel(nextExam)} 시험일까지`,
+      desc: '전체 이론·기출·코딩테스트 무제한',
+    },
+    afterExam && {
+      id: 'full_after',
+      price: 7500,
+      title: '다다음 시험까지',
+      period: `${examLabel(afterExam)} 시험일까지`,
+      desc: '전체 이론·기출·코딩테스트 무제한',
+    },
+    {
+      id: 'coding',
+      price: 2900,
+      title: '코딩연습',
+      period: '결제일부터 1개월',
+      desc: '코드 실행기(Python·C·Java) + 코딩 개념문제',
+    },
+  ].filter(Boolean);
+
+  // 선택된 플랜이 사라졌으면(시험 1개뿐) 첫 플랜으로 보정
+  useEffect(() => {
+    if (plans.length && !plans.some(p => p.id === selectedPlan)) {
+      setSelectedPlan(plans[0].id);
+    }
+  }, [exams]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const current = plans.find(p => p.id === selectedPlan) || plans[0];
   const referralLocked = !!savedReferral;
+
+  // 페이백: 각 1,000원, 1회씩. 코딩연습 플랜은 친구추천만 가능
+  const isCodingPlan = selectedPlan === 'coding';
+  const paybacks = isCodingPlan
+    ? [{ label: '친구 추천', amount: 1000 }]
+    : [
+        { label: '시험 합격', amount: 1000 },
+        { label: '친구 추천', amount: 1000 },
+        { label: '리뷰 작성', amount: 1000 },
+      ];
+  const totalPayback = paybacks.reduce((s, p) => s + p.amount, 0);
 
   const copyAccount = async () => {
     try {
@@ -58,6 +112,7 @@ export default function SubscribePage({ onBack, userProfile }) {
       user_id: userProfile?.id,
       name: userProfile?.name,
       email: userProfile?.email,
+      plan: selectedPlan,
       referral_email: referral,
       status: 'pending',
     });
@@ -81,15 +136,24 @@ export default function SubscribePage({ onBack, userProfile }) {
       </header>
 
       <div className="subscribe-body">
-        <section className="subscribe-card subscribe-price-card">
-          <div className="subscribe-price-label">정처기Certy 구독</div>
-          <div className="subscribe-price">4,900<span>원</span></div>
-          <p className="subscribe-price-desc">전체 이론·기출·코딩테스트 무제한 이용</p>
-          {nextExam && (
-            <div className="subscribe-period">
-              다음 시험일까지 이용 · {nextExam.exam_name || new Date(nextExam.exam_date).toLocaleDateString('ko-KR')}
-            </div>
-          )}
+        <section className="subscribe-card">
+          <h3 className="subscribe-card-title">플랜 선택</h3>
+          <div className="subscribe-plans">
+            {plans.map(p => (
+              <button
+                key={p.id}
+                className={`subscribe-plan ${selectedPlan === p.id ? 'selected' : ''}`}
+                onClick={() => setSelectedPlan(p.id)}
+              >
+                <div className="subscribe-plan-head">
+                  <span className="subscribe-plan-title">{p.title}</span>
+                  <span className="subscribe-plan-price">{p.price.toLocaleString()}원</span>
+                </div>
+                <div className="subscribe-plan-period">{p.period}</div>
+                <div className="subscribe-plan-desc">{p.desc}</div>
+              </button>
+            ))}
+          </div>
         </section>
 
         <section className="subscribe-card">
@@ -120,14 +184,26 @@ export default function SubscribePage({ onBack, userProfile }) {
               <span className="subscribe-bank-val">{BANK_INFO.holder}</span>
             </div>
           </div>
-          <p className="subscribe-note">위 계좌로 4,900원을 입금해주시면 확인 후 구독이 활성화됩니다.</p>
+          {current && (
+            <p className="subscribe-note">
+              위 계좌로 <strong>{current.price.toLocaleString()}원</strong>({current.title})을 입금해주시면 확인 후 활성화됩니다.
+            </p>
+          )}
         </section>
 
         <section className="subscribe-card subscribe-event-card">
           <div className="subscribe-event-badge">EVENT</div>
-          <h3 className="subscribe-event-title">친구 추천하고 <span>2,000원</span> 페이백!</h3>
-          <p className="subscribe-event-desc">
-            리뷰 작성 또는 친구 추천 시 <strong>2,000원</strong>을 돌려드려요.
+          <h3 className="subscribe-event-title">최대 <span>{totalPayback.toLocaleString()}원</span> 페이백!</h3>
+          <ul className="subscribe-payback-list">
+            {paybacks.map(p => (
+              <li key={p.label}>
+                <span className="pb-label">{p.label}</span>
+                <span className="pb-amount">+{p.amount.toLocaleString()}원</span>
+              </li>
+            ))}
+          </ul>
+          <p className="subscribe-event-note">
+            각 항목 1회만 지급{isCodingPlan ? ' · 코딩연습 플랜은 친구 추천만 가능' : ''}
           </p>
           <label className="subscribe-field-label" htmlFor="referral-email">
             추천 친구 이메일 {referralLocked ? <span className="optional">(등록 완료)</span> : <span className="optional">(선택 · 1회만 입력)</span>}
@@ -151,8 +227,8 @@ export default function SubscribePage({ onBack, userProfile }) {
         {submitted ? (
           <div className="subscribe-submitted">입금 확인 요청이 접수되었어요. 확인 후 구독이 활성화됩니다.</div>
         ) : (
-          <button className="subscribe-submit-btn" onClick={handleSubmit} disabled={submitting}>
-            {submitting ? '처리중...' : '입금 완료, 확인 요청'}
+          <button className="subscribe-submit-btn" onClick={handleSubmit} disabled={submitting || !current}>
+            {submitting ? '처리중...' : `${current ? current.price.toLocaleString() + '원 ' : ''}입금 완료, 확인 요청`}
           </button>
         )}
       </div>

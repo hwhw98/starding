@@ -29,8 +29,15 @@ function examLabel(code) {
   return `${y}년 ${n}회`;
 }
 
-// 오늘 이후 가장 가까운 활성 시험일 (구독 만료일 = 다음 시험까지)
-async function getNextExamDate(cert = '정처기') {
+function planLabel(plan) {
+  if (plan === 'full_next') return '다음시험(4,900)';
+  if (plan === 'full_after') return '다다음시험(7,500)';
+  if (plan === 'coding') return '코딩연습(2,900)';
+  return plan || '-';
+}
+
+// 오늘 이후 활성 시험일들 (가까운 순). 구독 만료일 계산용
+async function getUpcomingExamDates(n = 2, cert = '정처기') {
   const today = new Date().toISOString().slice(0, 10);
   const { data } = await supabase.from('exam_schedule')
     .select('exam_date')
@@ -38,8 +45,13 @@ async function getNextExamDate(cert = '정처기') {
     .eq('is_active', true)
     .gte('exam_date', today)
     .order('exam_date', { ascending: true })
-    .limit(1);
-  return data && data[0] ? data[0].exam_date : null;
+    .limit(n);
+  return data ? data.map(d => d.exam_date) : [];
+}
+
+async function getNextExamDate(cert = '정처기') {
+  const dates = await getUpcomingExamDates(1, cert);
+  return dates[0] || null;
 }
 
 function AutoTextarea({ value, onChange, minRows = 1, ...props }) {
@@ -179,7 +191,7 @@ function AdminPage({ onBack, userName, refetch }) {
     } else if (tab === 'hist_coding_quiz') {
       query = query.order('id');
       if (filterExam) query = query.eq('exam', filterExam);
-    } else if (tab === 'users') {
+    } else if (tab === 'users' || tab === 'subscribe_requests') {
       query = query.order('created_at', { ascending: false });
     } else {
       query = query.order('id');
@@ -197,6 +209,28 @@ function AdminPage({ onBack, userName, refetch }) {
     setShowAdd(false);
     setSearch('');
   }, [fetchRows]);
+
+  // 구독 요청 승인: 플랜에 맞춰 사용자 만료일 자동 설정
+  const approveRequest = async (req) => {
+    if (!req.user_id) { showMsg('user_id가 없는 요청이에요.'); return; }
+    const today = new Date().toISOString().slice(0, 10);
+    let patch;
+    if (req.plan === 'coding') {
+      const end = new Date(); end.setDate(end.getDate() + 30);
+      patch = { coding_end: end.toISOString().slice(0, 10) };
+    } else {
+      const idx = req.plan === 'full_after' ? 1 : 0;
+      const dates = await getUpcomingExamDates(idx + 1);
+      const endDate = dates[idx];
+      if (!endDate) { showMsg('시험 일정이 부족해 만료일을 정할 수 없어요. "시험 일정" 탭을 확인하세요.'); return; }
+      patch = { is_subscribed: true, subscription_start: today, subscription_end: endDate };
+    }
+    const { error } = await supabase.from('users').update(patch).eq('id', req.user_id);
+    if (error) { showMsg('승인 실패: ' + error.message); return; }
+    await supabase.from('subscribe_requests').update({ status: 'confirmed' }).eq('id', req.id);
+    showMsg(`승인 완료 (${planLabel(req.plan)})`);
+    fetchRows();
+  };
 
   const filtered = rows.filter(r => {
     if (!search) return true;
@@ -324,6 +358,7 @@ function AdminPage({ onBack, userName, refetch }) {
           {loading ? <div className="admin-loading">로딩중...</div> : (
             <TableView tab={tab} rows={filtered}
               theoryList={theoryList} sectionList={sectionList} codingTheoryList={codingTheoryList}
+              onApprove={tab === 'subscribe_requests' ? approveRequest : null}
               onEdit={(r) => { setEditRow(r); setShowAdd(false); }}
               onToggle={async (r) => {
                 const { error } = await supabase.from(tab).update({ is_active: !r.is_active }).eq('id', r.id);
@@ -931,8 +966,8 @@ function getColumns(tab) {
     coding_theory: ['id', 'language', 'title', 'display_order', 'is_active'],
     coding_quiz: ['id', 'coding_theory_id', 'unit_title', 'language', 'level', 'code', 'answer', 'explanation', 'is_active'],
     hist_coding_quiz: ['id', 'coding_theory_id', 'exam', 'language', 'question', 'answer', 'explanation', 'is_active'],
-    subscribe_requests: ['id', 'name', 'email', 'referral_email', 'status', 'referral_paid', 'created_at'],
-    exam_schedule: ['id', 'cert', 'exam_name', 'exam_date', 'is_active'],
+    subscribe_requests: ['id', 'name', 'email', 'plan', 'referral_email', 'status', 'referral_paid', 'created_at'],
+    exam_schedule: ['id', 'cert', 'exam_year', 'exam_round', 'exam_date', 'is_active'],
     users: ['id', 'name', 'email', 'is_admin', 'is_subscribed', 'created_at'],
   };
   return cols[tab] || [];
@@ -990,7 +1025,8 @@ function getEditFields(tab) {
     ],
     exam_schedule: [
       { key: 'cert', label: '자격증', type: 'select', options: ['정처기', '컴활', '한국사'] },
-      { key: 'exam_name', label: '시험명', type: 'text' },
+      { key: 'exam_year', label: '년도', type: 'select', options: ['2024', '2025', '2026', '2027', '2028', '2029', '2030'] },
+      { key: 'exam_round', label: '회차', type: 'select', options: ['1', '2', '3'] },
       { key: 'exam_date', label: '시험일', type: 'date' },
     ],
     users: [
@@ -1015,7 +1051,7 @@ function fkLabel(val, list) {
   return item ? item.title : String(val);
 }
 
-function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdit, onToggle, onDelete, onDuplicate }) {
+function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdit, onToggle, onDelete, onDuplicate, onApprove }) {
   const cols = getColumns(tab);
   const hasActive = rows.length > 0 && 'is_active' in (rows[0] || {});
 
@@ -1040,6 +1076,7 @@ function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdi
                 <td key={c} className={c === 'question' || c === 'code' || c === 'body' || c === 'explanation' ? 'td-wide' : ''}>
                   {c === 'is_active' || c === 'is_admin' || c === 'is_subscribed' || c === 'referral_paid'
                     ? (r[c] ? '✓' : '✗')
+                    : c === 'plan' ? planLabel(r[c])
                     : c === 'theory_id' ? fkLabel(r[c], theoryList)
                     : c === 'section_id' ? fkLabel(r[c], sectionList)
                     : c === 'coding_theory_id' ? fkLabel(r[c], codingTheoryList)
@@ -1048,6 +1085,9 @@ function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdi
                 </td>
               ))}
               <td className="td-actions">
+                {onApprove && r.status !== 'confirmed' && (
+                  <button className="btn-sm btn-activate" onClick={() => onApprove(r)}>승인</button>
+                )}
                 <button className="btn-sm btn-edit" onClick={() => onEdit(r)}>수정</button>
                 {hasActive && (
                   <button className={`btn-sm ${r.is_active ? 'btn-deactivate' : 'btn-activate'}`}

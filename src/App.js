@@ -182,7 +182,7 @@ function App() {
   }, []);
 
   const { problemStates, userAnswers, updateState, saveUserAnswer, cycleState, starredProblems, unstarProblem, loaded: studyLoaded } = useStudySync(userProfile, data);
-  const { isSubscribed, isTheoryUnitLocked, isSectionLocked, isContentLocked, isCodingUnitLocked, isQuizLocked } = useSubscription(userProfile);
+  const { isSubscribed, codingAccess, isTheoryUnitLocked, isSectionLocked, isContentLocked, isCodingUnitLocked, isQuizLocked } = useSubscription(userProfile);
 
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
@@ -565,7 +565,7 @@ function App() {
               />
             )}
             {category === 'coding' && (
-              <CodingContent mode={subTab} problemStates={problemStates} onStateChange={updateState}
+              <CodingContent mode={subTab} problemStates={problemStates} onStateChange={updateState} codingAccess={codingAccess}
                 userAnswers={userAnswers} saveUserAnswer={saveUserAnswer}
                 activeUnitIds={subTab === 'learn' ? (codingGroups.find(g => g.label === openCodingGroup) || codingGroups[1]).ids : null}
                 showCommonOnly={subTab === 'learn' && openCodingGroup === '공통'}
@@ -615,7 +615,7 @@ function App() {
               onClick={() => setPanelMode('code')}>코드</button>
           </div>
           <div className="rp-content">
-            {panelMode === 'memo' ? <MemoPanel /> : <CodeRunner isSubscribed={isSubscribed} userId={session?.user?.id} />}
+            {panelMode === 'memo' ? <MemoPanel /> : <CodeRunner isSubscribed={codingAccess} userId={session?.user?.id} />}
           </div>
           {(() => {
             let problems, label;

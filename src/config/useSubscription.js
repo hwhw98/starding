@@ -6,13 +6,22 @@ export function useSubscription(userProfile) {
 
   const isSubscribed = useMemo(() => {
     if (!userProfile) return false;
-    // 구독 판정은 subscription_end 기준으로 통일.
+    // 정규 구독(이론+기출+코딩 전체) 판정은 subscription_end 기준으로 통일.
     // (만료일이 있으면 그 날짜까지 유효, 없으면 레거시 is_subscribed로 폴백)
     if (userProfile.subscription_end) {
       return new Date(userProfile.subscription_end) > new Date();
     }
     return !!userProfile.is_subscribed;
   }, [userProfile]);
+
+  // 코딩연습 플랜: 코드 실행기 + 코딩 개념 문제만. coding_end 기준
+  const isCodingMember = useMemo(() => {
+    if (!userProfile) return false;
+    return !!userProfile.coding_end && new Date(userProfile.coding_end) > new Date();
+  }, [userProfile]);
+
+  // 코딩 콘텐츠(개념/실행기) 접근권: 정규 구독자 또는 코딩 플랜 회원
+  const codingAccess = isSubscribed || isCodingMember;
 
   // 1단원 첫 번째 섹션의 첫 번째 콘텐츠만 무료
   const freeSection = useMemo(() => {
@@ -38,14 +47,14 @@ export function useSubscription(userProfile) {
   }, [isSubscribed, freeSection]);
 
   const isCodingUnitLocked = useCallback((unitId) => {
-    if (isSubscribed) return false;
+    if (codingAccess) return false;
     return unitId !== 1;
-  }, [isSubscribed]);
+  }, [codingAccess]);
 
   const isQuizLocked = useCallback((theoryId) => {
     if (isSubscribed) return false;
     return theoryId !== '01';
   }, [isSubscribed]);
 
-  return { isSubscribed, isTheoryUnitLocked, isSectionLocked, isContentLocked, isCodingUnitLocked, isQuizLocked };
+  return { isSubscribed, isCodingMember, codingAccess, isTheoryUnitLocked, isSectionLocked, isContentLocked, isCodingUnitLocked, isQuizLocked };
 }
