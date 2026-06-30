@@ -98,9 +98,8 @@ export default function SubscribePage({ onBack, userProfile }) {
   const paybacks = isCodingPlan
     ? [{ label: '친구 추천', amount: 1000 }]
     : [
-        { label: '시험 합격', amount: 1000 },
         { label: '친구 추천', amount: 1000 },
-        { label: '리뷰 작성', amount: 1000 },
+        { label: '시험 합격 & 리뷰 작성', amount: 1500 },
       ];
   const totalPayback = paybacks.reduce((s, p) => s + p.amount, 0);
 
