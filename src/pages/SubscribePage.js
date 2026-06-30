@@ -39,7 +39,11 @@ export default function SubscribePage({ onBack, userProfile }) {
       .gte('exam_date', today)
       .order('exam_date', { ascending: true })
       .limit(2)
-      .then(({ data }) => setExams(data || []));
+      .then(({ data, error }) => {
+      console.log('exam error:', error);
+      console.log('exam data:', data);   // ← 이거 추가
+      setExams(data || []);
+    });
   }, []);
 
   // 추천 친구 잠금은 DB 기준: 기존 요청에 referral_email이 남아있으면 잠금.
@@ -82,6 +86,9 @@ export default function SubscribePage({ onBack, userProfile }) {
       desc: '코드 실행기(Python·C·Java) + 코딩 개념문제',
     },
   ].filter(Boolean);
+
+  console.log('plans:', plans);          // ← 추가
+  console.log('selectedPlan:', selectedPlan);
 
   // 선택된 플랜이 사라졌으면(시험 1개뿐) 첫 플랜으로 보정
   useEffect(() => {
