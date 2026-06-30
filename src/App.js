@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import './App.css';
 import { useData } from './DataContext';
 import TheoryContent from './pages/TheoryPage';
@@ -144,17 +144,17 @@ function App() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  useEffect(() => {
+  const fetchSubReq = useCallback(async () => {
     if (!userProfile?.id) { setSubReq(null); return; }
-    let active = true;
-    supabase.from('subscribe_requests')
+    const { data } = await supabase.from('subscribe_requests')
       .select('*')
       .eq('user_id', userProfile.id)
       .order('created_at', { ascending: false })
-      .limit(1)
-      .then(({ data }) => { if (active) setSubReq((data && data[0]) || null); });
-    return () => { active = false; };
+      .limit(1);
+    setSubReq((data && data[0]) || null);
   }, [userProfile?.id]);
+
+  useEffect(() => { fetchSubReq(); }, [fetchSubReq]);
 
   const goAdmin = () => { window.location.hash = '#admin'; };
   const goStudy = () => { window.location.hash = ''; if (session) fetchProfile(session.user.id); };
@@ -300,7 +300,11 @@ function App() {
               <svg viewBox="0 -960 960 960" width="19" height="19" fill="currentColor"><path d="M484-80q-84 0-157.5-32t-128-86.5Q144-253 112-326.5T80-484q0-146 93-257.5T410-880q-18 99 11 193.5T521-521q71 71 165.5 100T880-410q-26 144-138 237T484-80Zm0-80q88 0 163-44t118-117q-86-8-163-43.5T464-465q-61-61-97-138t-43-163q-72 43-116 117.5T164-484q0 134 93 229t227 95Zm-20-305Z"/></svg>
             )}
           </button>
-          <button className="top-bar-user" onClick={() => setShowProfile(!showProfile)}>{userProfile?.name || session.user.email}</button>
+          <button className="top-bar-user" onClick={() => {
+            const next = !showProfile;
+            setShowProfile(next);
+            if (next) { fetchSubReq(); if (session) fetchProfile(session.user.id); }
+          }}>{userProfile?.name || session.user.email}</button>
         </div>
         {showProfile && (
           <div className="profile-dropdown">
@@ -317,6 +321,9 @@ function App() {
             <div className="profile-row"><span className="profile-label">구독 시작</span><span className="profile-value">{userProfile?.subscription_start ? new Date(userProfile.subscription_start).toLocaleDateString('ko-KR') : '미구독'}</span></div>
             <div className="profile-row"><span className="profile-label">구독 종료</span><span className="profile-value">{userProfile?.subscription_end ? new Date(userProfile.subscription_end).toLocaleDateString('ko-KR') : '-'}</span></div>
             <div className="profile-row"><span className="profile-label">구독 상태</span><span className={`profile-value ${userProfile?.subscription_end && new Date(userProfile.subscription_end) > new Date() ? 'profile-active' : 'profile-inactive'}`}>{userProfile?.subscription_end && new Date(userProfile.subscription_end) > new Date() ? '구독중' : '미구독'}</span></div>
+            {userProfile?.coding_end && new Date(userProfile.coding_end) > new Date() && (
+              <div className="profile-row"><span className="profile-label">코딩연습</span><span className="profile-value profile-active">{new Date(userProfile.coding_end).toLocaleDateString('ko-KR')}까지</span></div>
+            )}
             <div className="profile-divider" />
             <a className="profile-action" href={CONTACT_KAKAO_URL} target="_blank" rel="noreferrer">
               <svg className="profile-action-icon" viewBox="0 -960 960 960" width="18" height="18" fill="currentColor"><path d="M480-680q17 0 28.5-11.5T520-720q0-17-11.5-28.5T480-760q-17 0-28.5 11.5T440-720q0 17 11.5 28.5T480-680Zm-40 320h80v-240h-80v240ZM80-80v-720q0-33 23.5-56.5T160-880h640q33 0 56.5 23.5T880-800v480q0 33-23.5 56.5T800-240H240L80-80Zm126-240h594v-480H160v525l46-45Zm-46 0v-480 480Z"/></svg>
