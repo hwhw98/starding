@@ -195,6 +195,7 @@ function App() {
   const scrollTo = (id) => {
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (window.innerWidth <= 900) setSidebarOpen(false);
   };
 
   const currentUnitLabel = (() => {
@@ -291,6 +292,7 @@ function App() {
         )}
       </header>
       <div className="app-body">
+      {sidebarOpen && <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} />}
       <aside className={`sidebar ${sidebarOpen ? '' : 'sidebar-hidden'}`} style={sidebarOpen ? { width: sidebarWidth } : undefined}>
         {sidebarOpen && (
         <>

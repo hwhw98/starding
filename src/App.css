@@ -183,27 +183,32 @@ body {
   color: var(--text-muted);
   font-size: 13px;
   background: none;
-  border: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0 11px;
   cursor: pointer;
   transition: var(--transition);
-  max-width: 120px;
+  max-width: 140px;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .top-bar-user:hover {
   color: var(--text-primary);
+  border-color: var(--text-muted);
 }
 .top-bar-theme {
   background: none;
-  border: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
   color: var(--text-muted);
-  font-size: 15px;
   cursor: pointer;
   transition: var(--transition);
-  padding: 0 2px;
+  padding: 0 8px;
 }
 .top-bar-theme:hover {
   color: var(--text-primary);
+  border-color: var(--text-muted);
 }
 
 /* 우측 패널(문제 현황) 열기/닫기 화살표 탭 — 모바일 전용 */
@@ -863,6 +868,9 @@ body {
   display: none;
 }
 .rp-backdrop {
+  display: none;
+}
+.sidebar-backdrop {
   display: none;
 }
 
@@ -2172,6 +2180,26 @@ body {
     width: 200px;
   }
 
+  /* 모바일: 목차(좌측 사이드바)는 화면 위로 떠오르는 오버레이 */
+  .sidebar:not(.sidebar-hidden) {
+    position: fixed;
+    top: 44px;
+    left: 0;
+    bottom: 0;
+    z-index: 200;
+    width: min(82%, 300px) !important;
+    border-right: 1px solid var(--border);
+    box-shadow: 8px 0 30px rgba(0, 0, 0, 0.35);
+    overflow-y: auto;
+  }
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 44px 0 0 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 150;
+  }
+
   /* 모바일: 우측 패널은 화살표 탭으로 슬라이드 인 */
   .rp-edge-toggle {
     display: flex;
@@ -2261,71 +2289,6 @@ body {
   }
   .admin-link {
     padding: 4px 9px;
-  }
-
-  /* 모바일: 본문을 세로로 쌓아 목차(사이드바)가 상단에 펼쳐지도록 */
-  .app-body {
-    flex-direction: column;
-    overflow: visible;
-  }
-
-  .sidebar {
-    width: 100% !important;
-    border-right: none;
-    border-bottom: 1px solid var(--border-sidebar);
-  }
-
-  .sidebar-scroll {
-    padding: 12px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    align-items: center;
-    height: auto;
-    overflow-y: visible;
-  }
-
-  .sidebar-title {
-    margin-bottom: 0;
-    margin-right: 12px;
-    font-size: 16px;
-  }
-
-  .category-nav {
-    flex-direction: row;
-    gap: 4px;
-    margin-bottom: 0;
-  }
-
-  .category-btn {
-    padding: 6px 12px;
-    font-size: 15px;
-  }
-
-  .sub-tabs {
-    width: 100%;
-    margin-bottom: 8px;
-  }
-
-  .toc-list {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-bottom: 8px;
-  }
-
-  .toc-group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    align-items: center;
-    margin-bottom: 0;
-  }
-
-  .toc-item {
-    width: auto;
-    font-size: 11px;
-    padding: 4px 8px;
   }
 
   .sidebar-label {
