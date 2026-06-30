@@ -6,7 +6,7 @@ import { highlightKeywords } from '../utils/renderHelpers';
 
 function QuizCard({ question, number, stateId, problemStates, onStateChange, userAnswers, saveUserAnswer }) {
   const { getQuizUnit } = useData();
-  const chId = parseInt(stateId.split('-')[1]);
+  //const chId = parseInt(stateId.split('-')[1]);
   //const currentUnit = getQuizUnit(chId);
   /*const [overrideVal, setOverrideVal] = useState(() => {
     try { const o = JSON.parse(localStorage.getItem('quizTopicOverrides') || '{}'); return o[chId] || ''; } catch { return ''; }
