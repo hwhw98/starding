@@ -200,9 +200,9 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
         <button className="dk-btn-show-answer" onClick={() => setShowAnswer(!showAnswer)}>
           {showAnswer ? '숨기기' : '정답'}
         </button>
-        <button className="dk-btn-explanation" onClick={() => setShowExplanation(!showExplanation)}>
+        {/*<button className="dk-btn-explanation" onClick={() => setShowExplanation(!showExplanation)}>
           {showExplanation ? '숨기기' : '해설'}
-        </button>
+        </button>*/}
         <button className="dk-btn-check" onClick={handleCheck}>확인</button>
       </div>
       {isCorrect === true && <div className="dk-result dk-result-ok">정답입니다!</div>}
@@ -252,13 +252,13 @@ function ConceptCard({ concept, number, problemStates, onStateChange, userAnswer
           <div className="dk-answer-text">{concept.answer}</div>
         </div>
       )}
-      {concept.explanation && (
+      {/*concept.explanation && (
         showExplanation ? (
           <div className="dk-explanation-box"><span className="dk-explanation-label">해설</span>{concept.explanation}</div>
         ) : showAnswer && (
           <button className="dk-btn-explanation" onClick={() => setShowExplanation(true)}>해설</button>
         )
-      )}
+      )*/}
       {isCorrect === true && <div className="dk-result dk-result-ok">정답입니다!</div>}
       {isCorrect === false && <div className="dk-result dk-result-fail">오답!</div>}
     </div>

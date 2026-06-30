@@ -130,11 +130,11 @@ export function ProblemCard({ problem, index, stateId, problemStates, onStateCha
         <button className="dk-btn-show-answer" onClick={() => setShowAnswer(!showAnswer)}>
           {showAnswer ? '숨기기' : '정답'}
         </button>
-        {problem.explanation && (
+        {/*problem.explanation && (
           <button className="dk-btn-explanation" onClick={() => setShowExplanation(!showExplanation)}>
             {showExplanation ? '숨기기' : '해설'}
           </button>
-        )}
+        )*/}
         <button className="dk-btn-check" onClick={handleCheck}>확인</button>
       </div>
 
