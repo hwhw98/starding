@@ -2280,6 +2280,9 @@ body {
 
   .top-bar {
     padding: 0 12px;
+    position: sticky;
+    top: 0;
+    z-index: 220;
   }
   .top-bar-title {
     font-size: 16px;
@@ -2310,13 +2313,18 @@ body {
   }
 
   .dk-answer-row {
-    flex-wrap: wrap;
+    gap: 5px;
   }
   .dk-answer-row .dk-answer-input {
-    flex: 1 1 100%;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 6px 8px;
+    font-size: 13px;
   }
   .dk-answer-row > button {
     flex: 0 0 auto;
+    padding: 6px 8px;
+    font-size: 12px;
   }
 
   .dk-page-title {
