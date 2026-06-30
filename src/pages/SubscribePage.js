@@ -83,10 +83,10 @@ export default function SubscribePage({ onBack, userProfile }) {
     },
   ].filter(Boolean);
 
-  // 선택된 플랜이 사라졌으면(시험 1개뿐) 두번째 플랜으로 보정
+  // 선택된 플랜이 사라졌으면(시험 1개뿐) 첫 플랜으로 보정
   useEffect(() => {
     if (plans.length && !plans.some(p => p.id === selectedPlan)) {
-      setSelectedPlan(plans[1].id);
+      setSelectedPlan(plans[0].id);
     }
   }, [exams]); // eslint-disable-line react-hooks/exhaustive-deps
 
