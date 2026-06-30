@@ -137,24 +137,6 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
         {currentState === 'wrong' && <span className="dk-badge dk-badge-fail">오답</span>}
         {currentState === 'correct' && <span className="dk-badge dk-badge-ok">정답</span>}
         {currentState === 'triangle' && <span className="dk-badge dk-badge-tri">애매</span>}
-        <span className="dk-topic-map" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span style={{ fontSize: 10, color: '#475569' }}>현:{currentUnit || '?'}</span>
-          <input
-            className="dk-topic-input"
-            value={overrideVal}
-            onChange={(e) => {
-              const v = e.target.value;
-              setOverrideVal(v);
-              try {
-                const o = JSON.parse(localStorage.getItem('quizTopicOverrides') || '{}');
-                if (v) o[chId] = v; else delete o[chId];
-                localStorage.setItem('quizTopicOverrides', JSON.stringify(o));
-              } catch {}
-            }}
-            placeholder="idx"
-            onClick={(e) => e.stopPropagation()}
-          />
-        </span>
       </div>
       <div className="dk-quiz-question">{renderQuestion(question.question)}</div>
       {question.image && (
