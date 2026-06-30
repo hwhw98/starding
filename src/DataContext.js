@@ -59,8 +59,10 @@ export function DataProvider({ children }) {
     };
 
     // theoryQuiz.json 형식 재구성
+    // chapter_id 204~209 는 코딩 기출 문제 — theory_quiz 에서 제외 (DB 정정 전 임시)
+    const CODING_MISPLACED_IDS = new Set([204, 205, 206, 207, 208, 209]);
     const quizData = {
-      chapters: (quizRows || []).map(row => ({
+      chapters: (quizRows || []).filter(row => !CODING_MISPLACED_IDS.has(row.chapter_id)).map(row => ({
         id: row.chapter_id,
         dbId: row.id,
         title: `${row.exam} Q${row.chapter_id}`,
