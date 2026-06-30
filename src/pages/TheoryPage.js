@@ -14,7 +14,7 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
   const [userAnswer, setUserAnswer] = useState((userAnswers && userAnswers[stateId]) || '');
   const [isCorrect, setIsCorrect] = useState(null);
   const [showAnswer, setShowAnswer] = useState(false);
-  const [showExplanation, setShowExplanation] = useState(false);
+  //const [showExplanation, setShowExplanation] = useState(false);
 
   const normalize = (s) => s.replace(/[\s,./→·:()]/g, '').toLowerCase();
 
