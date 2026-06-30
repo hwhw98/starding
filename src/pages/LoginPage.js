@@ -28,6 +28,14 @@ const CAPS = [
     img: '/landing/coding.png',
     placeholder: '코딩 연습 화면 캡처',
   },
+  {
+    num: '04',
+    tag: '오답',
+    title: '오답관리',
+    desc: '틀린 문제만 모아서 다시 풀고, 오답 현황을 한눈에 확인하며 약점을 좁혀갑니다.',
+    img: '/landing/wrong.png',
+    placeholder: '오답관리 화면 캡처',
+  },
 ];
 
 function LoginPage() {

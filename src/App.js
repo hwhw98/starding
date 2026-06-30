@@ -88,7 +88,8 @@ function App() {
   const [openCodingGroup, setOpenCodingGroup] = useState('C');
   const [theorySortBy, setTheorySortBy] = useState('unit');
   const [panelMode, setPanelMode] = useState('memo');
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [rightPanelOpen, setRightPanelOpen] = useState(false);
   const [rightPanelWidth, setRightPanelWidth] = useState(300);
   const [theme, setTheme] = useState(() => document.documentElement.getAttribute('data-theme') || 'dark');
   const [showProfile, setShowProfile] = useState(false);
@@ -249,9 +250,12 @@ function App() {
   return (
     <div className="app-layout">
       <header className="top-bar">
-        <div className="top-bar-brand">
-          <img className="top-bar-logo-img" src="/favicon.ico" alt="logo" />
-          <span className="top-bar-title">정처기<span className="top-bar-title-en">Certy</span></span>
+        <div className="top-bar-left">
+          <button className="top-bar-icon-btn" onClick={() => setSidebarOpen(!sidebarOpen)} aria-label="목차 열기/닫기">☰</button>
+          <div className="top-bar-brand">
+            <img className="top-bar-logo-img" src="/favicon.ico" alt="logo" />
+            <span className="top-bar-title">정처기<span className="top-bar-title-en">Certy</span></span>
+          </div>
         </div>
         <div className="top-bar-right">
           {!isSubscribed && (
@@ -260,9 +264,8 @@ function App() {
           {userProfile?.is_admin && (
             <button className="admin-link" onClick={goAdmin}>관리자</button>
           )}
-          <button className="admin-link" onClick={toggleTheme}>{theme === 'dark' ? '☀️' : '🌙'}</button>
+          <button className="top-bar-icon-btn top-bar-rp-toggle" onClick={() => setRightPanelOpen(!rightPanelOpen)} aria-label="문제 현황 열기/닫기">📊</button>
           <button className="top-bar-user" onClick={() => setShowProfile(!showProfile)}>{userProfile?.name || session.user.email}</button>
-          <button className="admin-link" onClick={handleLogout}>로그아웃</button>
         </div>
         {showProfile && (
           <div className="profile-dropdown">
@@ -273,6 +276,9 @@ function App() {
             <div className="profile-row"><span className="profile-label">구독 시작</span><span className="profile-value">{userProfile?.subscription_start ? new Date(userProfile.subscription_start).toLocaleDateString('ko-KR') : '미구독'}</span></div>
             <div className="profile-row"><span className="profile-label">구독 종료</span><span className="profile-value">{userProfile?.subscription_end ? new Date(userProfile.subscription_end).toLocaleDateString('ko-KR') : '-'}</span></div>
             <div className="profile-row"><span className="profile-label">구독 상태</span><span className={`profile-value ${userProfile?.subscription_end && new Date(userProfile.subscription_end) > new Date() ? 'profile-active' : 'profile-inactive'}`}>{userProfile?.subscription_end && new Date(userProfile.subscription_end) > new Date() ? '구독중' : '미구독'}</span></div>
+            <div className="profile-divider" />
+            <button className="profile-action" onClick={() => { toggleTheme(); }}>{theme === 'dark' ? '☀️ 라이트 모드' : '🌙 다크 모드'}</button>
+            <button className="profile-action" onClick={handleLogout}>🚪 로그아웃</button>
           </div>
         )}
       </header>
@@ -491,9 +497,6 @@ function App() {
         </>
         )}
       </aside>
-      <button className="sidebar-edge-toggle" onClick={() => setSidebarOpen(!sidebarOpen)}>
-        {sidebarOpen ? '‹' : '›'}
-      </button>
       <div className="resize-handle" style={sidebarOpen ? {} : { display: 'none' }} onMouseDown={() => { isResizing.current = true; document.body.style.cursor = 'col-resize'; document.body.style.userSelect = 'none'; }} />
 
       <main className="main-area" ref={mainRef}>
@@ -540,7 +543,9 @@ function App() {
       </main>
 
         <div className="resize-handle" onMouseDown={() => { isResizingRight.current = true; document.body.style.cursor = 'col-resize'; document.body.style.userSelect = 'none'; }} />
-        <aside className="right-panel" style={{ width: rightPanelWidth }}>
+        {rightPanelOpen && <div className="rp-backdrop" onClick={() => setRightPanelOpen(false)} />}
+        <aside className={`right-panel ${rightPanelOpen ? 'rp-open' : ''}`} style={{ width: rightPanelWidth }}>
+          <button className="rp-close-btn" onClick={() => setRightPanelOpen(false)} aria-label="닫기">✕</button>
           <div className="rp-stats-card">
             <div className="rp-stats-left">
               <div className="rp-stats-label">{currentUnitLabel}</div>

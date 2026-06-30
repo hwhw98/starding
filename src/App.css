@@ -114,10 +114,37 @@ body {
   z-index: 10;
 }
 
+.top-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .top-bar-brand {
   display: flex;
   align-items: center;
   gap: 9px;
+}
+
+.top-bar-icon-btn {
+  height: 30px;
+  min-width: 30px;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.top-bar-icon-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
 }
 
 .top-bar-logo-img {
@@ -129,6 +156,7 @@ body {
   font-size: 18px;
   font-weight: 700;
   color: var(--text-primary);
+  white-space: nowrap;
 }
 .top-bar-title-en {
   color: var(--accent);
@@ -143,7 +171,13 @@ body {
 .top-bar-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+}
+.top-bar-right button {
+  white-space: nowrap;
+  height: 30px;
+  display: flex;
+  align-items: center;
 }
 .top-bar-user {
   color: var(--text-muted);
@@ -152,9 +186,17 @@ body {
   border: none;
   cursor: pointer;
   transition: var(--transition);
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .top-bar-user:hover {
   color: var(--text-primary);
+}
+
+/* 📊 right-panel toggle — 모바일 전용 */
+.top-bar-rp-toggle {
+  display: none;
 }
 
 .profile-dropdown {
@@ -203,6 +245,25 @@ body {
 }
 .profile-inactive {
   color: var(--text-dim);
+}
+.profile-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: none;
+  border: none;
+  color: var(--text-primary);
+  padding: 9px 6px;
+  font-size: 13px;
+  font-family: inherit;
+  text-align: left;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.profile-action:hover {
+  background: var(--bg-active);
 }
 .admin-link {
   background: none;
@@ -783,6 +844,14 @@ body {
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+}
+
+/* 우측 패널 닫기 버튼 / 배경 — 모바일에서만 노출 */
+.rp-close-btn {
+  display: none;
+}
+.rp-backdrop {
+  display: none;
 }
 
 .rp-stats-card {
@@ -2091,8 +2160,46 @@ body {
     width: 200px;
   }
 
+  /* 모바일: 우측 패널은 토글로 슬라이드 인 */
+  .top-bar-rp-toggle {
+    display: flex;
+  }
+
   .right-panel {
     display: none;
+  }
+  .right-panel.rp-open {
+    display: flex;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(86%, 360px) !important;
+    min-width: 0;
+    z-index: 200;
+    box-shadow: -10px 0 30px rgba(0, 0, 0, 0.35);
+  }
+  .right-panel.rp-open .rp-close-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: flex-end;
+    width: 30px;
+    height: 30px;
+    margin: 8px 8px 0;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-muted);
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .rp-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 150;
   }
 
   .main-area {
@@ -2109,6 +2216,19 @@ body {
     flex-direction: column;
     height: auto;
     min-height: 100vh;
+  }
+
+  .top-bar {
+    padding: 0 12px;
+  }
+  .top-bar-title {
+    font-size: 16px;
+  }
+  .top-bar-right {
+    gap: 6px;
+  }
+  .admin-link {
+    padding: 4px 9px;
   }
 
   .sidebar {
@@ -2189,7 +2309,13 @@ body {
   }
 
   .dk-answer-row {
-    flex-direction: column;
+    flex-wrap: wrap;
+  }
+  .dk-answer-row .dk-answer-input {
+    flex: 1 1 100%;
+  }
+  .dk-answer-row > button {
+    flex: 0 0 auto;
   }
 
   .dk-page-title {
