@@ -2196,3 +2196,48 @@ body {
     font-size: 20px;
   }
 }
+
+/* ===========================
+   Light mode overrides for dk-* (hardcoded dark colors)
+   =========================== */
+[data-theme="light"] .dk-sql-kw {
+  color: #be185d;
+}
+[data-theme="light"] .dk-code-comment {
+  color: #64748b;
+}
+[data-theme="light"] .dk-code-lang {
+  color: #0369a1;
+}
+[data-theme="light"] .dk-content-label {
+  color: #0e7490;
+}
+[data-theme="light"] .dk-kw {
+  color: #4d7c0f;
+}
+[data-theme="light"] .dk-mnemonic-label {
+  color: #7e22ce;
+}
+[data-theme="light"] .dk-mnemonic-text {
+  color: #9333ea;
+}
+[data-theme="light"] .dk-inline-code {
+  color: #be185d;
+  background: rgba(6, 182, 212, 0.08);
+}
+[data-theme="light"] .dk-sub-text {
+  color: var(--text-dim);
+  opacity: 1;
+}
+[data-theme="light"] .dk-code-box {
+  background: #1e2433;
+  border-color: #374151;
+  color: #e2e8f0;
+}
+[data-theme="light"] .dk-code-block {
+  background: #1e2433;
+  border-color: #374151;
+}
+[data-theme="light"] .dk-code-block pre {
+  color: #93c5fd;
+}
