@@ -114,6 +114,7 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
   };
 
   const handleCheck = () => {
+    if (isCorrect !== null) { setIsCorrect(null); return; }
     const userNorm = normalize(userAnswer);
     const answerNorm = normalize(question.answer);
     let correct = userNorm === answerNorm;
@@ -125,12 +126,6 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
     }
     setIsCorrect(correct);
     onStateChange(stateId, correct ? 'correct' : 'wrong');
-  };
-
-  const handleRetry = () => {
-    setUserAnswer('');
-    setIsCorrect(null);
-    setShowAnswer(false);
   };
 
   const currentState = problemStates[stateId] || 'none';
@@ -185,7 +180,8 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
       })}
       {showAnswer && (
         <div className="dk-answer-reveal">
-          <span className="dk-answer-label">정답</span> {question.answer}
+          <div className="dk-answer-label">정답</div>
+          <div className="dk-answer-text">{question.answer}</div>
         </div>
       )}
       {showExplanation && (
@@ -200,26 +196,17 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
           value={userAnswer}
           onChange={(e) => { setUserAnswer(e.target.value); if (saveUserAnswer) saveUserAnswer(stateId, e.target.value); if (isCorrect !== null) setIsCorrect(null); }}
           rows={1}
-          disabled={isCorrect === true}
         />
-        {isCorrect === true ? (
-          <button className="dk-btn-retry" onClick={handleRetry}>다시</button>
-        ) : (
-          <>
-            <button className="dk-btn-show-answer" onClick={() => setShowAnswer(!showAnswer)}>
-              {showAnswer ? '숨기기' : '정답'}
-            </button>
-            <button className="dk-btn-explanation" onClick={() => setShowExplanation(!showExplanation)}>
-              {showExplanation ? '숨기기' : '해설'}
-            </button>
-            <button className="dk-btn-check" onClick={handleCheck}>확인</button>
-          </>
-        )}
+        <button className="dk-btn-show-answer" onClick={() => setShowAnswer(!showAnswer)}>
+          {showAnswer ? '숨기기' : '정답'}
+        </button>
+        <button className="dk-btn-explanation" onClick={() => setShowExplanation(!showExplanation)}>
+          {showExplanation ? '숨기기' : '해설'}
+        </button>
+        <button className="dk-btn-check" onClick={handleCheck}>확인</button>
       </div>
       {isCorrect === true && <div className="dk-result dk-result-ok">정답입니다!</div>}
-      {isCorrect === false && (
-        <div className="dk-result dk-result-fail">오답! 정답: <code>{question.answer}</code></div>
-      )}
+      {isCorrect === false && <div className="dk-result dk-result-fail">오답!</div>}
     </div>
   );
 }
@@ -233,6 +220,7 @@ function ConceptCard({ concept, number, problemStates, onStateChange, userAnswer
   const currentState = problemStates?.[stateId];
 
   const handleCheck = () => {
+    if (isCorrect !== null) { setIsCorrect(null); return; }
     const trimmed = userInput.trim();
     if (!trimmed) return;
     saveUserAnswer?.(stateId, trimmed);
@@ -241,13 +229,6 @@ function ConceptCard({ concept, number, problemStates, onStateChange, userAnswer
     );
     setIsCorrect(correct);
     onStateChange?.(stateId, correct ? 'correct' : 'wrong');
-  };
-
-  const handleRetry = () => {
-    setUserInput('');
-    setIsCorrect(null);
-    setShowAnswer(false);
-    setShowExplanation(false);
   };
 
   return (
@@ -261,12 +242,15 @@ function ConceptCard({ concept, number, problemStates, onStateChange, userAnswer
       <div className="dk-answer-row">
         <textarea className={`dk-answer-input ${isCorrect === true ? 'dk-input-ok' : isCorrect === false ? 'dk-input-fail' : ''}`}
           placeholder="정답을 입력하세요"
-          value={userInput} onChange={e => setUserInput(e.target.value)} />
+          value={userInput} onChange={e => { setUserInput(e.target.value); if (isCorrect !== null) setIsCorrect(null); }} />
         <button className="dk-btn-show-answer" onClick={() => setShowAnswer(!showAnswer)}>정답</button>
         <button className="dk-btn-check" onClick={handleCheck}>확인</button>
       </div>
       {showAnswer && (
-        <div className="dk-answer-reveal"><span className="dk-answer-label">정답</span>{concept.answer}</div>
+        <div className="dk-answer-reveal">
+          <div className="dk-answer-label">정답</div>
+          <div className="dk-answer-text">{concept.answer}</div>
+        </div>
       )}
       {concept.explanation && (
         showExplanation ? (
@@ -276,7 +260,7 @@ function ConceptCard({ concept, number, problemStates, onStateChange, userAnswer
         )
       )}
       {isCorrect === true && <div className="dk-result dk-result-ok">정답입니다!</div>}
-      {isCorrect === false && <div className="dk-result dk-result-fail">오답! <button className="dk-btn-retry" style={{ marginLeft: 'auto' }} onClick={handleRetry}>다시풀기</button></div>}
+      {isCorrect === false && <div className="dk-result dk-result-fail">오답!</div>}
     </div>
   );
 }

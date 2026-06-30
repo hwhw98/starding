@@ -75,8 +75,8 @@ export default function CodeRunner({ isSubscribed, userId }) {
           {LANGUAGES.map(l => (
             <button key={l.value}
               className={`cr-tab ${lang.value === l.value ? 'active' : ''} ${!isSubscribed && usedLangs[l.value] ? 'used' : ''}`}
-              onClick={() => { if (!isSubscribed && usedLangs[l.value]) return; handleLangChange(l.value); }}
-              disabled={!isSubscribed && usedLangs[l.value]}
+              onClick={() => { if (running || (!isSubscribed && usedLangs[l.value])) return; handleLangChange(l.value); }}
+              disabled={running || (!isSubscribed && usedLangs[l.value])}
             >{l.label}</button>
           ))}
         </div>

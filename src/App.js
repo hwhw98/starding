@@ -6,6 +6,7 @@ import CodingContent, { getHistForTheory } from './pages/CodingPage';
 import CodeRunner from './components/CodeRunner';
 import MemoPanel from './components/MemoPanel';
 import AdminPage from './pages/AdminPage';
+import SubscribePage from './pages/SubscribePage';
 import LoginPage from './pages/LoginPage';
 import { supabase } from './config/supabaseClient';
 import { useStudySync } from './config/useStudySync';
@@ -76,6 +77,7 @@ function App() {
   const [userProfile, setUserProfile] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [showAdmin, setShowAdmin] = useState(false);
+  const [showSubscribe, setShowSubscribe] = useState(false);
   const [category, setCategory] = useState('coding');
   const [subTab, setSubTab] = useState('learn');
   const [sidebarWidth, setSidebarWidth] = useState(280);
@@ -130,7 +132,11 @@ function App() {
   };
 
   useEffect(() => {
-    const onHash = () => setShowAdmin(window.location.hash === '#admin');
+    const onHash = () => {
+      setShowAdmin(window.location.hash === '#admin');
+      setShowSubscribe(window.location.hash === '#subscribe');
+    };
+    onHash();
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
@@ -246,6 +252,10 @@ function App() {
 
   if (showAdmin && userProfile?.is_admin) {
     return <AdminPage onBack={goStudy} userName={userProfile?.name || userProfile?.email} refetch={data.refetch} />;
+  }
+
+  if (showSubscribe) {
+    return <SubscribePage onBack={goStudy} userProfile={userProfile} />;
   }
 
   return (
