@@ -9,6 +9,8 @@ const TABS = [
   { key: 'coding_theory', label: '코딩 이론' },
   { key: 'coding_quiz', label: '코딩 퀴즈' },
   { key: 'hist_coding_quiz', label: '기출 코딩' },
+  { key: 'subscribe_requests', label: '구독 요청' },
+  { key: 'exam_schedule', label: '시험 일정' },
   { key: 'users', label: '사용자' },
 ];
 
@@ -25,6 +27,19 @@ function examLabel(code) {
   if (!code) return '-';
   const [y, n] = code.split('_');
   return `${y}년 ${n}회`;
+}
+
+// 오늘 이후 가장 가까운 활성 시험일 (구독 만료일 = 다음 시험까지)
+async function getNextExamDate(cert = '정처기') {
+  const today = new Date().toISOString().slice(0, 10);
+  const { data } = await supabase.from('exam_schedule')
+    .select('exam_date')
+    .eq('cert', cert)
+    .eq('is_active', true)
+    .gte('exam_date', today)
+    .order('exam_date', { ascending: true })
+    .limit(1);
+  return data && data[0] ? data[0].exam_date : null;
 }
 
 function AutoTextarea({ value, onChange, minRows = 1, ...props }) {
@@ -270,7 +285,23 @@ function AdminPage({ onBack, userName, refetch }) {
               theoryList={theoryList} sectionList={sectionList} codingTheoryList={codingTheoryList}
               filterTheory={filterTheory} filterExam={filterExam}
               onSave={async (data) => {
-                const { error } = await supabase.from(tab).update(data).eq('id', editRow.id);
+                let payload = data;
+                if (tab === 'users') {
+                  if (data.is_subscribed) {
+                    const alreadyValid = editRow.subscription_end && new Date(editRow.subscription_end) > new Date();
+                    if (!alreadyValid) {
+                      const nextDate = await getNextExamDate();
+                      if (nextDate) {
+                        payload = { ...data, subscription_start: new Date().toISOString().slice(0, 10), subscription_end: nextDate };
+                      } else {
+                        showMsg('활성 시험 일정이 없어 만료일을 설정하지 못했어요. "시험 일정" 탭에 먼저 등록하세요.');
+                      }
+                    }
+                  } else {
+                    payload = { ...data, subscription_end: null };
+                  }
+                }
+                const { error } = await supabase.from(tab).update(payload).eq('id', editRow.id);
                 if (error) showMsg('수정 실패: ' + error.message);
                 else { showMsg('수정 완료'); setEditRow(null); fetchRows(); refreshLists(); if (refetch) refetch(); }
               }}
@@ -900,6 +931,8 @@ function getColumns(tab) {
     coding_theory: ['id', 'language', 'title', 'display_order', 'is_active'],
     coding_quiz: ['id', 'coding_theory_id', 'unit_title', 'language', 'level', 'code', 'answer', 'explanation', 'is_active'],
     hist_coding_quiz: ['id', 'coding_theory_id', 'exam', 'language', 'question', 'answer', 'explanation', 'is_active'],
+    subscribe_requests: ['id', 'name', 'email', 'referral_email', 'status', 'referral_paid', 'created_at'],
+    exam_schedule: ['id', 'cert', 'exam_name', 'exam_date', 'is_active'],
     users: ['id', 'name', 'email', 'is_admin', 'is_subscribed', 'created_at'],
   };
   return cols[tab] || [];
@@ -951,6 +984,15 @@ function getEditFields(tab) {
       { key: 'answer', label: '답', type: 'textarea' },
       { key: 'explanation', label: '해설', type: 'textarea' },
     ],
+    subscribe_requests: [
+      { key: 'status', label: '상태', type: 'select', options: ['pending', 'confirmed'] },
+      { key: 'referral_paid', label: '페이백 완료', type: 'checkbox' },
+    ],
+    exam_schedule: [
+      { key: 'cert', label: '자격증', type: 'select', options: ['정처기', '컴활', '한국사'] },
+      { key: 'exam_name', label: '시험명', type: 'text' },
+      { key: 'exam_date', label: '시험일', type: 'date' },
+    ],
     users: [
       { key: 'name', label: '이름', type: 'text' },
       { key: 'email', label: '이메일', type: 'text' },
@@ -996,7 +1038,7 @@ function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdi
             <tr key={r.id} className={r.is_active === false ? 'row-inactive' : ''}>
               {cols.map(c => (
                 <td key={c} className={c === 'question' || c === 'code' || c === 'body' || c === 'explanation' ? 'td-wide' : ''}>
-                  {c === 'is_active' || c === 'is_admin' || c === 'is_subscribed'
+                  {c === 'is_active' || c === 'is_admin' || c === 'is_subscribed' || c === 'referral_paid'
                     ? (r[c] ? '✓' : '✗')
                     : c === 'theory_id' ? fkLabel(r[c], theoryList)
                     : c === 'section_id' ? fkLabel(r[c], sectionList)
@@ -1062,6 +1104,10 @@ function FormFields({ fields, data, setData, theoryList, sectionList, codingTheo
           {f.type === 'number' && (
             <input type="number" value={data[f.key] ?? ''}
               onChange={e => setData({ ...data, [f.key]: parseInt(e.target.value) || 0 })} />
+          )}
+          {f.type === 'date' && (
+            <input type="date" value={data[f.key] ? String(data[f.key]).slice(0, 10) : ''}
+              onChange={e => setData({ ...data, [f.key]: e.target.value })} />
           )}
           {f.type === 'textarea' && (
             <textarea rows={4} value={data[f.key] || ''}

@@ -6,16 +6,12 @@ export function useSubscription(userProfile) {
 
   const isSubscribed = useMemo(() => {
     if (!userProfile) return false;
-    if (!userProfile.is_subscribed) return false;
-    if (userProfile.subs_period) {
-      const now = new Date();
-      const match = userProfile.subs_period.match(/["']?(\d{4}-\d{2}-\d{2})/g);
-      if (match && match.length >= 2) {
-        const end = new Date(match[1].replace(/["']/g, ''));
-        if (now > end) return false;
-      }
+    // 구독 판정은 subscription_end 기준으로 통일.
+    // (만료일이 있으면 그 날짜까지 유효, 없으면 레거시 is_subscribed로 폴백)
+    if (userProfile.subscription_end) {
+      return new Date(userProfile.subscription_end) > new Date();
     }
-    return true;
+    return !!userProfile.is_subscribed;
   }, [userProfile]);
 
   // 1단원 첫 번째 섹션의 첫 번째 콘텐츠만 무료

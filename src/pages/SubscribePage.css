@@ -80,6 +80,16 @@
   font-size: var(--fs-sm);
   color: var(--text-muted);
 }
+.subscribe-period {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
 
 .subscribe-pay-methods {
   display: flex;
@@ -137,16 +147,31 @@
   gap: 8px;
 }
 .subscribe-copy-btn {
-  font-size: 11px;
-  font-weight: 500;
-  padding: 3px 8px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
   border-radius: var(--r-sm);
   border: 1px solid var(--border);
   background: none;
   color: var(--text-muted);
   cursor: pointer;
+  line-height: 0;
 }
 .subscribe-copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+.subscribe-copied {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  white-space: nowrap;
+  background: var(--accent);
+  color: #06222a;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: var(--r-sm);
+}
 
 .subscribe-note {
   margin: 12px 0 0;
@@ -154,6 +179,32 @@
   color: var(--text-dim);
 }
 
+.subscribe-event-card {
+  position: relative;
+  border: 1.5px solid var(--accent);
+  background: linear-gradient(160deg, var(--accent-soft), var(--bg-surface) 70%);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+.subscribe-event-badge {
+  display: inline-block;
+  background: var(--accent);
+  color: #06222a;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+.subscribe-event-title {
+  margin: 0 0 8px;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  line-height: 1.4;
+}
+.subscribe-event-title span {
+  color: var(--accent);
+}
 .subscribe-event-desc {
   margin: 0 0 16px;
   font-size: var(--fs-sm);
@@ -162,6 +213,11 @@
 }
 .subscribe-event-desc strong {
   color: var(--accent);
+  font-weight: 800;
+}
+.subscribe-input:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
 }
 
 .subscribe-field-label {

@@ -12,6 +12,8 @@ import { supabase } from './config/supabaseClient';
 import { useStudySync } from './config/useStudySync';
 import { useSubscription } from './config/useSubscription';
 
+const CONTACT_KAKAO_URL = 'https://open.kakao.com/o/s2QljSBi';
+
 const codingGroups = [
   { label: '공통', ids: [], isCommon: true },
   { label: 'C', ids: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
@@ -78,6 +80,7 @@ function App() {
   const [authLoading, setAuthLoading] = useState(true);
   const [showAdmin, setShowAdmin] = useState(false);
   const [showSubscribe, setShowSubscribe] = useState(false);
+  const [subReq, setSubReq] = useState(null);
   const [category, setCategory] = useState('coding');
   const [subTab, setSubTab] = useState('learn');
   const [sidebarWidth, setSidebarWidth] = useState(280);
@@ -140,6 +143,18 @@ function App() {
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
+
+  useEffect(() => {
+    if (!userProfile?.id) { setSubReq(null); return; }
+    let active = true;
+    supabase.from('subscribe_requests')
+      .select('*')
+      .eq('user_id', userProfile.id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .then(({ data }) => { if (active) setSubReq((data && data[0]) || null); });
+    return () => { active = false; };
+  }, [userProfile?.id]);
 
   const goAdmin = () => { window.location.hash = '#admin'; };
   const goStudy = () => { window.location.hash = ''; if (session) fetchProfile(session.user.id); };
@@ -242,6 +257,9 @@ function App() {
   const unitWrong = unitProblems.filter(p => problemStates[p.id] === 'wrong').length;
   const unitPct = unitTotal > 0 ? Math.round((unitSolved / unitTotal) * 100) : 0;
 
+  const depositPending = subReq && subReq.status === 'pending' && !isSubscribed;
+  const referralPending = subReq && subReq.referral_email && !subReq.referral_paid;
+
   if (authLoading || (session && !studyLoaded)) {
     return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: 'var(--bg-base)', color: 'var(--text-muted)' }}>로딩중...</div>;
   }
@@ -289,11 +307,21 @@ function App() {
             <div className="profile-header">{userProfile?.name || '사용자'}</div>
             <div className="profile-email">{session.user.email}</div>
             <div className="profile-divider" />
+            {depositPending && (
+              <div className="profile-row"><span className="profile-label">입금 확인</span><span className="profile-value profile-pending">확인중</span></div>
+            )}
+            {referralPending && (
+              <div className="profile-row"><span className="profile-label">추천 친구</span><span className="profile-value profile-pending">확인중</span></div>
+            )}
             <div className="profile-row"><span className="profile-label">가입일</span><span className="profile-value">{userProfile?.created_at ? new Date(userProfile.created_at).toLocaleDateString('ko-KR') : '-'}</span></div>
             <div className="profile-row"><span className="profile-label">구독 시작</span><span className="profile-value">{userProfile?.subscription_start ? new Date(userProfile.subscription_start).toLocaleDateString('ko-KR') : '미구독'}</span></div>
             <div className="profile-row"><span className="profile-label">구독 종료</span><span className="profile-value">{userProfile?.subscription_end ? new Date(userProfile.subscription_end).toLocaleDateString('ko-KR') : '-'}</span></div>
             <div className="profile-row"><span className="profile-label">구독 상태</span><span className={`profile-value ${userProfile?.subscription_end && new Date(userProfile.subscription_end) > new Date() ? 'profile-active' : 'profile-inactive'}`}>{userProfile?.subscription_end && new Date(userProfile.subscription_end) > new Date() ? '구독중' : '미구독'}</span></div>
             <div className="profile-divider" />
+            <a className="profile-action" href={CONTACT_KAKAO_URL} target="_blank" rel="noreferrer">
+              <svg className="profile-action-icon" viewBox="0 -960 960 960" width="18" height="18" fill="currentColor"><path d="M480-680q17 0 28.5-11.5T520-720q0-17-11.5-28.5T480-760q-17 0-28.5 11.5T440-720q0 17 11.5 28.5T480-680Zm-40 320h80v-240h-80v240ZM80-80v-720q0-33 23.5-56.5T160-880h640q33 0 56.5 23.5T880-800v480q0 33-23.5 56.5T800-240H240L80-80Zm126-240h594v-480H160v525l46-45Zm-46 0v-480 480Z"/></svg>
+              문의하기
+            </a>
             <button className="profile-action" onClick={handleLogout}>
               <svg className="profile-action-icon" viewBox="0 -960 960 960" width="18" height="18" fill="currentColor"><path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h280v80H200v560h280v80H200Zm440-160-55-58 102-102H360v-80h327L585-622l55-58 200 200-200 200Z"/></svg>
               로그아웃
