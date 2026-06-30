@@ -193,9 +193,21 @@ body {
 .top-bar-user:hover {
   color: var(--text-primary);
 }
+.top-bar-theme {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 15px;
+  cursor: pointer;
+  transition: var(--transition);
+  padding: 0 2px;
+}
+.top-bar-theme:hover {
+  color: var(--text-primary);
+}
 
-/* 📊 right-panel toggle — 모바일 전용 */
-.top-bar-rp-toggle {
+/* 우측 패널(문제 현황) 열기/닫기 화살표 탭 — 모바일 전용 */
+.rp-edge-toggle {
   display: none;
 }
 
@@ -2160,9 +2172,29 @@ body {
     width: 200px;
   }
 
-  /* 모바일: 우측 패널은 토글로 슬라이드 인 */
-  .top-bar-rp-toggle {
+  /* 모바일: 우측 패널은 화살표 탭으로 슬라이드 인 */
+  .rp-edge-toggle {
     display: flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    top: 52px;
+    right: 0;
+    z-index: 210;
+    width: 24px;
+    height: 46px;
+    border: 1px solid var(--border);
+    border-right: none;
+    border-radius: 8px 0 0 8px;
+    background: var(--bg-surface);
+    color: var(--text-muted);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: -2px 2px 8px rgba(0, 0, 0, 0.2);
+  }
+  .rp-edge-toggle.open {
+    right: min(86%, 360px);
   }
 
   .right-panel {
@@ -2231,8 +2263,14 @@ body {
     padding: 4px 9px;
   }
 
+  /* 모바일: 본문을 세로로 쌓아 목차(사이드바)가 상단에 펼쳐지도록 */
+  .app-body {
+    flex-direction: column;
+    overflow: visible;
+  }
+
   .sidebar {
-    width: 100%;
+    width: 100% !important;
     border-right: none;
     border-bottom: 1px solid var(--border-sidebar);
   }

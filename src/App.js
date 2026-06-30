@@ -264,7 +264,13 @@ function App() {
           {userProfile?.is_admin && (
             <button className="admin-link" onClick={goAdmin}>관리자</button>
           )}
-          <button className="top-bar-icon-btn top-bar-rp-toggle" onClick={() => setRightPanelOpen(!rightPanelOpen)} aria-label="문제 현황 열기/닫기">📊</button>
+          <button className="top-bar-theme" onClick={toggleTheme} aria-label="테마 전환">
+            {theme === 'dark' ? (
+              <svg viewBox="0 -960 960 960" width="19" height="19" fill="currentColor"><path d="M480-360q50 0 85-35t35-85q0-50-35-85t-85-35q-50 0-85 35t-35 85q0 50 35 85t85 35Zm0 80q-83 0-141.5-58.5T280-480q0-83 58.5-141.5T480-680q83 0 141.5 58.5T680-480q0 83-58.5 141.5T480-280ZM200-440H40v-80h160v80Zm720 0H760v-80h160v80ZM440-760v-160h80v160h-80Zm0 720v-160h80v160h-80ZM256-650l-101-97 57-59 96 100-52 56Zm492 496-97-101 53-55 101 97-57 59Zm-98-550 97-101 59 57-100 96-56-52ZM154-212l101-97 55 53-97 101-59-57Z"/></svg>
+            ) : (
+              <svg viewBox="0 -960 960 960" width="19" height="19" fill="currentColor"><path d="M484-80q-84 0-157.5-32t-128-86.5Q144-253 112-326.5T80-484q0-146 93-257.5T410-880q-18 99 11 193.5T521-521q71 71 165.5 100T880-410q-26 144-138 237T484-80Zm0-80q88 0 163-44t118-117q-86-8-163-43.5T464-465q-61-61-97-138t-43-163q-72 43-116 117.5T164-484q0 134 93 229t227 95Zm-20-305Z"/></svg>
+            )}
+          </button>
           <button className="top-bar-user" onClick={() => setShowProfile(!showProfile)}>{userProfile?.name || session.user.email}</button>
         </div>
         {showProfile && (
@@ -277,8 +283,10 @@ function App() {
             <div className="profile-row"><span className="profile-label">구독 종료</span><span className="profile-value">{userProfile?.subscription_end ? new Date(userProfile.subscription_end).toLocaleDateString('ko-KR') : '-'}</span></div>
             <div className="profile-row"><span className="profile-label">구독 상태</span><span className={`profile-value ${userProfile?.subscription_end && new Date(userProfile.subscription_end) > new Date() ? 'profile-active' : 'profile-inactive'}`}>{userProfile?.subscription_end && new Date(userProfile.subscription_end) > new Date() ? '구독중' : '미구독'}</span></div>
             <div className="profile-divider" />
-            <button className="profile-action" onClick={() => { toggleTheme(); }}>{theme === 'dark' ? '☀️ 라이트 모드' : '🌙 다크 모드'}</button>
-            <button className="profile-action" onClick={handleLogout}>🚪 로그아웃</button>
+            <button className="profile-action" onClick={handleLogout}>
+              <svg className="profile-action-icon" viewBox="0 -960 960 960" width="18" height="18" fill="currentColor"><path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h280v80H200v560h280v80H200Zm440-160-55-58 102-102H360v-80h327L585-622l55-58 200 200-200 200Z"/></svg>
+              로그아웃
+            </button>
           </div>
         )}
       </header>
@@ -543,6 +551,7 @@ function App() {
       </main>
 
         <div className="resize-handle" onMouseDown={() => { isResizingRight.current = true; document.body.style.cursor = 'col-resize'; document.body.style.userSelect = 'none'; }} />
+        <button className={`rp-edge-toggle ${rightPanelOpen ? 'open' : ''}`} onClick={() => setRightPanelOpen(!rightPanelOpen)} aria-label="문제 현황 열기/닫기">{rightPanelOpen ? '›' : '‹'}</button>
         {rightPanelOpen && <div className="rp-backdrop" onClick={() => setRightPanelOpen(false)} />}
         <aside className={`right-panel ${rightPanelOpen ? 'rp-open' : ''}`} style={{ width: rightPanelWidth }}>
           <button className="rp-close-btn" onClick={() => setRightPanelOpen(false)} aria-label="닫기">✕</button>
