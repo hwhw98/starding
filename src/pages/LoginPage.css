@@ -1,190 +1,257 @@
 /* =========================================================
-   LoginPage.css — v2 (노션 미니멀)
-   App.css 토큰을 그대로 사용 — data-theme 전환 호환
+   LoginPage.css — v3 (2단 레이아웃 · 카드별 캡처 슬롯)
+   App.css 토큰 사용 — data-theme 전환 호환
    ========================================================= */
 
 .login-page {
   min-height: 100vh;
   background: var(--bg-base);
+  color: var(--text-primary);
   display: flex;
   flex-direction: column;
-  align-items: center;
 }
 
-.login-hero {
-  width: 100%;
+/* ---------- 상단 바 ---------- */
+.login-topbar {
   display: flex;
-  justify-content: center;
   align-items: center;
-  padding: 64px 24px 32px;
-}
-
-.login-card {
+  justify-content: space-between;
+  height: 58px;
+  padding: 0 28px;
+  border-bottom: 1px solid var(--border);
   background: var(--bg-surface);
-  padding: 48px 40px 40px;
-  border-radius: var(--r-2xl);
-  border: 1px solid var(--border);
-  text-align: center;
-  min-width: 360px;
-  max-width: 420px;
-  box-shadow: var(--shadow-card-hover);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
 }
 
-.login-logo { width: 52px; height: 52px; margin-bottom: 20px; border-radius: 14px; }
+.login-brand { display: flex; align-items: center; gap: 9px; }
+.login-logo { width: 26px; height: 26px; border-radius: 7px; }
+.login-brand-name {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.login-brand-name .accent,
+.accent { color: var(--accent, #06b6d4); }
+
+.login-topbar-tag {
+  font-size: 12.5px;
+  color: var(--text-dim);
+  letter-spacing: -0.2px;
+}
+
+/* ---------- 본문 : 좌 로그인 / 우 카드 ---------- */
+.login-main {
+  display: grid;
+  grid-template-columns: minmax(380px, 460px) 1fr;
+  flex: 1;
+  align-items: stretch;
+}
+
+/* 왼쪽 로그인 패널 */
+.login-pane {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 64px 56px;
+  border-right: 1px solid var(--border);
+}
 
 .login-title {
-  font-size: 22px;
+  font-size: 30px;
   font-weight: 700;
-  color: var(--text-primary);
-  margin: 0 0 8px;
-  letter-spacing: -0.5px;
+  line-height: 1.25;
+  letter-spacing: -0.8px;
+  margin: 0 0 14px;
 }
 
 .login-subtitle {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-muted);
-  margin: 0 0 32px;
+  line-height: 1.6;
+  margin: 0 0 34px;
+  max-width: 360px;
   letter-spacing: -0.2px;
+}
+.login-subtitle strong {
+  color: var(--accent, #06b6d4);
+  font-weight: 700;
 }
 
 .login-google {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 11px;
   width: 100%;
-  padding: 13px 24px;
-  border-radius: var(--r-lg);
+  max-width: 340px;
+  padding: 14px 22px;
+  border-radius: var(--r-lg, 11px);
   border: 1px solid var(--border);
-  background: var(--bg-base);
+  background: var(--bg-surface);
   color: var(--text-primary);
   font-size: 14px;
   font-weight: 600;
-  font-family: var(--font-ui);
+  font-family: var(--font-ui, inherit);
   cursor: pointer;
-  transition: background var(--transition), border-color var(--transition);
+  transition: background var(--transition, .15s), border-color var(--transition, .15s);
 }
-
 .login-google:hover {
   background: var(--bg-active);
   border-color: var(--text-dim);
 }
-
-.login-google:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
+.login-google:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .login-error {
   margin-top: 16px;
-  color: var(--color-wrong);
+  color: var(--color-wrong, #ef4444);
   font-size: 13px;
   background: rgba(239, 68, 68, 0.08);
   border: 1px solid rgba(239, 68, 68, 0.2);
-  border-radius: var(--r-md);
+  border-radius: var(--r-md, 8px);
   padding: 8px 12px;
-  width: 100%;
+  max-width: 340px;
 }
 
-.landing-section-title {
-  text-align: center;
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin: 0 0 28px;
-  letter-spacing: -0.3px;
+.login-terms {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin: 16px 0 0;
+  letter-spacing: -0.2px;
 }
 
-.landing-features {
-  width: 100%;
-  max-width: 900px;
-  padding: 32px 24px;
-}
-
-.landing-feature-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
-}
-
-.landing-feature-card {
+/* 오른쪽 카드 영역 */
+.login-features {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  padding: 56px;
   background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  padding: 24px 20px;
-  text-align: center;
 }
 
-.landing-feature-icon {
-  font-size: 28px;
-  display: block;
-  margin-bottom: 12px;
+.login-features-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 6px;
 }
-
-.landing-feature-card h3 {
-  font-size: 15px;
+.login-features-head h2 {
+  font-size: 17px;
   font-weight: 700;
-  color: var(--text-primary);
-  margin: 0 0 8px;
-}
-
-.landing-feature-card p {
-  font-size: 13px;
-  color: var(--text-muted);
-  line-height: 1.5;
+  letter-spacing: -0.4px;
   margin: 0;
 }
-
-.landing-sample {
-  width: 100%;
-  max-width: 600px;
-  padding: 16px 24px 48px;
-}
-
-.landing-sample-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  padding: 24px;
-}
-
-.landing-sample-label {
-  display: inline-block;
+.login-features-head span {
   font-size: 12px;
-  font-weight: 700;
+  color: var(--text-dim);
+  letter-spacing: -0.2px;
+}
+
+/* 카드 : 썸네일(좌) + 텍스트(우) */
+.cap-card {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 18px;
+  align-items: center;
+  background: var(--bg-base);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg, 12px);
+  padding: 14px;
+  transition: background var(--transition, .15s);
+}
+.cap-card:hover { background: var(--bg-active); }
+
+/* 썸네일 슬롯 : 이미지 없으면 placeholder 캡션 표시 */
+.cap-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--bg-surface);
+}
+.cap-thumb::after {
+  content: attr(data-placeholder);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 8px;
+  font-size: 11px;
+  color: var(--text-dim);
+  letter-spacing: -0.2px;
+}
+.cap-thumb img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cap-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 6px;
+}
+.cap-meta { display: flex; align-items: center; gap: 10px; }
+.cap-num {
+  font-family: var(--font-mono, monospace);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent, #06b6d4);
+}
+.cap-tag {
+  font-size: 11px;
+  font-weight: 600;
   color: var(--accent, #06b6d4);
   background: rgba(6, 182, 212, 0.1);
-  border-radius: var(--r-md);
-  padding: 3px 10px;
-  margin-bottom: 12px;
+  border: 1px solid rgba(6, 182, 212, 0.22);
+  border-radius: 6px;
+  padding: 3px 9px;
+  letter-spacing: 0.3px;
 }
-
-.landing-sample-question {
-  font-size: 15px;
-  color: var(--text-primary);
-  line-height: 1.6;
-  margin: 0 0 12px;
-}
-
-.landing-sample-answer {
-  font-size: 13px;
-  color: var(--text-dim);
+.cap-title {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
   margin: 0;
+  color: var(--text-primary);
+}
+.cap-desc {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.55;
+  margin: 0;
+  letter-spacing: -0.2px;
 }
 
-.landing-footer {
-  width: 100%;
+.login-footer {
   text-align: center;
   font-size: 12px;
   color: var(--text-dim);
-  padding: 24px;
+  padding: 26px;
+  border-top: 1px solid var(--border);
+  letter-spacing: -0.2px;
 }
 
-@media (max-width: 640px) {
-  .landing-feature-grid {
-    grid-template-columns: 1fr;
+/* ---------- 반응형 ---------- */
+@media (max-width: 880px) {
+  .login-main { grid-template-columns: 1fr; }
+  .login-pane {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+    text-align: center;
   }
+  .login-pane .login-subtitle { margin-left: auto; margin-right: auto; }
+}
+
+@media (max-width: 520px) {
+  .login-pane, .login-features { padding: 40px 24px; }
+  .cap-card { grid-template-columns: 1fr; }
 }
