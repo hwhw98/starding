@@ -166,11 +166,11 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
           <div className="dk-answer-text">{question.answer}</div>
         </div>
       )}
-      {showExplanation && (
+      {/*showExplanation && (
         <div className="dk-explanation-box">
           <span className="dk-explanation-label">해설</span> {question.explanation || '해설 없음'}
         </div>
-      )}
+      )*/}
       <div className="dk-answer-row">
         <textarea
           className={`dk-answer-input ${isCorrect === true ? 'dk-input-ok' : ''} ${isCorrect === false ? 'dk-input-fail' : ''}`}
@@ -198,7 +198,7 @@ function ConceptCard({ concept, number, problemStates, onStateChange, userAnswer
   const [userInput, setUserInput] = useState(userAnswers?.[stateId] || '');
   const [isCorrect, setIsCorrect] = useState(null);
   const [showAnswer, setShowAnswer] = useState(false);
-  const [showExplanation, setShowExplanation] = useState(false);
+  //const [showExplanation, setShowExplanation] = useState(false);
   const currentState = problemStates?.[stateId];
 
   const handleCheck = () => {
