@@ -65,14 +65,14 @@ export default function SubscribePage({ onBack, userProfile }) {
       price: 4900,
       title: '다음 시험까지',
       period: `${examLabel(nextExam)} 시험일까지`,
-      desc: '전체 이론·기출·코딩테스트 무제한',
+      desc: '전체 이론·기출·코딩 학습 무제한',
     },
     afterExam && {
       id: 'full_after',
       price: 7500,
       title: '다다음 시험까지',
       period: `${examLabel(afterExam)} 시험일까지`,
-      desc: '전체 이론·기출·코딩테스트 무제한',
+      desc: '전체 이론·기출·코딩 학습 무제한',
     },
     {
       id: 'coding',
@@ -213,7 +213,7 @@ export default function SubscribePage({ onBack, userProfile }) {
             ))}
           </ul>
           <p className="subscribe-event-note">
-            각 항목 1회만 지급{isCodingPlan ? ' · 코딩연습 플랜은 친구 추천만 가능' : ''}
+            각 항목 1회만 지급 · 코딩연습 플랜은 친구 추천만 가능
           </p>
           <label className="subscribe-field-label" htmlFor="referral-email">
             추천 친구 이메일 {referralLocked ? <span className="optional">(등록 완료)</span> : <span className="optional">(선택 · 1회만 입력)</span>}

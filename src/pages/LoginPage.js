@@ -95,7 +95,7 @@ function LoginPage() {
         <div className="login-features">
           <div className="login-features-head">
             <h2>정처기Certy로 할 수 있는 것</h2>
-            <span>세 가지 학습 모드</span>
+            <span>학습 모드</span>
           </div>
 
           {CAPS.map((cap) => (
