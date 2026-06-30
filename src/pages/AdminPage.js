@@ -335,6 +335,12 @@ function AdminPage({ onBack, userName, refetch }) {
                     payload = { ...data, subscription_end: null };
                   }
                 }
+                if (tab === 'subscribe_requests' && data.referral_paid && !editRow.referral_paid && editRow.referral_email) {
+                  const { error: friendErr } = await supabase.from('users')
+                    .update({ referred_payback_used: true })
+                    .eq('email', editRow.referral_email);
+                  if (friendErr) showMsg('추천친구 계정 표시 실패: ' + friendErr.message);
+                }
                 const { error } = await supabase.from(tab).update(payload).eq('id', editRow.id);
                 if (error) showMsg('수정 실패: ' + error.message);
                 else { showMsg('수정 완료'); setEditRow(null); fetchRows(); refreshLists(); if (refetch) refetch(); }
@@ -968,7 +974,7 @@ function getColumns(tab) {
     hist_coding_quiz: ['id', 'coding_theory_id', 'exam', 'language', 'question', 'answer', 'explanation', 'is_active'],
     subscribe_requests: ['id', 'name', 'email', 'plan', 'referral_email', 'status', 'referral_paid', 'created_at'],
     exam_schedule: ['id', 'cert', 'exam_year', 'exam_round', 'exam_date', 'is_active'],
-    users: ['id', 'name', 'email', 'is_admin', 'is_subscribed', 'created_at'],
+    users: ['id', 'name', 'email', 'is_admin', 'is_subscribed', 'referred_payback_used', 'created_at'],
   };
   return cols[tab] || [];
 }
@@ -1034,6 +1040,7 @@ function getEditFields(tab) {
       { key: 'email', label: '이메일', type: 'text' },
       { key: 'is_admin', label: '관리자', type: 'checkbox' },
       { key: 'is_subscribed', label: '구독', type: 'checkbox' },
+      { key: 'referred_payback_used', label: '추천친구 페이백 받음', type: 'checkbox' },
     ],
   };
   return fields[tab] || [];
@@ -1074,7 +1081,7 @@ function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdi
             <tr key={r.id} className={r.is_active === false ? 'row-inactive' : ''}>
               {cols.map(c => (
                 <td key={c} className={c === 'question' || c === 'code' || c === 'body' || c === 'explanation' ? 'td-wide' : ''}>
-                  {c === 'is_active' || c === 'is_admin' || c === 'is_subscribed' || c === 'referral_paid'
+                  {c === 'is_active' || c === 'is_admin' || c === 'is_subscribed' || c === 'referral_paid' || c === 'referred_payback_used'
                     ? (r[c] ? '✓' : '✗')
                     : c === 'plan' ? planLabel(r[c])
                     : c === 'theory_id' ? fkLabel(r[c], theoryList)

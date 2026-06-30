@@ -93,6 +93,40 @@ body {
   color: var(--text-primary);
 }
 
+/* ── 콘텐츠 보호: 드래그/선택/인쇄 차단 ── */
+.main-area, .sidebar, .right-panel {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.main-area input, .main-area textarea,
+.sidebar input, .right-panel input, .right-panel textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+.main-area img, .sidebar img, .right-panel img {
+  -webkit-user-drag: none;
+  user-drag: none;
+  pointer-events: none;
+}
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  body::before {
+    content: '인쇄 및 PDF 저장은 지원되지 않습니다.';
+    visibility: visible;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 20px;
+    color: #000;
+    font-family: sans-serif;
+  }
+}
+
 /* ===========================
    Layout: sidebar + main
    =========================== */

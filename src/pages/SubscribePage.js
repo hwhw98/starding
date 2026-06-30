@@ -14,8 +14,6 @@ const CopyIcon = () => (
   </svg>
 );
 
-const referralKey = (userId) => `certy_referral_${userId || 'anon'}`;
-
 function examLabel(e) {
   if (!e) return '';
   if (e.exam_year && e.exam_round) return `${e.exam_year}년 ${e.exam_round}회`;
@@ -23,7 +21,7 @@ function examLabel(e) {
 }
 
 export default function SubscribePage({ onBack, userProfile }) {
-  const [savedReferral, setSavedReferral] = useState(() => localStorage.getItem(referralKey(userProfile?.id)) || '');
+  const [savedReferral, setSavedReferral] = useState('');
   const [referralEmail, setReferralEmail] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -43,6 +41,19 @@ export default function SubscribePage({ onBack, userProfile }) {
       .limit(2)
       .then(({ data }) => setExams(data || []));
   }, []);
+
+  // 추천 친구 잠금은 DB 기준: 기존 요청에 referral_email이 남아있으면 잠금.
+  // 관리자가 그 요청을 삭제하면 다음 조회 때 자동으로 다시 풀림.
+  useEffect(() => {
+    if (!userProfile?.id) return;
+    supabase.from('subscribe_requests')
+      .select('referral_email')
+      .eq('user_id', userProfile.id)
+      .not('referral_email', 'is', null)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .then(({ data }) => setSavedReferral((data && data[0]?.referral_email) || ''));
+  }, [userProfile?.id]);
 
   const nextExam = exams[0] || null;
   const afterExam = exams[1] || null;
@@ -122,7 +133,6 @@ export default function SubscribePage({ onBack, userProfile }) {
       return;
     }
     if (referral) {
-      localStorage.setItem(referralKey(userProfile?.id), referral);
       setSavedReferral(referral);
     }
     setSubmitted(true);

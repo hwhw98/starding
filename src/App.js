@@ -166,6 +166,29 @@ function App() {
     window.location.hash = '';
   };
 
+  // 콘텐츠 보호: 인쇄(Ctrl/Cmd+P) 차단, 드래그/우클릭 차단
+  useEffect(() => {
+    const blockPrint = (e) => {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 'P')) {
+        e.preventDefault();
+      }
+    };
+    const blockDrag = (e) => e.preventDefault();
+    const blockContextMenu = (e) => {
+      const tag = e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.target.closest('.main-area, .sidebar, .right-panel')) e.preventDefault();
+    };
+    window.addEventListener('keydown', blockPrint);
+    window.addEventListener('dragstart', blockDrag);
+    window.addEventListener('contextmenu', blockContextMenu);
+    return () => {
+      window.removeEventListener('keydown', blockPrint);
+      window.removeEventListener('dragstart', blockDrag);
+      window.removeEventListener('contextmenu', blockContextMenu);
+    };
+  }, []);
+
   useEffect(() => {
     const onMouseMove = (e) => {
       if (isResizing.current) {
