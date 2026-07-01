@@ -972,7 +972,7 @@ function getColumns(tab) {
     coding_theory: ['id', 'language', 'title', 'display_order', 'is_active'],
     coding_quiz: ['id', 'coding_theory_id', 'unit_title', 'language', 'level', 'code', 'answer', 'explanation', 'is_active'],
     hist_coding_quiz: ['id', 'coding_theory_id', 'exam', 'language', 'question', 'answer', 'explanation', 'is_active'],
-    subscribe_requests: ['id', 'name', 'email', 'plan', 'referral_email', 'status', 'referral_paid', 'created_at'],
+    subscribe_requests: ['id', 'name', 'email', 'depositor_name', 'plan', 'referral_email', 'status', 'referral_paid', 'created_at'],
     exam_schedule: ['id', 'cert', 'exam_year', 'exam_round', 'exam_date', 'is_active'],
     users: ['id', 'name', 'email', 'is_admin', 'is_subscribed', 'referred_payback_used', 'created_at'],
   };
