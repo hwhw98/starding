@@ -439,7 +439,7 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
     const maxOrder = contents.length > 0 ? Math.max(...contents.map(c => c.display_order)) : 0;
     const { data, error } = await supabase.from('theory_content').insert({
       section_id: section.id, heading: '새 항목', body: '', description: '', sub: '',
-      mnemonic: '', keywords: [], display_order: maxOrder + 1,
+      mnemonic: '', keywords: [], hist_keywords: [], display_order: maxOrder + 1,
     }).select().single();
     if (error) showMsg('추가 실패: ' + error.message);
     else {
@@ -558,6 +558,15 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
                         }} />
                     </div>
                     <div className="admin-field">
+                      <label>기출키워드 (JSON)</label>
+                      <textarea rows={2} className="field-code"
+                        value={typeof item.hist_keywords === 'string' ? item.hist_keywords : JSON.stringify(item.hist_keywords || [], null, 2)}
+                        onChange={e => {
+                          try { updateField(item.id, 'hist_keywords', JSON.parse(e.target.value)); }
+                          catch { updateField(item.id, 'hist_keywords', e.target.value); }
+                        }} />
+                    </div>
+                    <div className="admin-field">
                       <label>순서</label>
                       <input type="number" value={item.display_order ?? ''}
                         onChange={e => updateField(item.id, 'display_order', parseInt(e.target.value) || 0)} />
@@ -578,29 +587,49 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
       <div className="section-preview">
         <div className="section-preview-header">미리보기</div>
         <div className="section-preview-body">{(() => {
-          const highlightKw = (text, kws) => {
-            if (!kws || !kws.length || typeof text !== 'string') return text;
-            const sorted = [...kws].sort((a, b) => b.length - a.length);
-            const regex = new RegExp(`(${sorted.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
-            const kwLower = sorted.map(k => k.toLowerCase());
-            return text.split(regex).map((part, j) =>
-              kwLower.includes(part.toLowerCase()) ? <span key={j} className="dk-kw">{part}</span> : part
-            );
+          const highlightKw = (text, kws, histKws) => {
+            if (typeof text !== 'string') return text;
+            
+            const regularKws = Array.isArray(kws) ? kws : [];
+            const historyKws = Array.isArray(histKws) ? histKws : [];
+            
+            if (!regularKws.length && !historyKws.length) return text;
+
+            // 매칭 오류를 방지하기 위해 글자 수가 긴 키워드 순으로 정렬합집니다.
+            const allKws = [...regularKws, ...historyKws].sort((a, b) => b.length - a.length);
+            const uniqueKws = [...new Set(allKws)].filter(Boolean);
+            
+            if (!uniqueKws.length) return text;
+
+            const regex = new RegExp(`(${uniqueKws.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
+            const regLower = regularKws.map(k => k.toLowerCase());
+            const histLower = historyKws.map(k => k.toLowerCase());
+
+            return text.split(regex).map((part, j) => {
+              const partLower = part.toLowerCase();
+              if (histLower.includes(partLower)) {
+                return <span key={j} className="dk-hist-kw">{part}</span>; // 기출 키워드 스타일
+              } else if (regLower.includes(partLower)) {
+                return <span key={j} className="dk-kw">{part}</span>; // 일반 키워드 스타일
+              }
+              return part;
+            });
           };
-          const renderPreviewInline = (text, kws) => {
+          // 인자에 histKws 추가하고 내부 highlightKw 호출할 때 다 넘겨줍니다.
+          const renderPreviewInline = (text, kws, histKws) => { 
             if (!text) return null;
             return text.split(/(<small>[\s\S]*?<\/small>|<big>[\s\S]*?<\/big>|<label>[\s\S]*?<\/label>|<sub>[\s\S]*?<\/sub>)/g).map((p, i) => {
               if (p.startsWith('<small>') && p.endsWith('</small>'))
-                return <span key={i} style={{ fontSize: '0.85em', color: 'var(--text-muted)' }}>{highlightKw(p.slice(7, -8), kws)}</span>;
+                return <span key={i} style={{ fontSize: '0.85em', color: 'var(--text-muted)' }}>{highlightKw(p.slice(7, -8), kws, histKws)}</span>;
               if (p.startsWith('<big>') && p.endsWith('</big>'))
-                return <span key={i} style={{ fontSize: '1.15em', fontWeight: 600 }}>{highlightKw(p.slice(5, -6), kws)}</span>;
+                return <span key={i} style={{ fontSize: '1.15em', fontWeight: 600 }}>{highlightKw(p.slice(5, -6), kws, histKws)}</span>;
               if (p.startsWith('<label>') && p.endsWith('</label>'))
                 return <span key={i} className="dk-content-label">{p.slice(7, -8)}</span>;
               if (p.startsWith('<sub>') && p.endsWith('</sub>'))
-                return <span key={i} className="dk-sub-text">{highlightKw(p.slice(5, -6), kws)}</span>;
-              return <React.Fragment key={i}>{highlightKw(p, kws)}</React.Fragment>;
+                return <span key={i} className="dk-sub-text">{highlightKw(p.slice(5, -6), kws, histKws)}</span>;
+              return <React.Fragment key={i}>{highlightKw(p, kws, histKws)}</React.Fragment>;
             });
-          };
+          };  
           return (<>
           <h3 className="dk-section-title">{title}</h3>
           <div className="dk-theory-body">
@@ -611,6 +640,7 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
                     {c.heading}
                     {c.description && <div className="dk-sub-desc">{c.description.split('\n').map((line, li) => <div key={li} className="dk-sub-line">{renderPreviewInline(line, c.keywords)}</div>)}</div>}
                     {c.sub && <div className="dk-sub-line dk-sub-sub">{renderPreviewInline(c.sub, c.keywords)}</div>}
+                    {c.body && <PreviewBody body={c.body} keywords={c.keywords} histKeywords={c.hist_keywords} />}
                   </h4>
                 )}
                 {c.mnemonic && (
@@ -631,26 +661,28 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
   );
 }
 
-function PreviewBody({ body, keywords }) {
+function PreviewBody({ body, keywords, histKeywords }) { // <-- histKeywords 추가
   if (!body) return null;
   const kws = Array.isArray(keywords) ? keywords : [];
+  const histKws = Array.isArray(histKeywords) ? histKeywords : []; // <-- 추가
+  
   const renderText = (text) => {
     if (typeof text !== 'string') return text;
     const parts = text.split(/(<small>|<\/small>|<big>|<\/big>|<label>[^<]*<\/label>|<sub>[^<]*<\/sub>)/g);
     let small = false, big = false;
     return parts.map((part, i) => {
-      if (part.startsWith('<label>') && part.endsWith('</label>'))
-        return <span key={i} className="dk-content-label">{part.slice(7, -8)}</span>;
-      if (part.startsWith('<sub>') && part.endsWith('</sub>'))
-        return <span key={i} className="dk-sub-text">{part.slice(5, -6)}</span>;
-      if (part === '<small>') { small = true; return null; }
-      if (part === '</small>') { small = false; return null; }
-      if (part === '<big>') { big = true; return null; }
-      if (part === '</big>') { big = false; return null; }
-      const highlighted = kws.length
-        ? part.split(new RegExp(`(${kws.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'g')).map((p, j) =>
-            kws.includes(p) ? <span key={`${i}-${j}`} className="dk-kw">{p}</span> : p
-          )
+      // ... (중략: 라벨 및 스몰, 빅 태그 flag 스위칭 기존 코드 유지) ...
+
+      // ★ 키워드 하이라이트 코드를 이 패턴으로 변경합니다.
+      const allKws = [...kws, ...histKws].sort((a, b) => b.length - a.length);
+      const uniqueKws = [...new Set(allKws)].filter(Boolean);
+      
+      const highlighted = uniqueKws.length
+        ? part.split(new RegExp(`(${uniqueKws.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'g')).map((p, j) => {
+            if (histKws.includes(p)) return <span key={`${i}-${j}`} className="dk-hist-kw">{p}</span>;
+            if (kws.includes(p)) return <span key={`${i}-${j}`} className="dk-kw">{p}</span>;
+            return p;
+          })
         : part;
       if (small) return <span key={i} style={{ fontSize: '0.85em', color: 'var(--text-muted)' }}>{highlighted}</span>;
       if (big) return <span key={i} style={{ fontSize: '1.15em', fontWeight: 600 }}>{highlighted}</span>;

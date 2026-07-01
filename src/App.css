@@ -1344,11 +1344,19 @@ body {
 }
 
 .dk-kw {
-  color: #a6c712;
+  /*color: #a6c712; */
   font-weight: 600;
   /*background: rgba(196, 255, 78, 0.15);*/
   padding: 0 3px;
   border-radius: 3px;
+}
+
+/* 기출 키워드 전용 CSS 스타일 */
+.dk-hist-kw {
+  color: #efab44;       /* 기출 키워드는 빨간색/주황색 계열로 구별 */
+  font-weight: 700;     /* 글씨 굵기를 더 두껍게 설정 */
+  border-radius: 3px;
+  padding: 0 2px;
 }
 
 .dk-mnemonic {
