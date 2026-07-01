@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useData } from '../DataContext';
 import { ProblemCard } from './CodingPage';
-import { highlightKeywords } from '../utils/renderHelpers';
+import { highlightKeywords, parseMultiAnswer, checkMultiAnswer } from '../utils/renderHelpers';
 
 
 function QuizCard({ question, number, stateId, problemStates, onStateChange, userAnswers, saveUserAnswer }) {
@@ -113,8 +113,16 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
     return elements;
   };
 
+  const multiWords = parseMultiAnswer(question.answer);
+
   const handleCheck = () => {
     if (isCorrect !== null) { setIsCorrect(null); return; }
+    if (multiWords) {
+      const correct = checkMultiAnswer(userAnswer, multiWords);
+      setIsCorrect(correct);
+      onStateChange(stateId, correct ? 'correct' : 'wrong');
+      return;
+    }
     const userNorm = normalize(userAnswer);
     const answerNorm = normalize(question.answer);
     let correct = userNorm === answerNorm;
@@ -163,7 +171,9 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
       {showAnswer && (
         <div className="dk-answer-reveal">
           <div className="dk-answer-label">정답</div>
-          <div className="dk-answer-text">{question.answer}</div>
+          <div className="dk-answer-text">
+            {multiWords ? `포함 단어(모두 포함 시 정답): ${multiWords.join(', ')}` : question.answer}
+          </div>
         </div>
       )}
       {/*showExplanation && (
@@ -201,14 +211,18 @@ function ConceptCard({ concept, number, problemStates, onStateChange, userAnswer
   //const [showExplanation, setShowExplanation] = useState(false);
   const currentState = problemStates?.[stateId];
 
+  const multiWords = parseMultiAnswer(concept.answer);
+
   const handleCheck = () => {
     if (isCorrect !== null) { setIsCorrect(null); return; }
     const trimmed = userInput.trim();
     if (!trimmed) return;
     saveUserAnswer?.(stateId, trimmed);
-    const correct = concept.answer.split('\n').some(a =>
-      trimmed.replace(/\s/g, '').toLowerCase().includes(a.replace(/[()（）]/g, '').replace(/\s/g, '').toLowerCase().slice(0, 4))
-    );
+    const correct = multiWords
+      ? checkMultiAnswer(trimmed, multiWords)
+      : concept.answer.split('\n').some(a =>
+          trimmed.replace(/\s/g, '').toLowerCase().includes(a.replace(/[()（）]/g, '').replace(/\s/g, '').toLowerCase().slice(0, 4))
+        );
     setIsCorrect(correct);
     onStateChange?.(stateId, correct ? 'correct' : 'wrong');
   };
@@ -231,7 +245,9 @@ function ConceptCard({ concept, number, problemStates, onStateChange, userAnswer
       {showAnswer && (
         <div className="dk-answer-reveal">
           <div className="dk-answer-label">정답</div>
-          <div className="dk-answer-text">{concept.answer}</div>
+          <div className="dk-answer-text">
+            {multiWords ? `포함 단어(모두 포함 시 정답): ${multiWords.join(', ')}` : concept.answer}
+          </div>
         </div>
       )}
       {/*concept.explanation && (

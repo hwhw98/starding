@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useData } from '../DataContext';
-import { highlightKeywords } from '../utils/renderHelpers';
+import { highlightKeywords, parseMultiAnswer, checkMultiAnswer } from '../utils/renderHelpers';
 
 function splitLineComment(line, language) {
   const cIdx = line.indexOf('//');
@@ -41,8 +41,16 @@ export function ProblemCard({ problem, index, stateId, problemStates, onStateCha
   const [showAnswer, setShowAnswer] = useState(false);
   const [showExplanation, setShowExplanation] = useState(false);
 
+  const multiWords = parseMultiAnswer(problem.answer);
+
   const handleCheck = () => {
     if (isCorrect !== null) { setIsCorrect(null); return; }
+    if (multiWords) {
+      const correct = checkMultiAnswer(userAnswer, multiWords);
+      setIsCorrect(correct);
+      onStateChange(stateId, correct ? 'correct' : 'wrong');
+      return;
+    }
     let ua = userAnswer.trim();
     let ans = problem.answer.trim();
     if (!ans.includes('\n')) {
@@ -112,7 +120,9 @@ export function ProblemCard({ problem, index, stateId, problemStates, onStateCha
       {showAnswer && (
         <div className="dk-answer-reveal">
           <div className="dk-answer-label">정답</div>
-          <div className="dk-answer-text">{problem.answer.trim()}</div>
+          <div className="dk-answer-text">
+            {multiWords ? `포함 단어(모두 포함 시 정답): ${multiWords.join(', ')}` : problem.answer.trim()}
+          </div>
         </div>
       )}
       {showExplanation && hasExplanation && (

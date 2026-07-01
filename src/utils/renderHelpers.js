@@ -1,5 +1,24 @@
 import React from 'react';
 
+// ── 다중단어정답 ──
+// answer 필드가 "다중단어정답: 계산, 기능, 소프트웨어" 형식이면,
+// 입력에 그 단어들이 "모두 포함"되어 있으면 정답 처리. 아니면 일반 정답과 동일하게 채점.
+const MULTI_ANSWER_PREFIX = /^\s*다중단어정답\s*[:：]/;
+
+export function parseMultiAnswer(answer) {
+  if (typeof answer !== 'string' || !MULTI_ANSWER_PREFIX.test(answer)) return null;
+  const words = answer.replace(MULTI_ANSWER_PREFIX, '')
+    .split(/[,，、\n]+/).map(w => w.trim()).filter(Boolean);
+  return words.length ? words : null;
+}
+
+// 입력에 words 가 전부 포함되면 true (공백 무시, 대소문자 무시)
+export function checkMultiAnswer(userInput, words) {
+  const norm = (s) => (s || '').replace(/\s/g, '').toLowerCase();
+  const u = norm(userInput);
+  return words.length > 0 && words.every(w => u.includes(norm(w)));
+}
+
 export function highlightKeywords(text, keywords, keyBase = 'kw', histKeywords = []) {
   const reg = Array.isArray(keywords) ? keywords : [];
   const hist = Array.isArray(histKeywords) ? histKeywords : [];

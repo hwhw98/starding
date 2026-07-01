@@ -1229,6 +1229,9 @@ function FormFields({ fields, data, setData, theoryList, sectionList, codingTheo
             <GrowTextarea minRows={4} value={data[f.key] || ''}
               onChange={e => setData({ ...data, [f.key]: e.target.value })} />
           )}
+          {f.type === 'textarea' && f.key === 'answer' && (
+            <div className="field-hint">다중단어정답: 입력에 특정 단어들이 모두 포함되면 정답 처리하려면 → <code>다중단어정답: 계산, 기능, 소프트웨어</code> 형식으로 입력</div>
+          )}
           {f.type === 'code' && (
             <GrowTextarea minRows={8} className="field-code" value={data[f.key] || ''}
               onChange={e => setData({ ...data, [f.key]: e.target.value })} />
