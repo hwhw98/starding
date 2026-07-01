@@ -28,7 +28,7 @@ export function ProblemCard({ problem, index, stateId, problemStates, onStateCha
   const [userAnswer, setUserAnswer] = useState((userAnswers && userAnswers[stateId]) || '');
   const [isCorrect, setIsCorrect] = useState(null);
   const [showAnswer, setShowAnswer] = useState(false);
-  //const [showExplanation, setShowExplanation] = useState(false);
+  const [showExplanation, setShowExplanation] = useState(false);
 
   const handleCheck = () => {
     if (isCorrect !== null) { setIsCorrect(null); return; }
@@ -103,11 +103,11 @@ export function ProblemCard({ problem, index, stateId, problemStates, onStateCha
           <div className="dk-answer-text">{problem.answer.trim()}</div>
         </div>
       )}
-      {/*showExplanation && problem.explanation && (
+      {showExplanation && problem.explanation && (
         <div className="dk-explanation-box">
           <span className="dk-explanation-label">해설</span> {problem.explanation}
         </div>
-      )*/}
+      )}
 
       <div className="dk-answer-row">
         <textarea
@@ -130,11 +130,11 @@ export function ProblemCard({ problem, index, stateId, problemStates, onStateCha
         <button className="dk-btn-show-answer" onClick={() => setShowAnswer(!showAnswer)}>
           {showAnswer ? '숨기기' : '정답'}
         </button>
-        {/*problem.explanation && (
+        {problem.explanation && (
           <button className="dk-btn-explanation" onClick={() => setShowExplanation(!showExplanation)}>
             {showExplanation ? '숨기기' : '해설'}
           </button>
-        )*/}
+        )}
         <button className="dk-btn-check" onClick={handleCheck}>확인</button>
       </div>
 
