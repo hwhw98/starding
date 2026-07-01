@@ -95,8 +95,10 @@ export default function SubscribePage({ onBack, userProfile }) {
 
   useEffect(() => {
     if (exams.length === 0) return;
-    if (!plans.some(p => p.id === selectedPlan)) {
-      setSelectedPlan(plans[0].id);
+
+    // 다가오는 시험이 2개 미만(0개 또는 1개)인데 'full_after'(다다음 시험까지)가 선택되어 있다면 보정
+    if (exams.length < 2 && selectedPlan === 'full_after') {
+      setSelectedPlan('full_next'); // 또는 'coding' 등 존재하는 첫 플랜 id
     }
   }, [exams, selectedPlan]);
 
