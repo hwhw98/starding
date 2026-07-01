@@ -85,12 +85,17 @@ export default function SubscribePage({ onBack, userProfile }) {
     },
   ].filter(Boolean);
 
+// 선택된 플랜이 사라졌으면(시험 1개뿐) 첫 플랜으로 보정
   useEffect(() => {
-    if (exams.length === 0) return;
-    if (!plans.some(p => p.id === selectedPlan)) {
+    // 시험 데이터를 아직 못 받아왔거나 플랜 목록이 없으면 기다림
+    if (exams.length === 0 || plans.length === 0) return;
+
+    // 현재 선택된 플랜이 사용 가능한 플랜 목록에 없다면, 첫 번째 사용 가능한 플랜으로 자동 변경
+    const isValidPlan = plans.some(p => p.id === selectedPlan);
+    if (!isValidPlan) {
       setSelectedPlan(plans[0].id);
     }
-  }, [exams, selectedPlan]);
+  }, [exams]); // 👈 의존성 배열에 'exams'만 남겨두어 시험 데이터가 로드될 때 딱 한 번만 검사하도록 제한합니다.
 
   const current = plans.find(p => p.id === selectedPlan) || plans[0];
   const referralLocked = !!savedReferral;
