@@ -23,6 +23,7 @@ function examLabel(e) {
 export default function SubscribePage({ onBack, userProfile }) {
   const [savedReferral, setSavedReferral] = useState('');
   const [referralEmail, setReferralEmail] = useState('');
+  const [depositorName, setDepositorName] = useState(''); // 👈 입금자명 상태 추가
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -41,13 +42,11 @@ export default function SubscribePage({ onBack, userProfile }) {
       .limit(2)
       .then(({ data, error }) => {
       console.log('exam error:', error);
-      console.log('exam data:', data);   // ← 이거 추가
+      console.log('exam data:', data);
       setExams(data || []);
     });
   }, []);
 
-  // 추천 친구 잠금은 DB 기준: 기존 요청에 referral_email이 남아있으면 잠금.
-  // 관리자가 그 요청을 삭제하면 다음 조회 때 자동으로 다시 풀림.
   useEffect(() => {
     if (!userProfile?.id) return;
     supabase.from('subscribe_requests')
@@ -62,7 +61,6 @@ export default function SubscribePage({ onBack, userProfile }) {
   const nextExam = exams[0] || null;
   const afterExam = exams[1] || null;
 
-  // 플랜 목록 (다다음 플랜은 다가오는 시험이 2개 이상일 때만)
   const plans = [
     nextExam && {
       id: 'full_next',
@@ -87,23 +85,16 @@ export default function SubscribePage({ onBack, userProfile }) {
     },
   ].filter(Boolean);
 
-  console.log('plans:', plans);          // ← 추가
-  console.log('selectedPlan:', selectedPlan);
-
-  // 선택된 플랜이 사라졌으면(시험 1개뿐) 첫 플랜으로 보정
   useEffect(() => {
-  // 시험 데이터를 아직 못 받아왔으면 기다림
-  if (exams.length === 0) return;
-
-  if (!plans.some(p => p.id === selectedPlan)) {
-    setSelectedPlan(plans[0].id);
-  }
-}, [exams, selectedPlan]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (exams.length === 0) return;
+    if (!plans.some(p => p.id === selectedPlan)) {
+      setSelectedPlan(plans[0].id);
+    }
+  }, [exams, selectedPlan]);
 
   const current = plans.find(p => p.id === selectedPlan) || plans[0];
   const referralLocked = !!savedReferral;
 
-  // 페이백: 각 1,000원, 1회씩. 코딩연습 플랜은 친구추천만 가능
   const isCodingPlan = selectedPlan === 'coding';
   const paybacks = isCodingPlan
     ? [{ label: '친구 추천', amount: 1000 }]
@@ -119,23 +110,31 @@ export default function SubscribePage({ onBack, userProfile }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      // clipboard unavailable — ignore
+      // ignore
     }
   };
 
   const handleSubmit = async () => {
+    if (!depositorName.trim()) { // 👈 유효성 검사 추가
+      setError('실제 입금하시는 분의 성함을 입력해주세요.');
+      return;
+    }
+    
     if (submitting) return;
     setSubmitting(true);
     setError('');
     const referral = referralLocked ? null : (referralEmail.trim() || null);
+    
     const { error: insertError } = await supabase.from('subscribe_requests').insert({
       user_id: userProfile?.id,
       name: userProfile?.name,
       email: userProfile?.email,
       plan: selectedPlan,
       referral_email: referral,
+      depositor_name: depositorName.trim(), // 👈 DB 필드와 매칭하여 저장
       status: 'pending',
     });
+    
     setSubmitting(false);
     if (insertError) {
       setError('요청 등록에 실패했어요. 잠시 후 다시 시도해주세요.');
@@ -203,8 +202,24 @@ export default function SubscribePage({ onBack, userProfile }) {
               <span className="subscribe-bank-val">{BANK_INFO.holder}</span>
             </div>
           </div>
+
+          {/* 👈 입금자명 입력 필드 새로 조립 배치 */}
+          <div style={{ marginTop: '16px' }}>
+            <label className="subscribe-field-label" htmlFor="depositor-name">
+              입금자명 <span className="required" style={{ color: '#dc2626' }}>*</span>
+            </label>
+            <input
+              id="depositor-name"
+              type="text"
+              className="subscribe-input"
+              placeholder="실제 입금자 성함을 입력하세요"
+              value={depositorName}
+              onChange={(e) => setDepositorName(e.target.value)}
+            />
+          </div>
+
           {current && (
-            <p className="subscribe-note">
+            <p className="subscribe-note" style={{ marginTop: '12px' }}>
               위 계좌로 <strong>{current.price.toLocaleString()}원</strong>({current.title})을 입금해주시면 확인 후 활성화됩니다.
             </p>
           )}

@@ -90,7 +90,7 @@ export default function MemoPanel() {
       />
       
       {/* 하단 버튼 및 상태 표시 레이아웃 */}
-      <div className="memo-actions" style={{ display: 'flex', gap: '6px', marginTop: '8px', alignItems: 'center' }}>
+      <div className="memo-actions" style={{ display: 'flex', gap: '6px', marginTop: '8px', alignItems: 'center', padding: '1px 5px' }}>
         
         {/* 1. 저장하기 버튼 */}
         <button 
