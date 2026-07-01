@@ -105,7 +105,9 @@ export function ProblemCard({ problem, index, stateId, problemStates, onStateCha
       )}
       {showExplanation && problem.explanation && (
         <div className="dk-explanation-box">
-          <span className="dk-explanation-label">해설</span> {problem.explanation}
+          <span className="dk-explanation-label">해설</span>
+          <br /> 
+          {problem.explanation}
         </div>
       )}
 
