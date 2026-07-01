@@ -23,13 +23,21 @@ function examLabel(e) {
 export default function SubscribePage({ onBack, userProfile }) {
   const [savedReferral, setSavedReferral] = useState('');
   const [referralEmail, setReferralEmail] = useState('');
-  const [depositorName, setDepositorName] = useState(''); // 👈 입금자명 상태 추가
+  // 1. 입금자명 상태 추가 (초기값은 로그인한 유저의 이름)
+  const [depositorName, setDepositorName] = useState(''); 
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   const [exams, setExams] = useState([]);
   const [selectedPlan, setSelectedPlan] = useState('full_next');
+
+  // 유저 프로필이 로드되면 입금자명 기본값 채워주기
+  useEffect(() => {
+    if (userProfile?.name) {
+      setDepositorName(userProfile.name);
+    }
+  }, [userProfile]);
 
   useEffect(() => {
     const today = new Date().toISOString().slice(0, 10);
@@ -41,10 +49,10 @@ export default function SubscribePage({ onBack, userProfile }) {
       .order('exam_date', { ascending: true })
       .limit(2)
       .then(({ data, error }) => {
-      console.log('exam error:', error);
-      console.log('exam data:', data);
-      setExams(data || []);
-    });
+        console.log('exam error:', error);
+        console.log('exam data:', data);
+        setExams(data || []);
+      });
   }, []);
 
   useEffect(() => {
@@ -85,17 +93,12 @@ export default function SubscribePage({ onBack, userProfile }) {
     },
   ].filter(Boolean);
 
-// 선택된 플랜이 사라졌으면(시험 1개뿐) 첫 플랜으로 보정
   useEffect(() => {
-    // 시험 데이터를 아직 못 받아왔거나 플랜 목록이 없으면 기다림
-    if (exams.length === 0 || plans.length === 0) return;
-
-    // 현재 선택된 플랜이 사용 가능한 플랜 목록에 없다면, 첫 번째 사용 가능한 플랜으로 자동 변경
-    const isValidPlan = plans.some(p => p.id === selectedPlan);
-    if (!isValidPlan) {
+    if (exams.length === 0) return;
+    if (!plans.some(p => p.id === selectedPlan)) {
       setSelectedPlan(plans[0].id);
     }
-  }, [exams]); // 👈 의존성 배열에 'exams'만 남겨두어 시험 데이터가 로드될 때 딱 한 번만 검사하도록 제한합니다.
+  }, [exams, selectedPlan]);
 
   const current = plans.find(p => p.id === selectedPlan) || plans[0];
   const referralLocked = !!savedReferral;
@@ -120,23 +123,26 @@ export default function SubscribePage({ onBack, userProfile }) {
   };
 
   const handleSubmit = async () => {
-    if (!depositorName.trim()) { // 👈 유효성 검사 추가
-      setError('실제 입금하시는 분의 성함을 입력해주세요.');
+    if (submitting) return;
+    
+    // 입금자명 유효성 검사 추가
+    if (!depositorName.trim()) {
+      setError('입금자명을 입력해주세요.');
       return;
     }
-    
-    if (submitting) return;
+
     setSubmitting(true);
     setError('');
     const referral = referralLocked ? null : (referralEmail.trim() || null);
     
+    // 3. DB insert 시 depositor_name 추가
     const { error: insertError } = await supabase.from('subscribe_requests').insert({
       user_id: userProfile?.id,
       name: userProfile?.name,
       email: userProfile?.email,
       plan: selectedPlan,
       referral_email: referral,
-      depositor_name: depositorName.trim(), // 👈 DB 필드와 매칭하여 저장
+      depositor_name: depositorName.trim(), // ← 추가된 부분
       status: 'pending',
     });
     
@@ -208,18 +214,19 @@ export default function SubscribePage({ onBack, userProfile }) {
             </div>
           </div>
 
-          {/* 👈 입금자명 입력 필드 새로 조립 배치 */}
-          <div style={{ marginTop: '16px' }}>
-            <label className="subscribe-field-label" htmlFor="depositor-name">
-              입금자명 <span className="required" style={{ color: '#dc2626' }}>*</span>
+          {/* 2. 입금자명 입력 필드 추가 */}
+          <div className="subscribe-depositor-box" style={{ marginTop: '16px' }}>
+            <label className="subscribe-field-label" htmlFor="depositor-name" style={{ display: 'block', marginBottom: '6px', fontWeight: '500' }}>
+              입금자명 <span className="required" style={{ color: '#ff4d4f' }}>*</span>
             </label>
             <input
               id="depositor-name"
               type="text"
               className="subscribe-input"
-              placeholder="실제 입금자 성함을 입력하세요"
+              placeholder="실제 송금하시는 분의 이름을 입력하세요"
               value={depositorName}
               onChange={(e) => setDepositorName(e.target.value)}
+              style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #ccc', boxSizing: 'border-box' }}
             />
           </div>
 
@@ -261,7 +268,7 @@ export default function SubscribePage({ onBack, userProfile }) {
           )}
         </section>
 
-        {error && <div className="subscribe-error">{error}</div>}
+        {error && <div className="subscribe-error" style={{ color: '#ff4d4f', marginBottom: '12px' }}>{error}</div>}
 
         {submitted ? (
           <div className="subscribe-submitted">입금 확인 요청이 접수되었어요. 확인 후 구독이 활성화됩니다.</div>
