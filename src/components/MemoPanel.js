@@ -69,7 +69,7 @@ export default function MemoPanel() {
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: '4px',
+    padding: '2px',
     borderRadius: 'var(--r-sm)',
     border: '1px solid var(--border)',
     background: 'none',
@@ -99,7 +99,7 @@ export default function MemoPanel() {
           title="저장하기"
           style={iconBtnStyle}
         >
-          <svg className="btn-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor" style={{ width: '20px', height: '20px' }}>
+          <svg className="btn-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor" style={{ width: '24px', height: '24px' }}>
             <path d="M480-480ZM240-120q-33 0-56.5-23.5T160-200v-560q0-33 23.5-56.5T240-840h480q33 0 56.5 23.5T830-760v560q0-33-23.5-56.5T720-120H240Zm0-80h240v-80H240v80Zm0-160h240l-120-120-120 120Zm0-120ZM240-760v400h480v-400H240Z"/>
           </svg>
         </button>
@@ -111,7 +111,7 @@ export default function MemoPanel() {
           title="불러오기"
           style={iconBtnStyle}
         >
-          <svg className="btn-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor" style={{ width: '20px', height: '20px' }}>
+          <svg className="btn-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor" style={{ width: '24px', height: '24px' }}>
             <path d="M240-120q-33 0-56.5-23.5T160-200v-560q0-33 23.5-56.5T240-840h480q33 0 56.5 23.5T800-760v200h-80v-200H240v560h480v-200h80v200q0-33-23.5-56.5T720-120H240Zm280-200-56-56 103-104H400v-80h167L464-664l56-56 200 200-200 200Z"/>
           </svg>
         </button>
