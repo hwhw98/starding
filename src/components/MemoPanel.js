@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { supabase } from './supabaseClient'; // 본인의 supabase client 경로
+import { supabase } from '../config/supabaseClient'; // 본인의 supabase client 경로
 
 export default function MemoPanel() {
   const [text, setText] = useState('');
