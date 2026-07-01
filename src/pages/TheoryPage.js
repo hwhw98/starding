@@ -636,14 +636,14 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
       unit.problems.forEach(p => {
         const stateId = `cp-${unit.id}-${p.id}`;
         if (isStarred(stateId)) {
-          wrongCoding.push({ problem: p, stateId });
+          wrongCoding.push({ problem: p, stateId, language: unit.language });
         }
       });
     });
     histCoding.chapters.forEach(ch => {
       const stateId = `hc-${ch.id}-1`;
       if (isStarred(stateId)) {
-        wrongCoding.push({ problem: ch.questions[0], stateId });
+        wrongCoding.push({ problem: ch.questions[0], stateId, language: ch.language });
       }
     });
 
@@ -744,7 +744,7 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
             <div className="dk-problems-grid">
               {codingDisplay.map((item, idx) => (
                 <div key={item.stateId} className="dk-quiz-card-wrapper">
-                  <ProblemCard problem={item.problem} index={idx}
+                  <ProblemCard problem={item.problem} index={idx} language={item.language}
                     stateId={item.stateId} problemStates={problemStates} onStateChange={onStateChange}
                     userAnswers={userAnswers} saveUserAnswer={saveUserAnswer} />
                   {unstarProblem && (

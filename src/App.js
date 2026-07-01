@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import './App.css';
 import { useData } from './DataContext';
 import TheoryContent from './pages/TheoryPage';
-import CodingContent, { getHistForTheory } from './pages/CodingPage';
+import CodingContent from './pages/CodingPage';
 import CodeRunner from './components/CodeRunner';
 import MemoPanel from './components/MemoPanel';
 import AdminPage from './pages/AdminPage';
@@ -22,7 +22,7 @@ const codingGroups = [
 ];
 
 function buildProblemLists(data) {
-  const { quizData, codingData, codingTheory, histCoding, unitNames, quizUnitMap } = data;
+  const { quizData, codingData, histCoding, unitNames, quizUnitMap } = data;
 
   const theoryProblemList = [];
   unitNames.forEach((_, ui) => {
@@ -42,29 +42,11 @@ function buildProblemLists(data) {
       codingProblemList.push({ id: `cp-${unit.id}-${p.id}`, unitId: unit.id, pId: p.id });
     });
   });
-  const histAdded = new Set();
-  codingTheory.chapters.filter(ch => !ch.title.includes('개요')).forEach(theoryCh => {
-    const related = getHistForTheory(theoryCh.id, histCoding);
-    const byLang = {};
-    related.forEach(hCh => {
-      const l = hCh.language || 'c';
-      if (!byLang[l]) byLang[l] = [];
-      byLang[l].push(hCh);
-    });
-    Object.values(byLang).forEach(group => {
-      group.forEach(hCh => {
-        if (!histAdded.has(hCh.id)) {
-          codingProblemList.push({ id: `hc-${hCh.id}-1`, chId: hCh.id });
-          histAdded.add(hCh.id);
-        }
-      });
-    });
-  });
-  histCoding.chapters.forEach(ch => {
-    if (!histAdded.has(ch.id)) {
+  // 실제 "코딩 기출문제" 화면(CodingPage 'hist' 모드)과 동일하게 C->Java->Python 순, 각 언어 내 원래 순서로 나열
+  ['c', 'java', 'python'].forEach(lang => {
+    histCoding.chapters.filter(ch => (ch.language || 'c') === lang).forEach(ch => {
       codingProblemList.push({ id: `hc-${ch.id}-1`, chId: ch.id });
-      histAdded.add(ch.id);
-    }
+    });
   });
 
   return { theoryProblemList, codingProblemList };

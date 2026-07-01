@@ -2,29 +2,40 @@ import React, { useState } from 'react';
 import { useData } from '../DataContext';
 import { highlightKeywords } from '../utils/renderHelpers';
 
-function buildHistAssignment(histCoding) {
-  const histAssignment = {};
-  histCoding.chapters.forEach(ch => {
-    if (ch.language === 'python') { histAssignment[ch.id] = 8; return; }
-    if (ch.language === 'java') { histAssignment[ch.id] = 7; return; }
-    const q = ch.questions[0]?.question || '';
-    if (/struct\s|구조체/.test(q)) { histAssignment[ch.id] = 5; return; }
-    if (/포인터|배열|int\s*\*|char\s*\*|void\s*\*|\*\*\w|&\w+\[|\w+\s*\[\s*\d/.test(q)) { histAssignment[ch.id] = 4; return; }
-    const fnDefs = (q.match(/\b(int|void|char|float|double|long)\s+\w+\s*\(/g) || []).length;
-    if (fnDefs >= 2 || /재귀|recursion/i.test(q)) { histAssignment[ch.id] = 6; return; }
-    if (/\bfor\s*\(|\bwhile\s*\(|\bif\s*\(|\bif\s*\b|\bswitch\s*\(|제어/.test(q)) { histAssignment[ch.id] = 3; return; }
-    if (/printf|scanf|print|입출력/.test(q)) { histAssignment[ch.id] = 2; return; }
-    histAssignment[ch.id] = 3;
+function splitLineComment(line, language) {
+  const cIdx = line.indexOf('//');
+  const hashIdx = language === 'python' ? line.indexOf('#') : -1;
+  if (cIdx >= 0 && hashIdx >= 0) return Math.min(cIdx, hashIdx);
+  return cIdx >= 0 ? cIdx : hashIdx;
+}
+
+function CodeBlock({ codeBody, language, showComments }) {
+  const lines = codeBody.split('\n');
+  const visibleLines = [];
+  lines.forEach((line) => {
+    const idx = splitLineComment(line, language);
+    if (idx < 0) { visibleLines.push({ code: line, comment: null }); return; }
+    const codePart = line.slice(0, idx);
+    if (!showComments) {
+      if (!codePart.trim()) return;
+      visibleLines.push({ code: codePart.replace(/\s+$/, ''), comment: null });
+      return;
+    }
+    visibleLines.push({ code: codePart, comment: line.slice(idx) });
   });
-  return histAssignment;
+  return (
+    <pre>
+      {visibleLines.map((l, li) => (
+        <React.Fragment key={li}>
+          {l.code}{l.comment && <span className="dk-code-comment">{l.comment}</span>}
+          {li < visibleLines.length - 1 ? '\n' : ''}
+        </React.Fragment>
+      ))}
+    </pre>
+  );
 }
 
-export function getHistForTheory(theoryId, histCoding) {
-  const histAssignment = buildHistAssignment(histCoding);
-  return histCoding.chapters.filter(ch => histAssignment[ch.id] === theoryId);
-}
-
-export function ProblemCard({ problem, index, stateId, problemStates, onStateChange, userAnswers, saveUserAnswer }) {
+export function ProblemCard({ problem, index, stateId, problemStates, onStateChange, userAnswers, saveUserAnswer, language }) {
   const [userAnswer, setUserAnswer] = useState((userAnswers && userAnswers[stateId]) || '');
   const [isCorrect, setIsCorrect] = useState(null);
   const [showAnswer, setShowAnswer] = useState(false);
@@ -87,7 +98,7 @@ export function ProblemCard({ problem, index, stateId, problemStates, onStateCha
         <img src={problem.image} alt="" className="dk-problem-img" />
       )}
 
-      <div className="dk-code-box"><pre>{codeBody}</pre></div>
+      <div className="dk-code-box"><CodeBlock codeBody={codeBody} language={language} showComments={showExplanation} /></div>
 
       {currentState !== 'none' && (
         <div className="dk-state-row">
@@ -336,7 +347,7 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
               </h3>
               <div className="dk-problems-grid">
                 {wrongPs.map((problem, idx) => (
-                  <ProblemCard key={`${unit.id}-${problem.id}`} problem={problem} index={idx}
+                  <ProblemCard key={`${unit.id}-${problem.id}`} problem={problem} index={idx} language={unit.language}
                     stateId={`cp-${unit.id}-${problem.id}`} problemStates={problemStates} onStateChange={onStateChange}
                           userAnswers={userAnswers} saveUserAnswer={saveUserAnswer} />
                 ))}
@@ -352,7 +363,7 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
             </h3>
             <div className="dk-problems-grid">
               {wrongHist.map((hCh, idx) => (
-                <ProblemCard key={hCh.id} problem={hCh.questions[0]} index={idx}
+                <ProblemCard key={hCh.id} problem={hCh.questions[0]} index={idx} language={hCh.language}
                   stateId={`hc-${hCh.id}-1`} problemStates={problemStates} onStateChange={onStateChange}
                           userAnswers={userAnswers} saveUserAnswer={saveUserAnswer} />
               ))}
@@ -366,6 +377,7 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
   if (mode === 'hist') {
     const langLabels = { c: 'C', java: 'Java', python: 'Python' };
     const langOrder = ['c', 'java', 'python'];
+    const histCounter = { _n: 0 };
 
     return (
       <div className="dk-content-flow">
@@ -384,8 +396,8 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
                 <span className="dk-unit-count">{visible.length}문제</span>
               </h3>
               <div className="dk-problems-grid">
-                {visible.map((ch, idx) => (
-                  <ProblemCard key={ch.id} problem={ch.questions[0]} index={idx}
+                {visible.map((ch) => (
+                  <ProblemCard key={ch.id} problem={ch.questions[0]} index={histCounter._n++} language={lang}
                     stateId={`hc-${ch.id}-1`} problemStates={problemStates} onStateChange={onStateChange}
                     userAnswers={userAnswers} saveUserAnswer={saveUserAnswer} />
                 ))}
@@ -491,7 +503,7 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
                   {visibleProblems.map((problem) => {
                     const idx = langCounter._n++;
                     return (
-                      <ProblemCard key={`${matchedUnit.id}-${problem.id}`} problem={problem} index={idx}
+                      <ProblemCard key={`${matchedUnit.id}-${problem.id}`} problem={problem} index={idx} language={matchedUnit.language}
                         stateId={`cp-${matchedUnit.id}-${problem.id}`} problemStates={problemStates} onStateChange={onStateChange}
                         userAnswers={userAnswers} saveUserAnswer={saveUserAnswer} />
                     );
@@ -522,7 +534,7 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
               {unit.problems.map((problem) => {
                 const idx = langCounter._n++;
                 return (
-                  <ProblemCard key={`${unit.id}-${problem.id}`} problem={problem} index={idx}
+                  <ProblemCard key={`${unit.id}-${problem.id}`} problem={problem} index={idx} language={unit.language}
                     stateId={`cp-${unit.id}-${problem.id}`} problemStates={problemStates} onStateChange={onStateChange}
                     userAnswers={userAnswers} saveUserAnswer={saveUserAnswer} />
                 );
