@@ -50,6 +50,7 @@ export function DataProvider({ children }) {
             body: c.body || '',
             mnemonic: c.mnemonic || '',
             keywords: c.keywords || [],
+            hist_keywords: c.hist_keywords || [],
             description: c.description || '',
             sub: c.sub || '',
             content_type: c.content_type || 'text',

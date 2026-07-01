@@ -268,27 +268,30 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
     }
   }, [mode, selectedChapterId]);
 
-  const renderInline = (text, keywords) => {
-    const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|<small>[\s\S]*?<\/small>|<big>[\s\S]*?<\/big>|<label>[\s\S]*?<\/label>|<sub>[\s\S]*?<\/sub>)/g);
+  const renderInline = (text, keywords, histKeywords = []) => {
+    const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|<small>[\s\S]*?<\/small>|<big>[\s\S]*?<\/big>|<label>[\s\S]*?<\/label>|<sub>[\s\S]*?<\/sub>|<lll>[\s\S]*?<\/lll>)/g);
     return parts.flatMap((part, i) => {
       if (part.startsWith('**') && part.endsWith('**'))
-        return [<strong key={i}>{highlightKeywords(part.slice(2, -2), keywords, `b${i}`)}</strong>];
+        return [<strong key={i}>{highlightKeywords(part.slice(2, -2), keywords, `b${i}`, histKeywords)}</strong>];
       if (part.startsWith('`') && part.endsWith('`'))
         return [<code key={i} className="dk-inline-code">{part.slice(1, -1)}</code>];
+      // 태그 안에 다른 태그가 중첩될 수 있으므로 내부는 재귀 렌더 (예: <label><small>..</small></label>)
+      if (part.startsWith('<lll>') && part.endsWith('</lll>'))
+        return [<span key={i} className="dk-purple-bold">{renderInline(part.slice(5, -6), keywords, histKeywords)}</span>];
       if (part.startsWith('<small>') && part.endsWith('</small>'))
-        return [<span key={i} style={{ fontSize: '0.85em', color: 'var(--text-muted)' }}>{highlightKeywords(part.slice(7, -8), keywords, `s${i}`)}</span>];
+        return [<span key={i} style={{ fontSize: '0.85em', color: 'var(--text-muted)' }}>{renderInline(part.slice(7, -8), keywords, histKeywords)}</span>];
       if (part.startsWith('<big>') && part.endsWith('</big>'))
-        return [<span key={i} style={{ fontSize: '1.15em', fontWeight: 600 }}>{highlightKeywords(part.slice(5, -6), keywords, `g${i}`)}</span>];
+        return [<span key={i} style={{ fontSize: '1.15em', fontWeight: 600 }}>{renderInline(part.slice(5, -6), keywords, histKeywords)}</span>];
       if (part.startsWith('<label>') && part.endsWith('</label>'))
-        return [<span key={i} className="dk-content-label">{part.slice(7, -8)}</span>];
+        return [<span key={i} className="dk-content-label">{renderInline(part.slice(7, -8), keywords, histKeywords)}</span>];
       if (part.startsWith('<sub>') && part.endsWith('</sub>'))
-        return [<span key={i} className="dk-sub-text">{highlightKeywords(part.slice(5, -6), keywords, `sub${i}`)}</span>];
+        return [<span key={i} className="dk-sub-text">{renderInline(part.slice(5, -6), keywords, histKeywords)}</span>];
       // 인라인 숫자 "1. xxx 2. yyy" 에서 숫자+점 색상 처리
       const numParts = part.split(/(\d+\.)\s?/g);
       if (numParts.length > 2) {
         return numParts.map((np, ni) => {
           if (/^\d+\.$/.test(np)) return <span key={`${i}-n${ni}`} className="dk-num-circle">{np} </span>;
-          return <React.Fragment key={`${i}-t${ni}`}>{highlightKeywords(np, keywords, `t${i}-${ni}`)}</React.Fragment>;
+          return <React.Fragment key={`${i}-t${ni}`}>{highlightKeywords(np, keywords, `t${i}-${ni}`, histKeywords)}</React.Fragment>;
         });
       }
       const sqlKws = '(?:SELECT|FROM|WHERE|INSERT|INTO|UPDATE|SET|DELETE|CREATE|ALTER|DROP|TABLE|VIEW|INDEX|GRANT|REVOKE|JOIN|LEFT|RIGHT|INNER|OUTER|ORDER BY|GROUP BY|HAVING|DISTINCT|UNION ALL|UNION|INTERSECT|MINUS|EXCEPT|VALUES|ADD|MODIFY|CASCADE|RESTRICT|REFERENCES|FOREIGN KEY|PRIMARY KEY|CONSTRAINT|ROLLBACK|COMMIT|SAVEPOINT|FUNCTION|PROCEDURE|TRIGGER|REPLACE|TRUNCATE|COUNT|SUM|AVG|MAX|MIN|ROLLUP|CUBE|RANK|DENSE_RANK|ROW_NUMBER|OVER|PARTITION|NOT NULL|NULL|EXISTS|BETWEEN|LIKE|ASC|DESC)';
@@ -296,14 +299,15 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
       if (sqlParts.length > 1) {
         const testRe = new RegExp('^\\b' + sqlKws + '\\b:?$', 'i');
         return sqlParts.map((sp, si) =>
-          testRe.test(sp) ? <strong key={`${i}-sq${si}`}>{sp}</strong> : <React.Fragment key={`${i}-st${si}`}>{highlightKeywords(sp, keywords, `t${i}-${si}`)}</React.Fragment>
+          testRe.test(sp) ? <strong key={`${i}-sq${si}`}>{sp}</strong> : <React.Fragment key={`${i}-st${si}`}>{highlightKeywords(sp, keywords, `t${i}-${si}`, histKeywords)}</React.Fragment>
         );
       }
-      return highlightKeywords(part, keywords, `t${i}`);
+      return highlightKeywords(part, keywords, `t${i}`, histKeywords);
     });
   };
 
-  const renderContent = (content, keywords) => {
+  const renderContent = (content, keywords, histKeywords = []) => {
+    const ri = (t) => renderInline(t, keywords, histKeywords);
     const lines = content.split('\n');
     const elements = [];
     const isSubtitle = (l) => (l.startsWith('**') && l.endsWith('**')) || l.startsWith('### ') || l.startsWith('## ');
@@ -325,6 +329,22 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
         const isBeforeHeading = next && isSubtitle(next.trim());
         const isBeforeMnemonic = next && (next.trim().startsWith('암기법:') || next.trim().startsWith('암기법 :'));
         if (!isAfterHeading && !isBeforeHeading && !isBeforeMnemonic) elements.push(<br key={idx} />);
+        idx++; continue;
+      }
+      // /tt → <tab>: 한 단계(2칸) 안으로 들여쓰기
+      if (t.startsWith('<tab>')) {
+        let depth = 0; let rest = t;
+        while (rest.startsWith('<tab>')) { depth++; rest = rest.slice(5).trimStart(); }
+        let inner;
+        if (rest.startsWith('- ')) {
+          inner = <div className="dk-list-item"><span className="dk-dash">-</span><span>{renderInline(rest.slice(2), keywords, histKeywords)}</span></div>;
+        } else if (/^\d+\.\s/.test(rest)) {
+          const n = rest.match(/^(\d+)\./)[1];
+          inner = <div className="dk-numbered-item"><span className="dk-num-circle">{n}.</span><span>{renderInline(rest.replace(/^\d+\.\s*/, ''), keywords, histKeywords)}</span></div>;
+        } else {
+          inner = <p className="dk-text-line" style={{ margin: 0 }}>{renderInline(rest, keywords, histKeywords)}</p>;
+        }
+        elements.push(<div key={idx} style={{ marginLeft: depth * 18 }}>{inner}</div>);
         idx++; continue;
       }
       if (line.startsWith('```')) {
@@ -390,7 +410,7 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
             {title}
             {descLines.length > 0 && (
               <div className="dk-sub-desc">
-                {descLines.map((d, di) => <div key={di} className="dk-sub-line">{renderInline(d, keywords)}</div>)}
+                {descLines.map((d, di) => <div key={di} className="dk-sub-line">{renderInline(d, keywords, histKeywords)}</div>)}
               </div>
             )}
           </h4>
@@ -400,19 +420,19 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
 
       if (line.startsWith('|')) { elements.push(<p key={idx} className="dk-table-line">{line}</p>); idx++; continue; }
       if (line.trimStart().startsWith('→')) {
-        elements.push(<div key={idx} className="dk-list-item dk-indent"><span className="dk-dash">-</span><span>{renderInline(line.replace(/^\s*→\s*/, ''), keywords)}</span></div>);
+        elements.push(<div key={idx} className="dk-list-item dk-indent"><span className="dk-dash">-</span><span>{renderInline(line.replace(/^\s*→\s*/, ''), keywords, histKeywords)}</span></div>);
         idx++; continue;
       }
       if (line.startsWith('  - ')) {
-        elements.push(<div key={idx} className="dk-list-item dk-indent"><span className="dk-dash">-</span><span>{renderInline(line.replace(/^\s*-\s/, ''), keywords)}</span></div>);
+        elements.push(<div key={idx} className="dk-list-item dk-indent"><span className="dk-dash">-</span><span>{renderInline(line.replace(/^\s*-\s/, ''), keywords, histKeywords)}</span></div>);
         idx++; continue;
       }
       if (line.startsWith('- ')) {
-        elements.push(<div key={idx} className="dk-list-item"><span className="dk-dash">-</span><span>{renderInline(line.replace(/^-\s/, ''), keywords)}</span></div>);
+        elements.push(<div key={idx} className="dk-list-item"><span className="dk-dash">-</span><span>{renderInline(line.replace(/^-\s/, ''), keywords, histKeywords)}</span></div>);
         idx++; continue;
       }
       if (line.trimStart().startsWith('· ')) {
-        elements.push(<div key={idx} className="dk-list-item dk-indent"><span className="dk-dash">·</span><span>{renderInline(line.replace(/^\s*·\s*/, ''), keywords)}</span></div>);
+        elements.push(<div key={idx} className="dk-list-item dk-indent"><span className="dk-dash">·</span><span>{renderInline(line.replace(/^\s*·\s*/, ''), keywords, histKeywords)}</span></div>);
         idx++; continue;
       }
       if (/^\d+\.\s/.test(line)) {
@@ -420,16 +440,16 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
         while (idx < lines.length && /^\d+\.\s/.test(lines[idx].trim())) {
           const l = lines[idx].trim();
           const n = l.match(/^(\d+)\./)[1];
-          groupItems.push(<div key={idx} className="dk-numbered-item"><span className="dk-num-circle">{n}.</span><span>{renderInline(l.replace(/^\d+\.\s*/, ''), keywords)}</span></div>);
+          groupItems.push(<div key={idx} className="dk-numbered-item"><span className="dk-num-circle">{n}.</span><span>{renderInline(l.replace(/^\d+\.\s*/, ''), keywords, histKeywords)}</span></div>);
           idx++;
         }
         elements.push(<div key={`ng-${idx}`} className="dk-numbered-group">{groupItems}</div>);
         continue;
       }
       if (line.trim().startsWith('<label>') && line.trim().endsWith('</label>')) {
-        elements.push(<p key={idx} className="dk-content-label">{line.trim().slice(7, -8)}</p>);
+        elements.push(<p key={idx} className="dk-content-label">{ri(line.trim().slice(7, -8))}</p>);
       } else {
-        elements.push(<p key={idx} className="dk-text-line">{renderInline(line, keywords)}</p>);
+        elements.push(<p key={idx} className="dk-text-line">{renderInline(line, keywords, histKeywords)}</p>);
       }
       idx++;
     }
@@ -603,7 +623,7 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
                         {c.sub && <div className="dk-sub-line dk-sub-sub">{c.sub}</div>}
                       </h4>
                     )}
-                    {c.body && renderContent(c.body, c.keywords || [])}
+                    {c.body && renderContent(c.body, c.keywords || [], c.hist_keywords || [])}
                   </div>
                 ))}
               </div>
@@ -813,16 +833,17 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
             <div className="dk-theory-body">
               {sec.contents.map((c, ci) => {
                 const allKw = c.keywords || [];
+                const allHistKw = c.hist_keywords || [];
                 const parts = [];
                 if (c.heading) parts.push(
                   <h4 key={`h-${ci}`} className="dk-section-subtitle">
                     {c.heading}
-                    {c.description && <div className="dk-sub-desc">{c.description.split('\n').map((line, li) => <div key={li} className="dk-sub-line">{renderInline(line, allKw)}</div>)}</div>}
+                    {c.description && <div className="dk-sub-desc">{c.description.split('\n').map((line, li) => <div key={li} className="dk-sub-line">{renderInline(line, allKw, allHistKw)}</div>)}</div>}
                     {c.sub && <div className="dk-sub-line dk-sub-sub">{c.sub}</div>}
                   </h4>
                 );
                 if (c.mnemonic) parts.push(<div key={`m-${ci}`} className="dk-mnemonic"><span className="dk-mnemonic-label">암기법</span><span className="dk-mnemonic-text">{c.mnemonic}</span></div>);
-                if (c.body) parts.push(<div key={`b-${ci}`}>{renderContent(c.body, allKw)}</div>);
+                if (c.body) parts.push(<div key={`b-${ci}`}>{renderContent(c.body, allKw, allHistKw)}</div>);
                 return <div key={ci}>{parts}</div>;
               })}
             </div>

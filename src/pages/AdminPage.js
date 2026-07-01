@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../config/supabaseClient';
+import { highlightKeywords } from '../utils/renderHelpers';
+import { ProblemCard } from './CodingPage';
 import './AdminPage.css';
 
 const TABS = [
@@ -116,6 +118,13 @@ function AutoTextarea({ value, onChange, minRows = 1, ...props }) {
       return;
     }
 
+    // /ll 은 두 번째 l 입력 즉시 <label></label> 로 바뀌므로, 세 번째 l 을 빈 라벨 안에서 입력하면 /lll(보라 굵게) 로 처리
+    if (val.slice(pos - 8, pos) === '<label>l' && val.slice(pos, pos + 8) === '</label>') {
+      const next = val.slice(0, pos - 8) + '<lll></lll>' + val.slice(pos + 8);
+      fireChange(next, pos - 8 + 5);
+      return;
+    }
+
     if (pos >= 3 && val.slice(pos - 3, pos) === '/ll') {
       const before = val.slice(0, pos - 3);
       const after = val.slice(pos);
@@ -124,6 +133,12 @@ function AutoTextarea({ value, onChange, minRows = 1, ...props }) {
       const remainder = nlIdx >= 0 ? after.slice(nlIdx) : '';
       const next = before + '<label>' + restOfLine + '</label>' + remainder;
       fireChange(next, pos - 3 + 7);
+      return;
+    }
+
+    if (pos >= 3 && val.slice(pos - 3, pos) === '/tt') {
+      const next = val.slice(0, pos - 3) + '<tab>' + val.slice(pos);
+      fireChange(next, pos - 3 + 5);
       return;
     }
 
@@ -145,8 +160,26 @@ function AutoTextarea({ value, onChange, minRows = 1, ...props }) {
   );
 }
 
+// 내용이 늘어나면 높이가 자동으로 커지는 textarea (자동 변환 없음 → code 필드에도 안전)
+function GrowTextarea({ value, minRows = 3, style, ...props }) {
+  const ref = useRef(null);
+  const resize = () => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 'px';
+  };
+  useEffect(() => { resize(); }, [value]);
+  return (
+    <textarea {...props} ref={ref} rows={minRows} value={value}
+      onInput={resize}
+      style={{ overflow: 'hidden', resize: 'none', ...style }} />
+  );
+}
+
 function AdminPage({ onBack, userName, refetch }) {
   const [tab, setTab] = useState('theory');
+  const [tabsOpen, setTabsOpen] = useState(false);
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [editRow, setEditRow] = useState(null);
@@ -238,22 +271,31 @@ function AdminPage({ onBack, userName, refetch }) {
     return Object.values(r).some(v => v !== null && String(v).toLowerCase().includes(s));
   });
 
+  // 기출코딩·이론퀴즈: 비어있는(미완성) 문제를 위로 올려 채우기 쉽게
+  const isBlank = (v) => v === null || v === undefined || String(v).trim() === '';
+  const blankScore = (r) => ['question', 'answer', 'explanation'].reduce((n, k) => n + (isBlank(r[k]) ? 1 : 0), 0);
+  const displayRows = (tab === 'theory_quiz' || tab === 'hist_coding_quiz')
+    ? [...filtered].sort((a, b) => blankScore(b) - blankScore(a) || (a.id - b.id))
+    : filtered;
+
   const resetFilters = () => { setFilterTheory(''); setFilterExam(''); };
 
   return (
     <div className="admin-page">
       <div className="admin-header">
         <div className="admin-header-left">
+          <button className="admin-menu-btn" onClick={() => setTabsOpen(o => !o)} aria-label="목차 열기/닫기">☰</button>
           <button className="btn-back" onClick={() => { if (refetch) refetch(); onBack(); }}>← 학습 페이지</button>
           <h1>관리자</h1>
         </div>
         <span className="admin-user">{userName}</span>
       </div>
       <div className="admin-body">
-        <nav className="admin-tabs">
+        {tabsOpen && <div className="admin-tabs-backdrop" onClick={() => setTabsOpen(false)} />}
+        <nav className={`admin-tabs ${tabsOpen ? 'open' : ''}`}>
           {TABS.map(t => (
             <button key={t.key} className={`admin-tab ${tab === t.key ? 'active' : ''}`}
-              onClick={() => { setTab(t.key); resetFilters(); }}>{t.label}</button>
+              onClick={() => { setTab(t.key); resetFilters(); setTabsOpen(false); }}>{t.label}</button>
           ))}
         </nav>
         <div className="admin-content">
@@ -285,7 +327,7 @@ function AdminPage({ onBack, userName, refetch }) {
           {msg && <div className="admin-msg">{msg}</div>}
 
           {showAdd && tab !== 'theory_section' && tab !== 'coding_theory' && (
-            <SimpleForm tab={tab} row={null}
+            <SimpleForm key={`new-${tab}`} tab={tab} row={null}
               theoryList={theoryList} sectionList={sectionList} codingTheoryList={codingTheoryList}
               filterTheory={filterTheory} filterExam={filterExam}
               onSave={async (data) => {
@@ -296,7 +338,7 @@ function AdminPage({ onBack, userName, refetch }) {
               onCancel={() => setShowAdd(false)} />
           )}
           {showAdd && tab === 'theory_section' && (
-            <SimpleForm tab="theory_section" row={null}
+            <SimpleForm key="new-theory_section" tab="theory_section" row={null}
               theoryList={theoryList} sectionList={sectionList} codingTheoryList={codingTheoryList}
               filterTheory={filterTheory} filterExam={filterExam}
               onSave={async (data) => {
@@ -315,9 +357,10 @@ function AdminPage({ onBack, userName, refetch }) {
           )}
 
           {editRow && tab !== 'theory_section' && tab !== 'coding_theory' && (
-            <SimpleForm tab={tab} row={editRow}
+            <SimpleForm key={editRow.id} tab={tab} row={editRow}
               theoryList={theoryList} sectionList={sectionList} codingTheoryList={codingTheoryList}
               filterTheory={filterTheory} filterExam={filterExam}
+              allRows={displayRows} onNavigate={(r) => setEditRow(r)}
               onSave={async (data) => {
                 let payload = data;
                 if (tab === 'users') {
@@ -362,7 +405,7 @@ function AdminPage({ onBack, userName, refetch }) {
           )}
 
           {loading ? <div className="admin-loading">로딩중...</div> : (
-            <TableView tab={tab} rows={filtered}
+            <TableView tab={tab} rows={displayRows}
               theoryList={theoryList} sectionList={sectionList} codingTheoryList={codingTheoryList}
               onApprove={tab === 'subscribe_requests' ? approveRequest : null}
               onEdit={(r) => { setEditRow(r); setShowAdd(false); }}
@@ -550,7 +593,7 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
                     </div>
                     <div className="admin-field">
                       <label>키워드 (JSON)</label>
-                      <textarea rows={2} className="field-code"
+                      <GrowTextarea minRows={2} className="field-code"
                         value={typeof item.keywords === 'string' ? item.keywords : JSON.stringify(item.keywords || [], null, 2)}
                         onChange={e => {
                           try { updateField(item.id, 'keywords', JSON.parse(e.target.value)); }
@@ -559,7 +602,7 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
                     </div>
                     <div className="admin-field">
                       <label>기출키워드 (JSON)</label>
-                      <textarea rows={2} className="field-code"
+                      <GrowTextarea minRows={2} className="field-code"
                         value={typeof item.hist_keywords === 'string' ? item.hist_keywords : JSON.stringify(item.hist_keywords || [], null, 2)}
                         onChange={e => {
                           try { updateField(item.id, 'hist_keywords', JSON.parse(e.target.value)); }
@@ -615,21 +658,23 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
               return part;
             });
           };
-          // 인자에 histKws 추가하고 내부 highlightKw 호출할 때 다 넘겨줍니다.
-          const renderPreviewInline = (text, kws, histKws) => { 
+          // 태그 내부는 재귀 렌더 (중첩 시 태그가 풀리지 않도록)
+          const renderPreviewInline = (text, kws, histKws) => {
             if (!text) return null;
-            return text.split(/(<small>[\s\S]*?<\/small>|<big>[\s\S]*?<\/big>|<label>[\s\S]*?<\/label>|<sub>[\s\S]*?<\/sub>)/g).map((p, i) => {
+            return text.split(/(<small>[\s\S]*?<\/small>|<big>[\s\S]*?<\/big>|<label>[\s\S]*?<\/label>|<sub>[\s\S]*?<\/sub>|<lll>[\s\S]*?<\/lll>)/g).flatMap((p, i) => {
               if (p.startsWith('<small>') && p.endsWith('</small>'))
-                return <span key={i} style={{ fontSize: '0.85em', color: 'var(--text-muted)' }}>{highlightKw(p.slice(7, -8), kws, histKws)}</span>;
+                return <span key={i} style={{ fontSize: '0.85em', color: 'var(--text-muted)' }}>{renderPreviewInline(p.slice(7, -8), kws, histKws)}</span>;
               if (p.startsWith('<big>') && p.endsWith('</big>'))
-                return <span key={i} style={{ fontSize: '1.15em', fontWeight: 600 }}>{highlightKw(p.slice(5, -6), kws, histKws)}</span>;
+                return <span key={i} style={{ fontSize: '1.15em', fontWeight: 600 }}>{renderPreviewInline(p.slice(5, -6), kws, histKws)}</span>;
               if (p.startsWith('<label>') && p.endsWith('</label>'))
-                return <span key={i} className="dk-content-label">{p.slice(7, -8)}</span>;
+                return <span key={i} className="dk-content-label">{renderPreviewInline(p.slice(7, -8), kws, histKws)}</span>;
+              if (p.startsWith('<lll>') && p.endsWith('</lll>'))
+                return <span key={i} className="dk-purple-bold">{renderPreviewInline(p.slice(5, -6), kws, histKws)}</span>;
               if (p.startsWith('<sub>') && p.endsWith('</sub>'))
-                return <span key={i} className="dk-sub-text">{highlightKw(p.slice(5, -6), kws, histKws)}</span>;
+                return <span key={i} className="dk-sub-text">{renderPreviewInline(p.slice(5, -6), kws, histKws)}</span>;
               return <React.Fragment key={i}>{highlightKw(p, kws, histKws)}</React.Fragment>;
             });
-          };  
+          };
           return (<>
           <h3 className="dk-section-title">{title}</h3>
           <div className="dk-theory-body">
@@ -638,9 +683,8 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
                 {c.heading && (
                   <h4 className="dk-section-subtitle">
                     {c.heading}
-                    {c.description && <div className="dk-sub-desc">{c.description.split('\n').map((line, li) => <div key={li} className="dk-sub-line">{renderPreviewInline(line, c.keywords)}</div>)}</div>}
-                    {c.sub && <div className="dk-sub-line dk-sub-sub">{renderPreviewInline(c.sub, c.keywords)}</div>}
-                    {c.body && <PreviewBody body={c.body} keywords={c.keywords} histKeywords={c.hist_keywords} />}
+                    {c.description && <div className="dk-sub-desc">{c.description.split('\n').map((line, li) => <div key={li} className="dk-sub-line">{renderPreviewInline(line, c.keywords, c.hist_keywords)}</div>)}</div>}
+                    {c.sub && <div className="dk-sub-line dk-sub-sub">{renderPreviewInline(c.sub, c.keywords, c.hist_keywords)}</div>}
                   </h4>
                 )}
                 {c.mnemonic && (
@@ -649,7 +693,7 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
                     <span className="dk-mnemonic-text">{c.mnemonic}</span>
                   </div>
                 )}
-                {c.body && <PreviewBody body={c.body} keywords={c.keywords} />}
+                {c.body && <PreviewBody body={c.body} keywords={c.keywords} histKeywords={c.hist_keywords} />}
               </div>
             ))}
           </div>
@@ -668,45 +712,38 @@ function PreviewBody({ body, keywords, histKeywords }) { // <-- histKeywords 추
   
   const renderText = (text) => {
     if (typeof text !== 'string') return text;
-    const parts = text.split(/(<small>|<\/small>|<big>|<\/big>|<label>[^<]*<\/label>|<sub>[^<]*<\/sub>)/g);
-    let small = false, big = false;
-    return parts.map((part, i) => {
-      // ... (중략: 라벨 및 스몰, 빅 태그 flag 스위칭 기존 코드 유지) ...
-
-      // ★ 키워드 하이라이트 코드를 이 패턴으로 변경합니다.
-      const allKws = [...kws, ...histKws].sort((a, b) => b.length - a.length);
-      const uniqueKws = [...new Set(allKws)].filter(Boolean);
-      
-      const highlighted = uniqueKws.length
-        ? part.split(new RegExp(`(${uniqueKws.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'g')).map((p, j) => {
-            if (histKws.includes(p)) return <span key={`${i}-${j}`} className="dk-hist-kw">{p}</span>;
-            if (kws.includes(p)) return <span key={`${i}-${j}`} className="dk-kw">{p}</span>;
-            return p;
-          })
-        : part;
-      if (small) return <span key={i} style={{ fontSize: '0.85em', color: 'var(--text-muted)' }}>{highlighted}</span>;
-      if (big) return <span key={i} style={{ fontSize: '1.15em', fontWeight: 600 }}>{highlighted}</span>;
+    const parts = text.split(/(<small>[\s\S]*?<\/small>|<big>[\s\S]*?<\/big>|<label>[\s\S]*?<\/label>|<sub>[\s\S]*?<\/sub>|<lll>[\s\S]*?<\/lll>)/g);
+    // 태그 내부는 재귀 렌더 → <label><small>..</small></label> 처럼 중첩돼도 태그가 풀려서 노출되지 않음
+    return parts.flatMap((part, i) => {
+      if (part.startsWith('<label>') && part.endsWith('</label>'))
+        return <span key={i} className="dk-content-label">{renderText(part.slice(7, -8))}</span>;
+      if (part.startsWith('<lll>') && part.endsWith('</lll>'))
+        return <span key={i} className="dk-purple-bold">{renderText(part.slice(5, -6))}</span>;
+      if (part.startsWith('<sub>') && part.endsWith('</sub>'))
+        return <span key={i} className="dk-sub-text">{renderText(part.slice(5, -6))}</span>;
+      if (part.startsWith('<small>') && part.endsWith('</small>'))
+        return <span key={i} style={{ fontSize: '0.85em', color: 'var(--text-muted)' }}>{renderText(part.slice(7, -8))}</span>;
+      if (part.startsWith('<big>') && part.endsWith('</big>'))
+        return <span key={i} style={{ fontSize: '1.15em', fontWeight: 600 }}>{renderText(part.slice(5, -6))}</span>;
       // 인라인 숫자+점 색상
-      if (typeof part === 'string' && /\d+\.(?!\d)/.test(part)) {
+      if (/\d+\.(?!\d)/.test(part)) {
         const numParts = part.split(/(\d+\.)(?!\d)\s?/g);
         if (numParts.length > 2) {
           return <React.Fragment key={i}>{numParts.map((np, ni) =>
-            /^\d+\.$/.test(np) ? <span key={ni} className="dk-num-circle">{np} </span> : np
+            /^\d+\.$/.test(np) ? <span key={ni} className="dk-num-circle">{np} </span> : <React.Fragment key={ni}>{highlightKeywords(np, kws, `${i}-${ni}`, histKws)}</React.Fragment>
           )}</React.Fragment>;
         }
       }
       // SQL 키워드 굵게
-      if (typeof part === 'string') {
-        const sqlKws = '(?:SELECT|FROM|WHERE|INSERT|INTO|UPDATE|SET|DELETE|CREATE|ALTER|DROP|TABLE|VIEW|INDEX|GRANT|REVOKE|JOIN|LEFT|RIGHT|INNER|OUTER|ORDER BY|GROUP BY|HAVING|DISTINCT|UNION ALL|UNION|INTERSECT|MINUS|EXCEPT|VALUES|ADD|MODIFY|CASCADE|RESTRICT|REFERENCES|FOREIGN KEY|PRIMARY KEY|CONSTRAINT|ROLLBACK|COMMIT|SAVEPOINT|FUNCTION|PROCEDURE|TRIGGER|REPLACE|TRUNCATE|COUNT|SUM|AVG|MAX|MIN|ROLLUP|CUBE|RANK|DENSE_RANK|ROW_NUMBER|OVER|PARTITION|NOT NULL|NULL|EXISTS|BETWEEN|LIKE|ASC|DESC)';
-        const sqlParts = part.split(new RegExp('(\\b' + sqlKws + '\\b:?)', 'gi'));
-        if (sqlParts.length > 1) {
-          const testRe = new RegExp('^\\b' + sqlKws + '\\b:?$', 'i');
-          return <React.Fragment key={i}>{sqlParts.map((sp, si) =>
-            testRe.test(sp) ? <strong key={si}>{sp}</strong> : sp
-          )}</React.Fragment>;
-        }
+      const sqlKws = '(?:SELECT|FROM|WHERE|INSERT|INTO|UPDATE|SET|DELETE|CREATE|ALTER|DROP|TABLE|VIEW|INDEX|GRANT|REVOKE|JOIN|LEFT|RIGHT|INNER|OUTER|ORDER BY|GROUP BY|HAVING|DISTINCT|UNION ALL|UNION|INTERSECT|MINUS|EXCEPT|VALUES|ADD|MODIFY|CASCADE|RESTRICT|REFERENCES|FOREIGN KEY|PRIMARY KEY|CONSTRAINT|ROLLBACK|COMMIT|SAVEPOINT|FUNCTION|PROCEDURE|TRIGGER|REPLACE|TRUNCATE|COUNT|SUM|AVG|MAX|MIN|ROLLUP|CUBE|RANK|DENSE_RANK|ROW_NUMBER|OVER|PARTITION|NOT NULL|NULL|EXISTS|BETWEEN|LIKE|ASC|DESC)';
+      const sqlParts = part.split(new RegExp('(\\b' + sqlKws + '\\b:?)', 'gi'));
+      if (sqlParts.length > 1) {
+        const testRe = new RegExp('^\\b' + sqlKws + '\\b:?$', 'i');
+        return <React.Fragment key={i}>{sqlParts.map((sp, si) =>
+          testRe.test(sp) ? <strong key={si}>{sp}</strong> : <React.Fragment key={si}>{highlightKeywords(sp, kws, `${i}-${si}`, histKws)}</React.Fragment>
+        )}</React.Fragment>;
       }
-      return <React.Fragment key={i}>{highlighted}</React.Fragment>;
+      return <React.Fragment key={i}>{highlightKeywords(part, kws, `t${i}`, histKws)}</React.Fragment>;
     });
   };
 
@@ -763,7 +800,7 @@ function PreviewBody({ body, keywords, histKeywords }) { // <-- histKeywords 추
     } else if (t.startsWith('암기법:') || t.startsWith('암기법 :')) {
       elements.push(<div key={i} className="dk-mnemonic"><span className="dk-mnemonic-label">암기법</span><span className="dk-mnemonic-text">{t.replace(/^암기법\s*:\s*/, '')}</span></div>);
     } else if (t.startsWith('<label>') && t.endsWith('</label>')) {
-      elements.push(<p key={i} className="dk-content-label">{t.slice(7, -8)}</p>);
+      elements.push(<p key={i} className="dk-content-label">{renderText(t.slice(7, -8))}</p>);
     } else {
       elements.push(<p key={i} className="dk-text-line">{renderText(t)}</p>);
     }
@@ -928,7 +965,7 @@ function CodingTheoryEditor({ row, showMsg, onClose, allRows, onNavigate }) {
           </div>
           <div className="admin-field">
             <label>키워드 (JSON)</label>
-            <textarea rows={2} className="field-code" value={keywords}
+            <GrowTextarea minRows={2} className="field-code" value={keywords}
               onChange={e => setKeywords(e.target.value)} />
           </div>
           <button className="btn-save" onClick={save}>전체 저장</button>
@@ -1024,12 +1061,12 @@ function getEditFields(tab) {
       { key: 'display_order', label: '순서', type: 'number' },
     ],
     theory_quiz: [
-      { key: 'theory_id', label: '단원', type: 'theory_select' },
-      { key: 'section_id', label: '소주제 (섹션)', type: 'section_select' },
-      { key: 'exam', label: '시험회차', type: 'exam_select' },
       { key: 'question', label: '문제', type: 'textarea' },
       { key: 'answer', label: '답', type: 'textarea' },
       { key: 'explanation', label: '해설', type: 'textarea' },
+      { key: 'theory_id', label: '단원', type: 'theory_select' },
+      { key: 'section_id', label: '소주제 (섹션)', type: 'section_select' },
+      { key: 'exam', label: '시험회차', type: 'exam_select' },
     ],
     coding_theory: [
       { key: 'language', label: '언어', type: 'select', options: ['c', 'java', 'python', 'common'] },
@@ -1049,13 +1086,13 @@ function getEditFields(tab) {
       { key: 'explanation', label: '해설', type: 'textarea' },
     ],
     hist_coding_quiz: [
-      { key: 'coding_theory_id', label: '연결 코딩이론', type: 'coding_theory_select' },
-      { key: 'chapter_id', label: '챕터 ID', type: 'number' },
-      { key: 'exam', label: '시험회차', type: 'exam_select' },
-      { key: 'language', label: '언어', type: 'select', options: ['c', 'java', 'python'] },
       { key: 'question', label: '문제', type: 'textarea' },
       { key: 'answer', label: '답', type: 'textarea' },
       { key: 'explanation', label: '해설', type: 'textarea' },
+      { key: 'coding_theory_id', label: '연결 코딩이론', type: 'coding_theory_select' },
+      { key: 'exam', label: '시험회차', type: 'exam_select' },
+      { key: 'language', label: '언어', type: 'select', options: ['c', 'java', 'python'] },
+      { key: 'chapter_id', label: '챕터 ID', type: 'number' },
     ],
     subscribe_requests: [
       { key: 'status', label: '상태', type: 'select', options: ['pending', 'confirmed'] },
@@ -1189,15 +1226,15 @@ function FormFields({ fields, data, setData, theoryList, sectionList, codingTheo
               onChange={e => setData({ ...data, [f.key]: e.target.value })} />
           )}
           {f.type === 'textarea' && (
-            <textarea rows={4} value={data[f.key] || ''}
+            <GrowTextarea minRows={4} value={data[f.key] || ''}
               onChange={e => setData({ ...data, [f.key]: e.target.value })} />
           )}
           {f.type === 'code' && (
-            <textarea rows={8} className="field-code" value={data[f.key] || ''}
+            <GrowTextarea minRows={8} className="field-code" value={data[f.key] || ''}
               onChange={e => setData({ ...data, [f.key]: e.target.value })} />
           )}
           {f.type === 'json' && (
-            <textarea rows={4} className="field-code"
+            <GrowTextarea minRows={4} className="field-code"
               value={typeof data[f.key] === 'string' ? data[f.key] : JSON.stringify(data[f.key], null, 2)}
               onChange={e => {
                 try { setData({ ...data, [f.key]: JSON.parse(e.target.value) }); }
@@ -1246,7 +1283,7 @@ function FormFields({ fields, data, setData, theoryList, sectionList, codingTheo
   );
 }
 
-function SimpleForm({ tab, row, theoryList, sectionList, codingTheoryList, filterTheory, filterExam, onSave, onCancel }) {
+function SimpleForm({ tab, row, theoryList, sectionList, codingTheoryList, filterTheory, filterExam, onSave, onCancel, allRows, onNavigate }) {
   const fields = getEditFields(tab);
   const isNew = !row;
   const initial = row ? { ...row } : {};
@@ -1257,21 +1294,63 @@ function SimpleForm({ tab, row, theoryList, sectionList, codingTheoryList, filte
 
   const [data, setData] = useState(initial);
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const buildPayload = () => {
     const payload = {};
     fields.forEach(f => { if (data[f.key] !== undefined && data[f.key] !== '') payload[f.key] = data[f.key]; });
-    onSave(payload);
+    return payload;
   };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onSave(buildPayload());
+  };
+
+  // 순차 편집: 저장 후 인접 문제로 이동
+  const curIdx = !isNew && allRows ? allRows.findIndex(r => r.id === row.id) : -1;
+  const prevRow = curIdx > 0 ? allRows[curIdx - 1] : null;
+  const nextRow = allRows && curIdx >= 0 && curIdx < allRows.length - 1 ? allRows[curIdx + 1] : null;
+  const goNav = async (target) => {
+    await onSave(buildPayload());
+    if (onNavigate) onNavigate(target);
+  };
+
+  const showProblemPreview = tab === 'coding_quiz' || tab === 'hist_coding_quiz';
 
   return (
     <form className="admin-form" onSubmit={handleSubmit}>
       <h3>{isNew ? '새로 추가' : `수정 (ID: ${row.id})`}</h3>
       <FormFields fields={fields} data={data} setData={setData}
         theoryList={theoryList} sectionList={sectionList} codingTheoryList={codingTheoryList} />
+      {showProblemPreview && (
+        <div className="section-preview" style={{ marginTop: 16 }}>
+          <div className="section-preview-header">미리보기</div>
+          <div className="section-preview-body">
+            <div className="dk-problems-grid">
+              <ProblemCard
+                problem={{
+                  question: data.question || '',
+                  code: data.code || '',
+                  answer: data.answer || '',
+                  explanation: data.explanation || '',
+                  level: data.level || '',
+                }}
+                index={0}
+                language={data.language}
+                stateId="admin-preview"
+                problemStates={{}}
+                onStateChange={() => {}}
+                userAnswers={{}}
+                saveUserAnswer={() => {}}
+              />
+            </div>
+          </div>
+        </div>
+      )}
       <div className="admin-form-btns">
         <button type="submit" className="btn-save">{isNew ? '추가' : '저장'}</button>
         <button type="button" className="btn-secondary" onClick={onCancel}>취소</button>
+        {!isNew && prevRow && <button type="button" className="btn-secondary" onClick={() => goNav(prevRow)}>← 저장 후 이전</button>}
+        {!isNew && nextRow && <button type="button" className="btn-secondary" onClick={() => goNav(nextRow)}>저장 후 다음 →</button>}
       </div>
     </form>
   );

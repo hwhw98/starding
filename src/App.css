@@ -1337,6 +1337,13 @@ body {
   font-weight: 700;
   font-size: 1em;
 }
+.dk-purple-bold {
+  color: #a78bfa;
+  font-weight: 700;
+}
+[data-theme="light"] .dk-purple-bold {
+  color: #7c3aed;
+}
 
 .dk-sub-text {
   color: var(--text-dim);
@@ -1555,6 +1562,10 @@ body {
   font-weight: 700;
   color: #a78bfa;
   margin-right: 8px;
+}
+.dk-explanation-content {
+  white-space: normal;
+  margin-top: 6px;
 }
 
 /* Inline quiz section */

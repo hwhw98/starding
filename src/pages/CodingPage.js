@@ -63,6 +63,7 @@ export function ProblemCard({ problem, index, stateId, problemStates, onStateCha
   };
 
   const currentState = problemStates[stateId] || 'none';
+  const hasExplanation = problem.explanation && problem.explanation.trim() !== '--';
 
   const questionText = problem.question || '';
   const codeText = problem.code || '';
@@ -114,11 +115,10 @@ export function ProblemCard({ problem, index, stateId, problemStates, onStateCha
           <div className="dk-answer-text">{problem.answer.trim()}</div>
         </div>
       )}
-      {showExplanation && problem.explanation && (
+      {showExplanation && hasExplanation && (
         <div className="dk-explanation-box">
           <span className="dk-explanation-label">해설</span>
-          <br /> 
-          {problem.explanation}
+          <div className="dk-explanation-content">{renderCodingTheory(problem.explanation, [])}</div>
         </div>
       )}
 
@@ -548,38 +548,34 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
   );
 }
 
-function renderCodingTheory(content, keywords) {
+function renderCodingTheory(content, keywords, histKeywords = []) {
   if (!content) return null;
   const kws = Array.isArray(keywords) ? keywords : [];
+  const histKws = Array.isArray(histKeywords) ? histKeywords : [];
   const renderText = (text) => {
     if (typeof text !== 'string') return text;
-    const parts = text.split(/(<small>|<\/small>|<big>|<\/big>|<label>[^<]*<\/label>|<sub>[^<]*<\/sub>)/g);
-    let small = false, big = false;
-    return parts.map((part, i) => {
+    const parts = text.split(/(<small>[\s\S]*?<\/small>|<big>[\s\S]*?<\/big>|<label>[\s\S]*?<\/label>|<sub>[\s\S]*?<\/sub>|<lll>[\s\S]*?<\/lll>)/g);
+    // 태그 내부는 재귀 렌더 → <label><small>..</small></label> 처럼 중첩돼도 풀리지 않음
+    return parts.flatMap((part, i) => {
       if (part.startsWith('<label>') && part.endsWith('</label>'))
-        return <span key={i} className="dk-content-label">{part.slice(7, -8)}</span>;
+        return <span key={i} className="dk-content-label">{renderText(part.slice(7, -8))}</span>;
+      if (part.startsWith('<lll>') && part.endsWith('</lll>'))
+        return <span key={i} className="dk-purple-bold">{renderText(part.slice(5, -6))}</span>;
       if (part.startsWith('<sub>') && part.endsWith('</sub>'))
-        return <span key={i} className="dk-sub-text">{part.slice(5, -6)}</span>;
-      if (part === '<small>') { small = true; return null; }
-      if (part === '</small>') { small = false; return null; }
-      if (part === '<big>') { big = true; return null; }
-      if (part === '</big>') { big = false; return null; }
-      const highlighted = kws.length
-        ? part.split(new RegExp(`(${kws.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'g')).map((p, j) =>
-            kws.includes(p) ? <span key={`${i}-${j}`} className="dk-kw">{p}</span> : p
-          )
-        : part;
-      if (small) return <span key={i} style={{ fontSize: '0.85em', color: 'var(--text-muted)' }}>{highlighted}</span>;
-      if (big) return <span key={i} style={{ fontSize: '1.15em', fontWeight: 600 }}>{highlighted}</span>;
-      if (typeof part === 'string' && /\d+\.(?!\d)/.test(part)) {
+        return <span key={i} className="dk-sub-text">{renderText(part.slice(5, -6))}</span>;
+      if (part.startsWith('<small>') && part.endsWith('</small>'))
+        return <span key={i} style={{ fontSize: '0.85em', color: 'var(--text-muted)' }}>{renderText(part.slice(7, -8))}</span>;
+      if (part.startsWith('<big>') && part.endsWith('</big>'))
+        return <span key={i} style={{ fontSize: '1.15em', fontWeight: 600 }}>{renderText(part.slice(5, -6))}</span>;
+      if (/\d+\.(?!\d)/.test(part)) {
         const numParts = part.split(/(\d+\.)(?!\d)\s?/g);
         if (numParts.length > 2) {
           return <React.Fragment key={i}>{numParts.map((np, ni) =>
-            /^\d+\.$/.test(np) ? <span key={ni} className="dk-num-circle">{np} </span> : np
+            /^\d+\.$/.test(np) ? <span key={ni} className="dk-num-circle">{np} </span> : <React.Fragment key={ni}>{highlightKeywords(np, kws, `${i}-${ni}`, histKws)}</React.Fragment>
           )}</React.Fragment>;
         }
       }
-      return <React.Fragment key={i}>{highlighted}</React.Fragment>;
+      return <React.Fragment key={i}>{highlightKeywords(part, kws, `t${i}`, histKws)}</React.Fragment>;
     });
   };
 
@@ -587,8 +583,11 @@ function renderCodingTheory(content, keywords) {
   const elements = [];
   let i = 0;
   while (i < lines.length) {
-    const t = lines[i].trim();
+    let t = lines[i].trim();
     if (!t) { i++; continue; }
+    // /tt → <tab>: 한 단계(2칸) 안으로 들여쓰기
+    let indentDepth = 0;
+    while (t.startsWith('<tab>')) { indentDepth++; t = t.slice(5).trimStart(); }
     if (t.startsWith('```')) {
       const lang = t.slice(3).trim();
       const codeLines = [];
@@ -624,22 +623,25 @@ function renderCodingTheory(content, keywords) {
       );
       continue;
     }
+    let el;
     if (/^##\s/.test(t)) {
-      elements.push(<h4 key={i} className="dk-section-subtitle">{t.replace(/^##\s*/, '')}</h4>);
+      el = <h4 key={i} className="dk-section-subtitle">{t.replace(/^##\s*/, '')}</h4>;
     } else if (/^\d+\.\s/.test(t)) {
       const match = t.match(/^(\d+\.)\s*(.*)/);
-      elements.push(<div key={i} className="dk-numbered-item"><span className="dk-num-circle">{match[1]}</span><span>{renderText(match[2])}</span></div>);
+      el = <div key={i} className="dk-numbered-item"><span className="dk-num-circle">{match[1]}</span><span>{renderText(match[2])}</span></div>;
     } else if (t.startsWith('· ')) {
-      elements.push(<div key={i} className="dk-list-item" style={{ paddingLeft: 12 }}><span className="dk-dash">·</span><span>{renderText(t.slice(2))}</span></div>);
+      el = <div key={i} className="dk-list-item" style={{ paddingLeft: 12 }}><span className="dk-dash">·</span><span>{renderText(t.slice(2))}</span></div>;
     } else if (t.startsWith('- ')) {
-      elements.push(<div key={i} className="dk-list-item"><span className="dk-dash">-</span><span>{renderText(t.slice(2))}</span></div>);
+      el = <div key={i} className="dk-list-item"><span className="dk-dash">-</span><span>{renderText(t.slice(2))}</span></div>;
     } else if (/^→\s/.test(t)) {
-      elements.push(<div key={i} className="dk-list-item dk-indent"><span className="dk-dash">-</span><span>{renderText(t.slice(1).trim())}</span></div>);
+      el = <div key={i} className="dk-list-item dk-indent"><span className="dk-dash">-</span><span>{renderText(t.slice(1).trim())}</span></div>;
     } else if (t.startsWith('<label>') && t.endsWith('</label>')) {
-      elements.push(<p key={i} className="dk-content-label">{t.slice(7, -8)}</p>);
+      el = <p key={i} className="dk-content-label">{renderText(t.slice(7, -8))}</p>;
     } else {
-      elements.push(<p key={i} className="dk-text-line">{renderText(t)}</p>);
+      el = <p key={i} className="dk-text-line">{renderText(t)}</p>;
     }
+    if (indentDepth > 0) el = React.cloneElement(el, { style: { ...(el.props.style || {}), marginLeft: indentDepth * 18 } });
+    elements.push(el);
     i++;
   }
   return <div>{elements}</div>;
