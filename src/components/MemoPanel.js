@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { supabase } from '../config/supabaseClient'; // 본인의 supabase client 경로
+import { supabase } from '../config/supabaseClient'; // 제공해주신 올바른 경로 반영
 
 export default function MemoPanel() {
   const [text, setText] = useState('');
@@ -25,10 +25,10 @@ export default function MemoPanel() {
         });
 
       if (error) throw error;
-      setStatus('✅ DB에 안전하게 저장되었습니다!');
+      setStatus('성공적으로 저장되었습니다.');
     } catch (error) {
       console.error(error);
-      setStatus('❌ 저장 실패: ' + error.message);
+      setStatus('저장 실패했습니다.');
     }
   };
 
@@ -53,14 +53,30 @@ export default function MemoPanel() {
 
       if (data) {
         setText(data.content || '');
-        setStatus('✅ 성공적으로 불러왔습니다!');
+        setStatus('성공적으로 불러왔습니다.');
       } else {
-        setStatus('ℹ️ 저장된 메모가 없습니다.');
+        setStatus('저장된 메모가 없습니다.');
       }
     } catch (error) {
       console.error(error);
-      setStatus('❌ 불러오기 실패: ' + error.message);
+      setStatus('불러오기 실패했습니다.');
     }
+  };
+
+  // 요청하신 미니멀 아이콘 버튼 공통 스타일 오브젝트
+  const iconBtnStyle = {
+    position: 'relative',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '4px',
+    borderRadius: 'var(--r-sm)',
+    border: '1px solid var(--border)',
+    background: 'none',
+    color: 'var(--text-muted)',
+    cursor: 'pointer',
+    lineHeight: '0',
+    transition: 'all 0.15s ease'
   };
 
   return (
@@ -74,20 +90,45 @@ export default function MemoPanel() {
       />
       
       {/* 하단 버튼 및 상태 표시 레이아웃 */}
-      <div className="memo-actions" style={{ display: 'flex', gap: '8px', marginTop: '8px', alignItems: 'center' }}>
-        <button onClick={handleSave} className="memo-btn save-btn">
-          <svg className="btn-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor">
+      <div className="memo-actions" style={{ display: 'flex', gap: '6px', marginTop: '8px', alignItems: 'center' }}>
+        
+        {/* 1. 저장하기 버튼 */}
+        <button 
+          onClick={handleSave} 
+          className="memo-btn save-btn" 
+          title="저장하기"
+          style={iconBtnStyle}
+        >
+          <svg className="btn-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor" style={{ width: '20px', height: '20px' }}>
             <path d="M480-480ZM240-120q-33 0-56.5-23.5T160-200v-560q0-33 23.5-56.5T240-840h480q33 0 56.5 23.5T830-760v560q0-33-23.5-56.5T720-120H240Zm0-80h240v-80H240v80Zm0-160h240l-120-120-120 120Zm0-120ZM240-760v400h480v-400H240Z"/>
           </svg>
-          저장하기
         </button>
-        <button onClick={handleLoad} className="memo-btn load-btn">
-          <svg className="btn-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor">
+
+        {/* 2. 불러오기 버튼 */}
+        <button 
+          onClick={handleLoad} 
+          className="memo-btn load-btn" 
+          title="불러오기"
+          style={iconBtnStyle}
+        >
+          <svg className="btn-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor" style={{ width: '20px', height: '20px' }}>
             <path d="M240-120q-33 0-56.5-23.5T160-200v-560q0-33 23.5-56.5T240-840h480q33 0 56.5 23.5T800-760v200h-80v-200H240v560h480v-200h80v200q0-33-23.5-56.5T720-120H240Zm280-200-56-56 103-104H400v-80h167L464-664l56-56 200 200-200 200Z"/>
           </svg>
-          불러오기
         </button>
-        {status && <span className="memo-status" style={{ fontSize: '13px', color: '#666' }}>{status}</span>}
+
+        {/* 상태 메시지 - 이모지 및 삼항연산자 제거 완료 */}
+        {status && (
+          <span 
+            className="memo-status" 
+            style={{ 
+              fontSize: '12px', 
+              color: 'var(--text-muted)',
+              marginLeft: '4px'
+            }}
+          >
+            {status}
+          </span>
+        )}
       </div>
     </div>
   );
