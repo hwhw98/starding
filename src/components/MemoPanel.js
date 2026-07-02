@@ -8,7 +8,7 @@ export default function MemoPanel() {
   // 1. [저장하기] 버튼 함수
   const handleSave = async () => {
     setStatus('저장 중...');
-    
+
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
@@ -16,19 +16,32 @@ export default function MemoPanel() {
         return;
       }
 
-      const { error } = await supabase
+      // user_id 유니크 제약이 없어도 동작하도록: 있으면 update, 없으면 insert
+      const now = new Date().toISOString();
+      const { data: existing, error: selErr } = await supabase
         .from('theory_memos')
-        .upsert({
-          user_id: user.id,
-          content: text,
-          updated_at: new Date().toISOString()
-        });
+        .select('id')
+        .eq('user_id', user.id)
+        .limit(1)
+        .maybeSingle();
+      if (selErr) throw selErr;
 
+      let error;
+      if (existing) {
+        ({ error } = await supabase
+          .from('theory_memos')
+          .update({ content: text, updated_at: now })
+          .eq('user_id', user.id));
+      } else {
+        ({ error } = await supabase
+          .from('theory_memos')
+          .insert({ user_id: user.id, content: text, updated_at: now }));
+      }
       if (error) throw error;
-      setStatus('성공적으로 저장되었습니다.');
+      setStatus('저장되었습니다.');
     } catch (error) {
       console.error(error);
-      setStatus('저장 실패했습니다.');
+      setStatus('저장 실패: ' + (error.message || error.code || '알 수 없는 오류'));
     }
   };
 
@@ -59,7 +72,7 @@ export default function MemoPanel() {
       }
     } catch (error) {
       console.error(error);
-      setStatus('불러오기 실패했습니다.');
+      setStatus('불러오기 실패: ' + (error.message || error.code || '알 수 없는 오류'));
     }
   };
 
