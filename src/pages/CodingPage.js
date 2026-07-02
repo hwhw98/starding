@@ -577,11 +577,11 @@ function renderCodingTheory(content, keywords, histKeywords = []) {
         return <span key={i} style={{ fontSize: '0.85em', color: 'var(--text-muted)' }}>{renderText(part.slice(7, -8))}</span>;
       if (part.startsWith('<big>') && part.endsWith('</big>'))
         return <span key={i} style={{ fontSize: '1.15em', fontWeight: 600 }}>{renderText(part.slice(5, -6))}</span>;
-      if (/\/?\d+\.(?!\d)/.test(part)) {
-        const numParts = part.split(/(\/?\d+\.)(?!\d)\s?/g);
+      if (/\/\d+\.(?!\d)/.test(part)) {
+        const numParts = part.split(/(\/\d+\.)(?!\d)\s?/g);
         if (numParts.length > 2) {
           return <React.Fragment key={i}>{numParts.map((np, ni) =>
-            /^\/?\d+\.$/.test(np) ? <span key={ni} className="dk-num-circle">{np.replace(/^\//, '')} </span> : <React.Fragment key={ni}>{highlightKeywords(np, kws, `${i}-${ni}`, histKws)}</React.Fragment>
+            /^\/\d+\.$/.test(np) ? <span key={ni} className="dk-num-circle">{np.replace(/^\//, '')} </span> : <React.Fragment key={ni}>{highlightKeywords(np, kws, `${i}-${ni}`, histKws)}</React.Fragment>
           )}</React.Fragment>;
         }
       }
@@ -636,8 +636,8 @@ function renderCodingTheory(content, keywords, histKeywords = []) {
     let el;
     if (/^##\s/.test(t)) {
       el = <h4 key={i} className="dk-section-subtitle">{t.replace(/^##\s*/, '')}</h4>;
-    } else if (/^\/?\d+\.\s/.test(t)) {
-      const match = t.match(/^\/?(\d+\.)\s*(.*)/);
+    } else if (/^\/\d+\.\s/.test(t)) {
+      const match = t.match(/^\/(\d+\.)\s*(.*)/);
       el = <div key={i} className="dk-numbered-item"><span className="dk-num-circle">{match[1]}</span><span>{renderText(match[2])}</span></div>;
     } else if (t.startsWith('· ')) {
       el = <div key={i} className="dk-list-item" style={{ paddingLeft: 12 }}><span className="dk-dash">·</span><span>{renderText(t.slice(2))}</span></div>;

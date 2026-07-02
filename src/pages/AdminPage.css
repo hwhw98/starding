@@ -257,6 +257,12 @@
 }
 .content-item-actions { display: flex; gap: 8px; margin-top: 4px; }
 
+.content-item-inactive { opacity: 0.5; }
+.content-item-inactive-badge {
+  font-size: 11px; font-weight: 600; color: var(--color-triangle);
+  border: 1px solid currentColor; border-radius: var(--r-sm); padding: 1px 6px;
+}
+
 .field-hint {
   font-size: 11px;
   color: var(--text-dim);

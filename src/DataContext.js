@@ -29,7 +29,7 @@ export function DataProvider({ children }) {
     ] = await Promise.all([
       supabase.from('theory').select('*').eq('is_active', true).order('display_order'),
       supabase.from('theory_section').select('*').eq('is_active', true).order('theory_id').order('display_order'),
-      supabase.from('theory_content').select('*').order('section_id').order('display_order'),
+      supabase.from('theory_content').select('*').eq('is_active', true).order('section_id').order('display_order'),
       supabase.from('theory_quiz').select('*').eq('is_active', true).order('id'),
       supabase.from('coding_theory').select('*').eq('is_active', true).order('display_order'),
       supabase.from('coding_quiz').select('*').eq('is_active', true).order('unit_id').order('id'),

@@ -53,3 +53,18 @@ Supabase 대시보드 → **Database → Webhooks → Create a new hook**
 ## 참고
 - 봇 토큰은 만료되지 않으므로 이후 갱신할 필요 없음.
 - 기존에 이미 가입된 유저가 재로그인하는 건 `users` 테이블에 새 행이 생기지 않으므로 알림 안 옴 (신규 가입만 알림).
+
+## 업데이트: 구독요청 알림에 추천친구 정보 추가됨
+구독 신청에 추천친구 이메일(`referral_email`)이 적혀 있으면, 알림 메시지에 자동으로
+- 그 이메일이 `users`에 실제로 존재하는지
+- 존재한다면 그 추천친구가 이미 페이백을 받은 적 있는지, 있다면 받은 날짜(`referred_payback_used_at`)
+
+까지 같이 옵니다. 추가 secrets 설정 필요 없음(`SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY`는 Edge Function에 자동 주입됨).
+
+**적용하려면 재배포만 하면 됩니다:**
+```bash
+npx supabase functions deploy notify-telegram
+```
+
+이 기능이 동작하려면 DB에 `referred_payback_used_at` 컬럼이 있어야 합니다 —
+`recovery/add_referred_payback_used_at.sql` 을 SQL Editor에서 먼저 실행하세요 (아직 안 하셨다면).

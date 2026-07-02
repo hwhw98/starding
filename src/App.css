@@ -63,12 +63,12 @@
   --border: #bccfe0;
   --border-sidebar: #c6d5e4;
 
-  /* 대비 강한 진한 남색 계열 글씨 */
-  --text-primary: #14212e;
-  --text-secondary: #29394a;
-  --text-muted: #4c5d6d;
-  --text-dim: #6c7d8e;
-  --text-faint: #90a0b0;
+  /* 대비 강한 진한 남색 계열 글씨 (연해 보이지 않도록 어둡게) */
+  --text-primary: #0b141d;
+  --text-secondary: #16232e;
+  --text-muted: #3f5266;
+  --text-dim: #5c7085;
+  --text-faint: #7f93a5;
 
   --accent: #0891b2;
   --accent-blue: #0e7490;
@@ -2427,7 +2427,10 @@ body {
   color: #0e7490;
 }
 [data-theme="light"] .dk-kw {
-  color: #4d7c0f;
+  color: inherit;
+}
+[data-theme="light"] .dk-hist-kw {
+  color: #c2410c;
 }
 [data-theme="light"] .dk-mnemonic-label {
   color: #7e22ce;

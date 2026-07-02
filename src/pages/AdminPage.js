@@ -510,6 +510,14 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
     setContents(contents.map(c => c.id === id ? { ...c, [key]: value } : c));
   };
 
+  const toggleContentActive = async (item) => {
+    const nextActive = !item.is_active;
+    const { error } = await supabase.from('theory_content').update({ is_active: nextActive }).eq('id', item.id);
+    if (error) { showMsg('변경 실패: ' + error.message); return; }
+    setContents(contents.map(c => c.id === item.id ? { ...c, is_active: nextActive } : c));
+    showMsg(nextActive ? 'subtitle 활성화됨' : 'subtitle 비활성화됨');
+  };
+
   return (
     <div className="section-editor-wrap">
       <div className="admin-form section-editor">
@@ -549,10 +557,11 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
         {loading ? <div className="admin-loading">로딩중...</div> : (
           <div className="section-contents">
             {contents.map((item) => (
-              <div key={item.id} className="content-item">
+              <div key={item.id} className={`content-item ${item.is_active === false ? 'content-item-inactive' : ''}`}>
                 <div className="content-item-header" onClick={() => toggleItem(item.id)}>
                   <span className="content-toggle">{openItems.has(item.id) ? '▾' : '▸'}</span>
                   <span className="content-item-title">{item.heading || '(제목 없음)'}</span>
+                  {item.is_active === false && <span className="content-item-inactive-badge">비활성</span>}
                   <span className="content-item-id">#{item.id}</span>
                 </div>
 
@@ -585,7 +594,7 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
                       <label>content (본문)</label>
                       <AutoTextarea minRows={3} value={item.body || ''}
                         onChange={e => updateField(item.id, 'body', e.target.value)} />
-                      <div className="field-hint">Tab 스페이스2 · - 동그라미 · /ss 작게 · /uu 크게 · /sub 흐리게 · /ll 라벨 · /code 코드박스 · 1. 2. 번호색</div>
+                      <div className="field-hint">Tab 스페이스2 · - 동그라미 · /ss 작게 · /uu 크게 · /sub 흐리게 · /ll 라벨 · /lll 보라 굵게 · /tt 들여쓰기 · /code 코드박스 · /1. /2. 번호색</div>
                     </div>
                     <div className="admin-field">
                       <label>암기법</label>
@@ -617,6 +626,10 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
                     </div>
                     <div className="content-item-actions">
                       <button className="btn-save" onClick={saveAll}>전체 저장</button>
+                      <button className={`btn-sm ${item.is_active === false ? 'btn-activate' : 'btn-deactivate'}`}
+                        onClick={() => toggleContentActive(item)}>
+                        {item.is_active === false ? '활성화' : '비활성화'}
+                      </button>
                       <button className="btn-sm btn-delete" onClick={() => deleteContent(item.id)}>삭제</button>
                     </div>
                   </div>
@@ -727,11 +740,11 @@ function PreviewBody({ body, keywords, histKeywords }) { // <-- histKeywords 추
       if (part.startsWith('<big>') && part.endsWith('</big>'))
         return <span key={i} style={{ fontSize: '1.15em', fontWeight: 600 }}>{renderText(part.slice(5, -6))}</span>;
       // 인라인 숫자+점 색상
-      if (/\/?\d+\.(?!\d)/.test(part)) {
-        const numParts = part.split(/(\/?\d+\.)(?!\d)\s?/g);
+      if (/\/\d+\.(?!\d)/.test(part)) {
+        const numParts = part.split(/(\/\d+\.)(?!\d)\s?/g);
         if (numParts.length > 2) {
           return <React.Fragment key={i}>{numParts.map((np, ni) =>
-            /^\/?\d+\.$/.test(np) ? <span key={ni} className="dk-num-circle">{np.replace(/^\//, '')} </span> : <React.Fragment key={ni}>{highlightKeywords(np, kws, `${i}-${ni}`, histKws)}</React.Fragment>
+            /^\/\d+\.$/.test(np) ? <span key={ni} className="dk-num-circle">{np.replace(/^\//, '')} </span> : <React.Fragment key={ni}>{highlightKeywords(np, kws, `${i}-${ni}`, histKws)}</React.Fragment>
           )}</React.Fragment>;
         }
       }
@@ -789,8 +802,8 @@ function PreviewBody({ body, keywords, histKeywords }) { // <-- histKeywords 추
       );
       continue;
     }
-    if (/^\/?\d+\.\s/.test(t)) {
-      const match = t.match(/^\/?(\d+\.)\s*(.*)/);
+    if (/^\/\d+\.\s/.test(t)) {
+      const match = t.match(/^\/(\d+\.)\s*(.*)/);
       elements.push(<div key={i} className="dk-numbered-item"><span className="dk-num-circle">{match[1]}</span><span>{renderText(match[2])}</span></div>);
     } else if (t.startsWith('· ')) {
       elements.push(<div key={i} className="dk-list-item" style={{ paddingLeft: 12 }}><span className="dk-dash">·</span><span>{renderText(t.slice(2))}</span></div>);
@@ -997,7 +1010,7 @@ function CodingTheoryEditor({ row, showMsg, onClose, allRows, onNavigate }) {
                     <label>content (본문)</label>
                     <AutoTextarea minRows={3} value={item.body}
                       onChange={e => updateSection(idx, 'body', e.target.value)} />
-                    <div className="field-hint">Tab 스페이스2 · - 동그라미 · /ss 작게 · /uu 크게 · /sub 흐리게 · /ll 라벨 · /code 코드박스 · 1. 2. 번호색</div>
+                    <div className="field-hint">Tab 스페이스2 · - 동그라미 · /ss 작게 · /uu 크게 · /sub 흐리게 · /ll 라벨 · /lll 보라 굵게 · /tt 들여쓰기 · /code 코드박스 · /1. /2. 번호색</div>
                   </div>
                   <div className="content-item-actions">
                     <button className="btn-save" onClick={save}>전체 저장</button>
@@ -1044,7 +1057,7 @@ function getColumns(tab) {
     hist_coding_quiz: ['id', 'coding_theory_id', 'exam', 'language', 'question', 'answer', 'explanation', 'is_active'],
     subscribe_requests: ['id', 'name', 'email', 'depositor_name', 'plan', 'referral_email', 'status', 'referral_paid', 'created_at'],
     exam_schedule: ['id', 'cert', 'exam_year', 'exam_round', 'exam_date', 'is_active'],
-    users: ['id', 'name', 'email', 'is_admin', 'is_subscribed', 'referred_payback_used', 'created_at'],
+    users: ['id', 'name', 'email', 'is_admin', 'is_subscribed', 'referred_payback_used', 'referred_payback_used_at', 'created_at'],
   };
   return cols[tab] || [];
 }
@@ -1140,7 +1153,7 @@ function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdi
             {cols.map(c => {
               const label = c === 'theory_id' ? '단원' : c === 'section_id' ? '소주제'
                 : c === 'coding_theory_id' ? '코딩이론' : c === 'exam' ? '시험회차'
-                : c === 'explanation' ? '해설' : c;
+                : c === 'explanation' ? '해설' : c === 'referred_payback_used_at' ? '페이백 지급일' : c;
               return <th key={c}>{label}</th>;
             })}
             <th>액션</th>
@@ -1158,6 +1171,7 @@ function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdi
                     : c === 'section_id' ? fkLabel(r[c], sectionList)
                     : c === 'coding_theory_id' ? fkLabel(r[c], codingTheoryList)
                     : c === 'exam' ? examLabel(r[c])
+                    : c === 'referred_payback_used_at' ? (r[c] ? new Date(r[c]).toLocaleDateString('ko-KR') : '-')
                     : truncate(r[c], (c === 'question' || c === 'code') ? 90 : 40)}
                 </td>
               ))}
@@ -1245,10 +1259,23 @@ function FormFields({ fields, data, setData, theoryList, sectionList, codingTheo
                 catch { setData({ ...data, [f.key]: e.target.value }); }
               }} />
           )}
-          {f.type === 'checkbox' && (
-            <input type="checkbox" checked={!!data[f.key]}
-              onChange={e => setData({ ...data, [f.key]: e.target.checked })} />
-          )}
+          {f.type === 'checkbox' && (() => {
+            // 추천친구 페이백은 한 번 체크되면 잠금 (중복 지급 방지) — 체크된 날짜만 표시
+            const locked = f.key === 'referred_payback_used' && !!data[f.key];
+            return (
+              <>
+                <input type="checkbox" checked={!!data[f.key]} disabled={locked}
+                  onChange={e => setData({ ...data, [f.key]: e.target.checked })} />
+                {locked && (
+                  <span className="field-hint" style={{ marginLeft: 8, display: 'inline' }}>
+                    {data.referred_payback_used_at
+                      ? `지급 완료 (${new Date(data.referred_payback_used_at).toLocaleString('ko-KR')}) — 수정 불가`
+                      : '지급 완료 — 수정 불가'}
+                  </span>
+                )}
+              </>
+            );
+          })()}
           {f.type === 'select' && (
             <select value={data[f.key] || ''} onChange={e => setData({ ...data, [f.key]: e.target.value })}>
               <option value="">선택</option>

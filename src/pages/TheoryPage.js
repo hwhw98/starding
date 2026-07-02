@@ -303,10 +303,10 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
       if (part.startsWith('<sub>') && part.endsWith('</sub>'))
         return [<span key={i} className="dk-sub-text">{renderInline(part.slice(5, -6), keywords, histKeywords)}</span>];
       // 인라인 숫자 "1. xxx" 색상 처리 (앞에 / 붙여도 인식, / 는 제거)
-      const numParts = part.split(/(\/?\d+\.)\s?/g);
+      const numParts = part.split(/(\/\d+\.)\s?/g);
       if (numParts.length > 2) {
         return numParts.map((np, ni) => {
-          if (/^\/?\d+\.$/.test(np)) return <span key={`${i}-n${ni}`} className="dk-num-circle">{np.replace(/^\//, '')} </span>;
+          if (/^\/\d+\.$/.test(np)) return <span key={`${i}-n${ni}`} className="dk-num-circle">{np.replace(/^\//, '')} </span>;
           return <React.Fragment key={`${i}-t${ni}`}>{highlightKeywords(np, keywords, `t${i}-${ni}`, histKeywords)}</React.Fragment>;
         });
       }
@@ -327,8 +327,8 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
     const lines = content.split('\n');
     const elements = [];
     const isSubtitle = (l) => (l.startsWith('**') && l.endsWith('**')) || l.startsWith('### ') || l.startsWith('## ');
-    const isPlainText = (l) => l.trim() && !l.startsWith('-') && !l.startsWith('  -') && !l.startsWith('|') && !l.startsWith('```') && !l.startsWith('---') && !l.startsWith('암기법') && !l.startsWith('【') && !/^\/?\d+\.\s/.test(l) && !l.trimStart().startsWith('→') && !isSubtitle(l);
-    const isListStart = (l) => l && (l.trim().startsWith('-') || l.trim().startsWith('→') || /^\/?\d+\.\s/.test(l.trim()));
+    const isPlainText = (l) => l.trim() && !l.startsWith('-') && !l.startsWith('  -') && !l.startsWith('|') && !l.startsWith('```') && !l.startsWith('---') && !l.startsWith('암기법') && !l.startsWith('【') && !/^\/\d+\.\s/.test(l) && !l.trimStart().startsWith('→') && !isSubtitle(l);
+    const isListStart = (l) => l && (l.trim().startsWith('-') || l.trim().startsWith('→') || /^\/\d+\.\s/.test(l.trim()));
     const hasParens = (l) => /[([（]/.test(l);
     const isKoreanOnly = (l) => /^[가-힣\s·]+$/.test(l.trim());
     const getSubtitleText = (l) => l.replace(/^#+\s*/, '').replace(/\*\*/g, '');
@@ -354,9 +354,9 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
         let inner;
         if (rest.startsWith('- ')) {
           inner = <div className="dk-list-item"><span className="dk-dash">-</span><span>{renderInline(rest.slice(2), keywords, histKeywords)}</span></div>;
-        } else if (/^\/?\d+\.\s/.test(rest)) {
+        } else if (/^\/\d+\.\s/.test(rest)) {
           const n = rest.replace(/^\//, '').match(/^(\d+)\./)[1];
-          inner = <div className="dk-numbered-item"><span className="dk-num-circle">{n}.</span><span>{renderInline(rest.replace(/^\/?\d+\.\s*/, ''), keywords, histKeywords)}</span></div>;
+          inner = <div className="dk-numbered-item"><span className="dk-num-circle">{n}.</span><span>{renderInline(rest.replace(/^\/\d+\.\s*/, ''), keywords, histKeywords)}</span></div>;
         } else {
           inner = <p className="dk-text-line" style={{ margin: 0 }}>{renderInline(rest, keywords, histKeywords)}</p>;
         }
@@ -451,12 +451,12 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
         elements.push(<div key={idx} className="dk-list-item dk-indent"><span className="dk-dash">·</span><span>{renderInline(line.replace(/^\s*·\s*/, ''), keywords, histKeywords)}</span></div>);
         idx++; continue;
       }
-      if (/^\/?\d+\.\s/.test(line)) {
+      if (/^\/\d+\.\s/.test(line)) {
         const groupItems = [];
-        while (idx < lines.length && /^\/?\d+\.\s/.test(lines[idx].trim())) {
+        while (idx < lines.length && /^\/\d+\.\s/.test(lines[idx].trim())) {
           const l = lines[idx].trim();
           const n = l.replace(/^\//, '').match(/^(\d+)\./)[1];
-          groupItems.push(<div key={idx} className="dk-numbered-item"><span className="dk-num-circle">{n}.</span><span>{renderInline(l.replace(/^\/?\d+\.\s*/, ''), keywords, histKeywords)}</span></div>);
+          groupItems.push(<div key={idx} className="dk-numbered-item"><span className="dk-num-circle">{n}.</span><span>{renderInline(l.replace(/^\/\d+\.\s*/, ''), keywords, histKeywords)}</span></div>);
           idx++;
         }
         elements.push(<div key={`ng-${idx}`} className="dk-numbered-group">{groupItems}</div>);

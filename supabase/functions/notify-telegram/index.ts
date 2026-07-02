@@ -8,6 +8,32 @@ const PLAN_LABELS: Record<string, string> = {
   full_after: "다다음시험(7,500)",
 };
 
+// referral_email 로 users 테이블에서 추천친구 계정을 찾아 페이백 이력까지 조회
+// (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY 는 Edge Function에 자동으로 주입되는 값)
+async function lookupReferral(email: string): Promise<string> {
+  const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
+  const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!SUPABASE_URL || !SERVICE_ROLE_KEY) return "추천친구 조회 불가 (서버 설정 누락)";
+
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/users?email=eq.${encodeURIComponent(email)}&select=id,referred_payback_used,referred_payback_used_at`,
+    { headers: { apikey: SERVICE_ROLE_KEY, Authorization: `Bearer ${SERVICE_ROLE_KEY}` } },
+  );
+  if (!res.ok) return "추천친구 조회 실패";
+
+  const rows = await res.json();
+  const friend = rows[0];
+  if (!friend) return "존재안함";
+
+  if (friend.referred_payback_used) {
+    const dateStr = friend.referred_payback_used_at
+      ? new Date(friend.referred_payback_used_at).toLocaleDateString("ko-KR")
+      : "-";
+    return `존재 / 추천페이백 받은이력 있음 (지급일: ${dateStr})`;
+  }
+  return "존재 / 추천페이백 이력없음 (지급 대상 가능)";
+}
+
 Deno.serve(async (req) => {
   const BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN");
   const CHAT_ID = Deno.env.get("TELEGRAM_CHAT_ID");
@@ -24,6 +50,11 @@ Deno.serve(async (req) => {
   } else if (table === "subscribe_requests") {
     const plan = PLAN_LABELS[record.plan] ?? record.plan ?? "-";
     text = `💳 구독 요청 도착\n이름: ${record.name ?? "-"}\n이메일: ${record.email ?? "-"}\n플랜: ${plan}\n입금자명: ${record.depositor_name ?? "-"}`;
+
+    if (record.referral_email) {
+      const referralStatus = await lookupReferral(record.referral_email);
+      text += `\n\n👥 추천친구: ${record.referral_email}\n상태: ${referralStatus}`;
+    }
   } else {
     return new Response("ignored table", { status: 200 });
   }
