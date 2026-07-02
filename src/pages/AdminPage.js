@@ -727,11 +727,11 @@ function PreviewBody({ body, keywords, histKeywords }) { // <-- histKeywords 추
       if (part.startsWith('<big>') && part.endsWith('</big>'))
         return <span key={i} style={{ fontSize: '1.15em', fontWeight: 600 }}>{renderText(part.slice(5, -6))}</span>;
       // 인라인 숫자+점 색상
-      if (/\d+\.(?!\d)/.test(part)) {
-        const numParts = part.split(/(\d+\.)(?!\d)\s?/g);
+      if (/\/?\d+\.(?!\d)/.test(part)) {
+        const numParts = part.split(/(\/?\d+\.)(?!\d)\s?/g);
         if (numParts.length > 2) {
           return <React.Fragment key={i}>{numParts.map((np, ni) =>
-            /^\d+\.$/.test(np) ? <span key={ni} className="dk-num-circle">{np} </span> : <React.Fragment key={ni}>{highlightKeywords(np, kws, `${i}-${ni}`, histKws)}</React.Fragment>
+            /^\/?\d+\.$/.test(np) ? <span key={ni} className="dk-num-circle">{np.replace(/^\//, '')} </span> : <React.Fragment key={ni}>{highlightKeywords(np, kws, `${i}-${ni}`, histKws)}</React.Fragment>
           )}</React.Fragment>;
         }
       }
@@ -789,8 +789,8 @@ function PreviewBody({ body, keywords, histKeywords }) { // <-- histKeywords 추
       );
       continue;
     }
-    if (/^\d+\.\s/.test(t)) {
-      const match = t.match(/^(\d+\.)\s*(.*)/);
+    if (/^\/?\d+\.\s/.test(t)) {
+      const match = t.match(/^\/?(\d+\.)\s*(.*)/);
       elements.push(<div key={i} className="dk-numbered-item"><span className="dk-num-circle">{match[1]}</span><span>{renderText(match[2])}</span></div>);
     } else if (t.startsWith('· ')) {
       elements.push(<div key={i} className="dk-list-item" style={{ paddingLeft: 12 }}><span className="dk-dash">·</span><span>{renderText(t.slice(2))}</span></div>);
@@ -1158,7 +1158,7 @@ function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdi
                     : c === 'section_id' ? fkLabel(r[c], sectionList)
                     : c === 'coding_theory_id' ? fkLabel(r[c], codingTheoryList)
                     : c === 'exam' ? examLabel(r[c])
-                    : truncate(r[c])}
+                    : truncate(r[c], (c === 'question' || c === 'code') ? 90 : 40)}
                 </td>
               ))}
               <td className="td-actions">

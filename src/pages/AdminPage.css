@@ -288,4 +288,20 @@
 
   .admin-content { padding: 14px 12px; }
   .admin-search { width: 100%; }
+
+  /* 이론/코딩 에디터: 좌우 2단 → 위아래로 쌓기 */
+  .section-editor-wrap { flex-direction: column; gap: 14px; }
+  .section-editor { max-width: none; width: 100%; }
+  .section-preview {
+    max-width: none; width: 100%; min-width: 0;
+    position: static; max-height: none;
+  }
+  .section-editor-header { flex-wrap: wrap; gap: 8px; }
+  .section-editor-header h3 { font-size: 15px; }
+  .section-nav-btns { flex-wrap: wrap; }
+  .section-meta .admin-field { min-width: 140px; }
+
+  /* 폼(문제/퀴즈 편집)도 폭 넘침 방지 */
+  .admin-form { max-width: 100%; }
+  .admin-form-btns { flex-wrap: wrap; }
 }

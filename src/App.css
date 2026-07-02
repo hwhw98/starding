@@ -53,32 +53,34 @@
 }
 
 [data-theme="light"] {
-  --bg-base: #ffffff;
-  --bg-surface: #ffffff;
-  --bg-deep: #f7f7f5;
-  --bg-sidebar: #fbfbfa;
-  --bg-active: #efeeec;
+  /* 흰색 대신 은은한 하늘색 계열 (눈 편함) */
+  --bg-base: #e6eef6;
+  --bg-surface: #f4f8fc;
+  --bg-deep: #d8e4f0;
+  --bg-sidebar: #dee8f2;
+  --bg-active: #cddcec;
 
-  --border: #ebeae8;
-  --border-sidebar: #ebeae8;
+  --border: #bccfe0;
+  --border-sidebar: #c6d5e4;
 
-  --text-primary: #191919;
-  --text-secondary: #37352f;
-  --text-muted: #787774;
-  --text-dim: #9b9a97;
-  --text-faint: #b6b4b0;
+  /* 대비 강한 진한 남색 계열 글씨 */
+  --text-primary: #14212e;
+  --text-secondary: #29394a;
+  --text-muted: #4c5d6d;
+  --text-dim: #6c7d8e;
+  --text-faint: #90a0b0;
 
-  --accent: #06b6d4;
+  --accent: #0891b2;
   --accent-blue: #0e7490;
-  --accent-light-blue: #22d3ee;
-  --accent-soft: rgba(6, 182, 212, 0.12);
+  --accent-light-blue: #0e7490;
+  --accent-soft: rgba(8, 145, 178, 0.14);
 
-  --color-correct: #16a34a;
+  --color-correct: #15803d;
   --color-wrong: #dc2626;
-  --color-triangle: #d97706;
+  --color-triangle: #b45309;
 
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.05);
-  --shadow-card-hover: 0 4px 16px rgba(0, 0, 0, 0.08);
+  --shadow-card: 0 1px 3px rgba(30, 58, 95, 0.10);
+  --shadow-card-hover: 0 4px 16px rgba(30, 58, 95, 0.16);
 }
 
 * {

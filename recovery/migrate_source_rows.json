@@ -1,0 +1,56 @@
+[
+  {
+    "id": 262,
+    "chapter_id": 262,
+    "exam": "2026_1",
+    "question": "다음 Java 코드의 실행 결과를 쓰시오.\n\nclass A {\n    String f(Object x) {\n        return \"1\";\n    }\n    String g() {\n        return f(\"a\");\n    }\n}\n\nclass B extends A {\n    String f(Object x) {\n        return \"2\";\n    }\n    String f(String x) {\n        return \"3\";\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        A a = new B();\n        System.out.println(a.g());\n    }\n}",
+    "answer": "2",
+    "hint": "오버라이딩 vs 오버로딩",
+    "explanation": "A 타입 참조변수 a가 B 객체를 참조. g()에서 f(\"a\") 호출 시, A의 f(Object) 시그니처로 호출되고 B에서 오버라이딩된 f(Object)가 실행되어 \"2\" 반환."
+  },
+  {
+    "id": 263,
+    "chapter_id": 263,
+    "exam": "2026_1",
+    "question": "입력값으로 HumanDev를 주었을 때 다음 Python 코드의 실행 결과를 쓰시오.\n\ni = input()\nx = []\nfor word in i.split():\n    x.append(word)\ny = ''.join(x)\nz = ''.join(c for c in y[::-1] if c not in 'ong')\nprint(z)",
+    "answer": "veDamuH",
+    "hint": "문자열 역순 + 특정 문자 제거",
+    "explanation": "HumanDev를 역순 → veD namuH → 공백 없이 veDnamuH → o,n,g 제거 → veDamuH"
+  },
+  {
+    "id": 267,
+    "chapter_id": 267,
+    "exam": "2026_1",
+    "question": "다음 C언어 코드의 실행 결과를 쓰시오.\n\n#include <stdio.h>\n\nstruct fns {\n    int* (*fn)(int*);\n} mine;\n\nint* dummy(int *d) {\n    return d + 1;\n}\n\nint main() {\n    struct fns mine;\n    int n[] = {16, 32};\n    mine.fn = dummy;\n    printf(\"%x\", *mine.fn(n));\n    return 0;\n}",
+    "answer": "20",
+    "hint": "포인터 연산 + 16진수 출력",
+    "explanation": "dummy(n)은 n+1, 즉 n[1]의 주소를 반환. *mine.fn(n) = n[1] = 32. %x로 출력하면 32의 16진수 = 20."
+  },
+  {
+    "id": 268,
+    "chapter_id": 268,
+    "exam": "2026_1",
+    "question": "다음 Python 코드의 실행 결과를 쓰시오.\n\nlst = list(range(10))\nfor c in lst[::-2]:\n    print(c, end='A')\nprint()",
+    "answer": "9A7A5A3A1A",
+    "hint": "[::-2]는 역순으로 2칸씩",
+    "explanation": "range(10) = [0,1,2,...,9]. [::-2]는 끝에서부터 2칸씩: 9,7,5,3,1. 각 뒤에 A를 붙여 출력."
+  },
+  {
+    "id": 269,
+    "chapter_id": 269,
+    "exam": "2026_1",
+    "question": "다음 Python 코드의 실행 결과를 쓰시오.\n\ndef f(a):\n    m = [[x] for x in a]\n    b = m[:]\n    for i in range(len(b) - 1):\n        b[i+1] += b[i]\n    return sum(len(x) for x in m)\nprint(f([1, 2, 3, 4]))",
+    "answer": "10",
+    "hint": "얕은 복사(shallow copy)와 리스트 참조",
+    "explanation": "m[:] 얕은 복사이므로 b와 m의 내부 리스트는 같은 객체를 참조. b[i+1] += b[i]가 m에도 영향. 최종 m의 각 원소 길이: 1,2,3,4 → 합 10."
+  },
+  {
+    "id": 272,
+    "chapter_id": 272,
+    "exam": "2026_1",
+    "question": "다음 Java 코드의 실행 결과를 쓰시오.\n\npublic class Main {\n    public static void main(String[] args) {\n        int x1 = 9;\n        int x2 = 2;\n        String x3 = \"3\";\n        System.out.println(x1 + x2 + \"2\" + x3);\n    }\n}",
+    "answer": "1123",
+    "hint": "정수+정수=정수, 정수+문자열=문자열 연결",
+    "explanation": "9 + 2 = 11 (정수 덧셈). 11 + \"2\" = \"112\" (문자열 연결). \"112\" + \"3\" = \"1123\"."
+  }
+]
