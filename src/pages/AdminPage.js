@@ -1139,9 +1139,39 @@ function fkLabel(val, list) {
   return item ? item.title : String(val);
 }
 
+// question/answer 컬럼만 드래그로 폭 조절 가능
+const RESIZABLE_COLS = ['question', 'answer'];
+const DEFAULT_COL_WIDTH = { question: 260, answer: 220 };
+
 function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdit, onToggle, onDelete, onDuplicate, onApprove }) {
   const cols = getColumns(tab);
   const hasActive = rows.length > 0 && 'is_active' in (rows[0] || {});
+
+  const [colWidths, setColWidths] = useState(DEFAULT_COL_WIDTH);
+  const dragState = useRef(null);
+
+  useEffect(() => {
+    const onMouseMove = (e) => {
+      if (!dragState.current) return;
+      const { col, startX, startWidth } = dragState.current;
+      const next = Math.max(120, Math.min(700, startWidth + (e.clientX - startX)));
+      setColWidths(w => ({ ...w, [col]: next }));
+    };
+    const onMouseUp = () => {
+      dragState.current = null;
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+    return () => { window.removeEventListener('mousemove', onMouseMove); window.removeEventListener('mouseup', onMouseUp); };
+  }, []);
+
+  const startResize = (col, e) => {
+    dragState.current = { col, startX: e.clientX, startWidth: colWidths[col] };
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+  };
 
   return (
     <div className="admin-table-wrap">
@@ -1152,7 +1182,15 @@ function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdi
               const label = c === 'theory_id' ? '단원' : c === 'section_id' ? '소주제'
                 : c === 'coding_theory_id' ? '코딩이론' : c === 'exam' ? '시험회차'
                 : c === 'explanation' ? '해설' : c === 'referred_payback_used_at' ? '페이백 지급일' : c;
-              return <th key={c}>{label}</th>;
+              const resizable = RESIZABLE_COLS.includes(c);
+              return (
+                <th key={c} style={resizable ? { width: colWidths[c] } : undefined}>
+                  {label}
+                  {resizable && (
+                    <span className="col-resize-handle" onMouseDown={(e) => { e.preventDefault(); startResize(c, e); }} />
+                  )}
+                </th>
+              );
             })}
             <th>액션</th>
           </tr>
@@ -1160,19 +1198,25 @@ function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdi
         <tbody>
           {rows.map(r => (
             <tr key={r.id} className={r.is_active === false ? 'row-inactive' : ''}>
-              {cols.map(c => (
-                <td key={c} className={c === 'question' || c === 'code' || c === 'body' || c === 'explanation' ? 'td-wide' : ''}>
-                  {c === 'is_active' || c === 'is_admin' || c === 'is_subscribed' || c === 'referral_paid' || c === 'referred_payback_used'
-                    ? (r[c] ? '✓' : '✗')
-                    : c === 'plan' ? planLabel(r[c])
-                    : c === 'theory_id' ? fkLabel(r[c], theoryList)
-                    : c === 'section_id' ? fkLabel(r[c], sectionList)
-                    : c === 'coding_theory_id' ? fkLabel(r[c], codingTheoryList)
-                    : c === 'exam' ? examLabel(r[c])
-                    : c === 'referred_payback_used_at' ? (r[c] ? new Date(r[c]).toLocaleDateString('ko-KR') : '-')
-                    : truncate(r[c], (c === 'question' || c === 'code') ? 90 : 40)}
-                </td>
-              ))}
+              {cols.map(c => {
+                const resizable = RESIZABLE_COLS.includes(c);
+                return (
+                  <td key={c}
+                    className={resizable ? 'td-resizable' : (c === 'code' || c === 'body' || c === 'explanation' ? 'td-wide' : '')}
+                    style={resizable ? { width: colWidths[c], maxWidth: colWidths[c] } : undefined}>
+                    {c === 'is_active' || c === 'is_admin' || c === 'is_subscribed' || c === 'referral_paid' || c === 'referred_payback_used'
+                      ? (r[c] ? '✓' : '✗')
+                      : c === 'plan' ? planLabel(r[c])
+                      : c === 'theory_id' ? fkLabel(r[c], theoryList)
+                      : c === 'section_id' ? fkLabel(r[c], sectionList)
+                      : c === 'coding_theory_id' ? fkLabel(r[c], codingTheoryList)
+                      : c === 'exam' ? examLabel(r[c])
+                      : c === 'referred_payback_used_at' ? (r[c] ? new Date(r[c]).toLocaleDateString('ko-KR') : '-')
+                      : resizable ? (r[c] || '-')
+                      : truncate(r[c], c === 'code' ? 90 : 40)}
+                  </td>
+                );
+              })}
               <td className="td-actions">
                 {onApprove && r.status !== 'confirmed' && (
                   <button className="btn-sm btn-activate" onClick={() => onApprove(r)}>승인</button>

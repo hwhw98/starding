@@ -109,6 +109,29 @@
 .admin-table tr:hover { background: var(--bg-surface); }
 .admin-table .row-inactive { opacity: 0.4; }
 
+/* question/answer 컬럼: 드래그로 폭 조절 + 폭에 맞춰 줄바꿈(잘리지 않고 전체 내용 표시) */
+.admin-table td.td-resizable {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  word-break: break-word;
+  vertical-align: top;
+}
+.col-resize-handle {
+  position: absolute;
+  right: -4px;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: col-resize;
+  z-index: 2;
+}
+.col-resize-handle:hover,
+.col-resize-handle:active {
+  background: var(--accent);
+  opacity: 0.4;
+}
+
 /* ── Action buttons ── */
 .td-actions { display: flex; gap: 4px; white-space: nowrap; }
 .btn-sm {
