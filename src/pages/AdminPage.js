@@ -1143,6 +1143,11 @@ function fkLabel(val, list) {
 const RESIZABLE_COLS = ['question', 'answer'];
 const DEFAULT_COL_WIDTH = { question: 260, answer: 220 };
 
+// <table> 안에서 드래그하면 user-select:none과 별개로 브라우저가 "셀 범위 선택"을
+// 자체적으로 실행하는 경우가 있어서, selectstart 자체를 드래그 중엔 아예 막아버림.
+// addEventListener/removeEventListener가 같은 함수 참조를 써야 해서 컴포넌트 밖에 고정 함수로 둠.
+const blockSelectStart = (e) => e.preventDefault();
+
 function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdit, onToggle, onDelete, onDuplicate, onApprove }) {
   const cols = getColumns(tab);
   const hasActive = rows.length > 0 && 'is_active' in (rows[0] || {});
@@ -1154,7 +1159,6 @@ function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdi
     const onMouseMove = (e) => {
       if (!dragState.current) return;
       e.preventDefault();
-      window.getSelection()?.removeAllRanges(); // 드래그 중 표 안 텍스트가 선택되는 것 방지
       const { col, startX, startWidth } = dragState.current;
       const next = Math.max(120, Math.min(700, startWidth + (e.clientX - startX)));
       setColWidths(w => ({ ...w, [col]: next }));
@@ -1162,12 +1166,16 @@ function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdi
     const onMouseUp = () => {
       dragState.current = null;
       document.body.style.cursor = '';
-      document.body.style.userSelect = '';
-      document.body.style.webkitUserSelect = '';
+      document.removeEventListener('selectstart', blockSelectStart);
+      window.getSelection()?.removeAllRanges();
     };
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('mouseup', onMouseUp);
-    return () => { window.removeEventListener('mousemove', onMouseMove); window.removeEventListener('mouseup', onMouseUp); };
+    return () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+      document.removeEventListener('selectstart', blockSelectStart);
+    };
   }, []);
 
   const startResize = (col, e) => {
@@ -1175,8 +1183,7 @@ function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdi
     e.stopPropagation();
     dragState.current = { col, startX: e.clientX, startWidth: colWidths[col] };
     document.body.style.cursor = 'col-resize';
-    document.body.style.userSelect = 'none';
-    document.body.style.webkitUserSelect = 'none';
+    document.addEventListener('selectstart', blockSelectStart);
   };
 
   return (
