@@ -1,24 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../config/supabaseClient';
+import { stripTags, buildSnippet } from '../utils/renderHelpers';
 
 const MAX_RESULTS = 40;
-const SNIPPET_RADIUS = 40;
-
-function stripTags(s) {
-  return (s || '').replace(/<[^>]+>/g, '');
-}
-
-function buildSnippet(haystack, query) {
-  const idx = haystack.toLowerCase().indexOf(query.toLowerCase());
-  if (idx < 0) return { before: haystack.slice(0, SNIPPET_RADIUS * 2), match: '', after: '' };
-  const start = Math.max(0, idx - SNIPPET_RADIUS);
-  const end = Math.min(haystack.length, idx + query.length + SNIPPET_RADIUS);
-  return {
-    before: (start > 0 ? '…' : '') + haystack.slice(start, idx),
-    match: haystack.slice(idx, idx + query.length),
-    after: haystack.slice(idx + query.length, end) + (end < haystack.length ? '…' : ''),
-  };
-}
 
 // 이론 단원의 소주제(subtitle) 안 내용까지 검색하고 싶어서, theory_content(subtitle)도 검색 대상에 포함.
 // theory_content는 관리자 탭이 따로 없고 소주제(theory_section) 수정 화면 안에 들어있어서,

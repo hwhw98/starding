@@ -1,21 +1,7 @@
 import React, { useMemo, useState, useRef, useEffect } from 'react';
+import { stripTags, buildSnippet } from '../utils/renderHelpers';
 
 const MAX_RESULTS = 30;
-const SNIPPET_RADIUS = 40;
-
-function buildSnippet(haystack, query) {
-  const idx = haystack.toLowerCase().indexOf(query.toLowerCase());
-  if (idx < 0) return haystack.slice(0, SNIPPET_RADIUS * 2);
-  const start = Math.max(0, idx - SNIPPET_RADIUS);
-  const end = Math.min(haystack.length, idx + query.length + SNIPPET_RADIUS);
-  const prefix = start > 0 ? '…' : '';
-  const suffix = end < haystack.length ? '…' : '';
-  return { before: prefix + haystack.slice(start, idx), match: haystack.slice(idx, idx + query.length), after: haystack.slice(idx + query.length, end) + suffix };
-}
-
-function stripTags(s) {
-  return (s || '').replace(/<[^>]+>/g, '');
-}
 
 export default function ContentSearch({ theoryData, unitNames, codingTheory, codingData, onNavigate, onClose }) {
   const [query, setQuery] = useState('');

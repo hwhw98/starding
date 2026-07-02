@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../config/supabaseClient';
-import { highlightKeywords, autoCloseTags } from '../utils/renderHelpers';
+import { highlightKeywords, autoCloseTags, INLINE_TAG_PATTERN } from '../utils/renderHelpers';
 import { ProblemCard } from './CodingPage';
 import AdminGlobalSearch from '../components/AdminGlobalSearch';
 import './AdminPage.css';
+
+const INLINE_SPLIT_RE = new RegExp(`(${INLINE_TAG_PATTERN})`, 'g');
 
 const TABS = [
   { key: 'theory', label: '이론 단원' },
@@ -668,38 +670,10 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
       <div className="section-preview">
         <div className="section-preview-header">미리보기</div>
         <div className="section-preview-body">{(() => {
-          const highlightKw = (text, kws, histKws) => {
-            if (typeof text !== 'string') return text;
-            
-            const regularKws = Array.isArray(kws) ? kws : [];
-            const historyKws = Array.isArray(histKws) ? histKws : [];
-            
-            if (!regularKws.length && !historyKws.length) return text;
-
-            // 매칭 오류를 방지하기 위해 글자 수가 긴 키워드 순으로 정렬합집니다.
-            const allKws = [...regularKws, ...historyKws].sort((a, b) => b.length - a.length);
-            const uniqueKws = [...new Set(allKws)].filter(Boolean);
-            
-            if (!uniqueKws.length) return text;
-
-            const regex = new RegExp(`(${uniqueKws.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
-            const regLower = regularKws.map(k => k.toLowerCase());
-            const histLower = historyKws.map(k => k.toLowerCase());
-
-            return text.split(regex).map((part, j) => {
-              const partLower = part.toLowerCase();
-              if (histLower.includes(partLower)) {
-                return <span key={j} className="dk-hist-kw">{part}</span>; // 기출 키워드 스타일
-              } else if (regLower.includes(partLower)) {
-                return <span key={j} className="dk-kw">{part}</span>; // 일반 키워드 스타일
-              }
-              return part;
-            });
-          };
           // 태그 내부는 재귀 렌더 (중첩 시 태그가 풀리지 않도록)
           const renderPreviewInline = (text, kws, histKws) => {
             if (!text) return null;
-            return autoCloseTags(text).split(/(<small>[\s\S]*?<\/small>|<big>[\s\S]*?<\/big>|<label>[\s\S]*?<\/label>|<sub>[\s\S]*?<\/sub>|<lll>[\s\S]*?<\/lll>)/g).flatMap((p, i) => {
+            return autoCloseTags(text).split(INLINE_SPLIT_RE).flatMap((p, i) => {
               if (p.startsWith('<small>') && p.endsWith('</small>'))
                 return <span key={i} style={{ fontSize: '0.85em', color: 'var(--text-muted)' }}>{renderPreviewInline(p.slice(7, -8), kws, histKws)}</span>;
               if (p.startsWith('<big>') && p.endsWith('</big>'))
@@ -710,7 +684,7 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
                 return <span key={i} className="dk-purple-bold">{renderPreviewInline(p.slice(5, -6), kws, histKws)}</span>;
               if (p.startsWith('<sub>') && p.endsWith('</sub>'))
                 return <span key={i} className="dk-sub-text">{renderPreviewInline(p.slice(5, -6), kws, histKws)}</span>;
-              return <React.Fragment key={i}>{highlightKw(p, kws, histKws)}</React.Fragment>;
+              return <React.Fragment key={i}>{highlightKeywords(p, kws, `pi${i}`, histKws)}</React.Fragment>;
             });
           };
           return (<>
@@ -719,11 +693,11 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
             {contents.map((c, ci) => (
               <div key={ci} style={c.is_active === false ? { opacity: 0.35, filter: 'blur(0.4px)' } : undefined}>
                 {c.heading && (
-                  <h4 className="dk-section-subtitle">
-                    {renderPreviewInline(c.heading, c.keywords, c.hist_keywords)}
+                  <div className="dk-subtitle-box">
+                    <h4 className="dk-section-subtitle">{renderPreviewInline(c.heading, c.keywords, c.hist_keywords)}</h4>
                     {c.description && <div className="dk-sub-desc">{c.description.split('\n').map((line, li) => <div key={li} className="dk-sub-line">{renderPreviewInline(line, c.keywords, c.hist_keywords)}</div>)}</div>}
                     {c.sub && <div className="dk-sub-line dk-sub-sub">{renderPreviewInline(c.sub, c.keywords, c.hist_keywords)}</div>}
-                  </h4>
+                  </div>
                 )}
                 {c.mnemonic && (
                   <div className="dk-mnemonic">
@@ -750,7 +724,7 @@ function PreviewBody({ body, keywords, histKeywords }) { // <-- histKeywords 추
   
   const renderText = (text) => {
     if (typeof text !== 'string') return text;
-    const parts = autoCloseTags(text).split(/(<small>[\s\S]*?<\/small>|<big>[\s\S]*?<\/big>|<label>[\s\S]*?<\/label>|<sub>[\s\S]*?<\/sub>|<lll>[\s\S]*?<\/lll>)/g);
+    const parts = autoCloseTags(text).split(INLINE_SPLIT_RE);
     // 태그 내부는 재귀 렌더 → <label><small>..</small></label> 처럼 중첩돼도 태그가 풀려서 노출되지 않음
     return parts.flatMap((part, i) => {
       if (part.startsWith('<label>') && part.endsWith('</label>'))
@@ -1057,7 +1031,7 @@ function CodingTheoryEditor({ row, showMsg, onClose, allRows, onNavigate }) {
           <div className="dk-theory-body">
             {sections.map((s, si) => (
               <div key={si}>
-                {s.heading && <h4 className="dk-section-subtitle">{s.heading}</h4>}
+                {s.heading && <div className="dk-subtitle-box"><h4 className="dk-section-subtitle">{s.heading}</h4></div>}
                 {s.body && <PreviewBody body={s.body} keywords={parsedKw} />}
               </div>
             ))}
@@ -1377,7 +1351,7 @@ function SimpleForm({ tab, row, theoryList, sectionList, codingTheoryList, filte
       <FormFields fields={fields} data={data} setData={setData}
         theoryList={theoryList} sectionList={sectionList} codingTheoryList={codingTheoryList} />
       {showProblemPreview && (
-        <div className="section-preview" style={{ marginTop: 16 }}>
+        <div className="admin-inline-preview">
           <div className="section-preview-header">미리보기</div>
           <div className="section-preview-body">
             <div className="dk-problems-grid">

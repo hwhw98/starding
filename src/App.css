@@ -1323,10 +1323,10 @@ body {
   color: var(--text-primary);
 }
 
-.dk-section-subtitle {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--accent-blue);
+/* h4(dk-section-subtitle)는 텍스트 안에 blockquote를 못 담는 게 정상(HTML상 heading은 phrasing content만 허용)이라,
+   설명/서브 텍스트까지 같이 들어가는 자리는 반드시 .dk-subtitle-box로 감싸서 박스 스타일(테두리/배경)을 준다.
+   h4 혼자 쓸 때도 항상 .dk-subtitle-box로 감싸서 시각적으로 동일하게 보이도록 통일. */
+.dk-subtitle-box {
   margin: 20px 0 12px;
   padding: 8px 12px;
   background: rgba(56, 189, 248, 0.08);
@@ -1334,8 +1334,14 @@ body {
   border-radius: 0 6px 6px 0;
 }
 
-.dk-theory-body > .dk-section-subtitle:first-child {
+.dk-theory-body > .dk-subtitle-box:first-child {
   margin-top: 0;
+}
+
+.dk-section-subtitle {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent-blue);
 }
 
 .dk-sub-desc {
@@ -2487,7 +2493,7 @@ body {
 [data-theme="light"] .dk-sub-desc {
   color: var(--text-secondary);
 }
-[data-theme="light"] .dk-section-subtitle {
+[data-theme="light"] .dk-subtitle-box {
   background: var(--accent-soft);
   border-left-color: var(--accent);
 }

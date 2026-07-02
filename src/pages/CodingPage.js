@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useData } from '../DataContext';
-import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, autoCloseTags } from '../utils/renderHelpers';
+import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, autoCloseTags, INLINE_TAG_PATTERN } from '../utils/renderHelpers';
+
+const INLINE_SPLIT_RE = new RegExp(`(${INLINE_TAG_PATTERN})`, 'g');
 
 function splitLineComment(line, language) {
   const cIdx = line.indexOf('//');
@@ -166,158 +168,6 @@ export function ProblemCard({ problem, index, stateId, problemStates, onStateCha
     </div>
   );
 }
-
-/* eslint-disable no-unused-vars */
-function renderTheoryContent(content, keywords) {
-  const langColors = { 'C': '#f97316', 'C++': '#a78bfa', 'C/C++': '#f97316', 'C/C++/Java': '#94a3b8', 'Java': '#3b82f6', 'Python': '#10b981' };
-  const langBlockRegex = /^\[([^\]]*(?:C\+\+|C|Java|Python)[^\]]*)\]\s*$/;
-  const langLineRegex = /^(?:\d+\.\s*)?(C\+\+|C|Java|Python)\s*[：:]\s*(.*)/;
-
-  const renderWithExample = (text) => {
-    const exMatch = text.match(/^(.*?)\s*(예[:\s]|ex[.\s:]|Ex[.\s:])(.*)/i);
-    if (exMatch) {
-      return <>{highlightKeywords(exMatch[1], keywords)}<span className="dk-example">예: {exMatch[3].replace(/^[\s:]+/, '')}</span></>;
-    }
-    return highlightKeywords(text, keywords);
-  };
-
-  const isSubtitleLine = (l) => l.startsWith('## ') || l.startsWith('### ') || (l.startsWith('**') && l.endsWith('**'));
-  const isPlainLine = (l) => l && !l.startsWith('-') && !l.startsWith('  -') && !l.startsWith('|') && !l.startsWith('```') && !l.startsWith('---') && !l.startsWith('암기법') && !/^\d+\.\s/.test(l) && !l.trimStart().startsWith('→') && !isSubtitleLine(l) && !l.match(langBlockRegex) && !l.match(langLineRegex);
-  const hasParens = (l) => /[([（]/.test(l);
-  const isKoreanOnly = (l) => /^[가-힣\s·]+$/.test(l.trim());
-
-  const renderLine = (t, idx) => {
-    if (!t) return null;
-    if (t.startsWith('암기법:') || t.startsWith('암기법 :'))
-      return <div key={idx} className="dk-mnemonic"><span className="dk-mnemonic-label">암기법</span><span className="dk-mnemonic-text">{t.replace(/^암기법\s*:\s*/, '')}</span></div>;
-    if (t.trimStart().startsWith('→'))
-      return <div key={idx} className="dk-list-item dk-indent"><span className="dk-dash">-</span><span>{renderWithExample(t.replace(/^\s*→\s*/, ''))}</span></div>;
-    if (t.startsWith('- '))
-      return <div key={idx} className="dk-list-item"><span className="dk-dash">-</span><span>{renderWithExample(t.replace(/^-\s/, ''))}</span></div>;
-    if (/^\d+\.\s/.test(t)) {
-      const num = t.match(/^(\d+)\./)[1];
-      return <div key={idx} className="dk-numbered-item"><span className="dk-num-circle">{num}.</span><span>{renderWithExample(t.replace(/^\d+\.\s*/, ''))}</span></div>;
-    }
-    return <p key={idx} className="dk-text-line">{renderWithExample(t)}</p>;
-  };
-
-  const lines = content.split('\n');
-  const elements = [];
-  let i = 0;
-
-  while (i < lines.length) {
-    const t = lines[i].trim();
-
-    if (!t) {
-      const next = lines.slice(i + 1).find(l => l.trim());
-      const prev = i > 0 ? lines.slice(0, i).reverse().find(l => l.trim()) : '';
-      i++; continue;
-    }
-
-    // [C/C++/Java] or [Python] block
-    const blockMatch = t.match(langBlockRegex);
-    if (blockMatch) {
-      const lang = blockMatch[1];
-      const color = langColors[lang] || langColors[lang.split('/')[0]] || '#94a3b8';
-      const blockLines = [];
-      i++;
-      while (i < lines.length) {
-        const next = lines[i].trim();
-        if (next.match(langBlockRegex) || (next.startsWith('## ') || next.startsWith('### '))) break;
-        if (next === '' && i + 1 < lines.length && lines[i + 1].trim().match(langBlockRegex)) break;
-        if (next === '' && i + 1 < lines.length && lines[i + 1].trim() === '' ) { i++; break; }
-        blockLines.push(next);
-        i++;
-      }
-      elements.push(
-        <div key={`lb-${i}`} className="dk-lang-block" style={{ borderLeftColor: color }}>
-          <span className="dk-lang-tag" style={{ color }}>{lang}</span>
-          <div className="dk-lang-content">
-            {blockLines.map((bl, bi) => {
-              if (bl.startsWith('- '))
-                return <div key={bi} className="dk-list-item"><span className="dk-dash">-</span><span>{renderWithExample(bl.replace(/^-\s/, ''))}</span></div>;
-              return <div key={bi}>{renderWithExample(bl)}</div>;
-            })}
-          </div>
-        </div>
-      );
-      continue;
-    }
-
-    // N. C : ... inline lang block
-    const langMatch = t.match(langLineRegex);
-    if (langMatch) {
-      const lang = langMatch[1];
-      const color = langColors[lang] || '#94a3b8';
-      const firstContent = langMatch[2];
-      const blockLines = firstContent ? [firstContent] : [];
-      i++;
-      while (i < lines.length) {
-        const next = lines[i].trim();
-        if (next === '') break;
-        if (next.match(langLineRegex) || next.match(langBlockRegex)) break;
-        if (next.startsWith('## ') || next.startsWith('### ')) break;
-        blockLines.push(next);
-        i++;
-      }
-      elements.push(
-        <div key={`ll-${i}`} className="dk-lang-block" style={{ borderLeftColor: color }}>
-          <span className="dk-lang-tag" style={{ color }}>{lang}</span>
-          <div className="dk-lang-content">
-            {blockLines.map((bl, bi) => {
-              if (bl.startsWith('- '))
-                return <div key={bi} className="dk-list-item"><span className="dk-dash">-</span><span>{renderWithExample(bl.replace(/^-\s/, ''))}</span></div>;
-              return <div key={bi}>{renderWithExample(bl)}</div>;
-            })}
-          </div>
-        </div>
-      );
-      continue;
-    }
-
-    if (isSubtitleLine(t)) {
-      const title = t.replace(/^#+\s*/, '').replace(/\*\*/g, '');
-      const descLines = [];
-      let ni = i + 1;
-      while (ni < lines.length && !lines[ni].trim()) ni++;
-      const isListStart = (l) => l && (l.startsWith('-') || l.startsWith('→') || /^\d+\.\s/.test(l));
-      if (ni < lines.length && isPlainLine(lines[ni].trim())) {
-        const nextLine = lines[ni].trim();
-        let afterNi = ni + 1;
-        while (afterNi < lines.length && !lines[afterNi].trim()) afterNi++;
-        const lineAfter = afterNi < lines.length ? lines[afterNi].trim() : '';
-        const nextIsListOrContent = isListStart(lineAfter);
-        if (hasParens(title) && isKoreanOnly(nextLine)) {
-          descLines.push(nextLine);
-          if (afterNi < lines.length && isPlainLine(lines[afterNi].trim()) && !isListStart(lines[afterNi].trim())) {
-            descLines.push(lines[afterNi].trim());
-            i = afterNi + 1;
-          } else { i = ni + 1; }
-        } else if (!nextIsListOrContent) {
-          descLines.push(nextLine);
-          i = ni + 1;
-        } else { i++; }
-      } else { i++; }
-      elements.push(
-        <h4 key={`st-${i}`} className="dk-section-subtitle">
-          {title}
-          {descLines.length > 0 && (
-            <div className="dk-sub-desc">
-              {descLines.map((d, di) => <div key={di} className="dk-sub-line">{highlightKeywords(d, keywords)}</div>)}
-            </div>
-          )}
-        </h4>
-      );
-      continue;
-    }
-
-    elements.push(renderLine(t, i));
-    i++;
-  }
-
-  return elements;
-}
-/* eslint-enable no-unused-vars */
 
 function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUserAnswer, activeUnitIds, showCommonOnly, isCodingUnitLocked, isSubscribed, codingAccess = isSubscribed }) {
   const { codingData, codingTheory, histCoding } = useData();
@@ -564,7 +414,7 @@ function renderCodingTheory(content, keywords, histKeywords = []) {
   const histKws = Array.isArray(histKeywords) ? histKeywords : [];
   const renderText = (text) => {
     if (typeof text !== 'string') return text;
-    const parts = autoCloseTags(text).split(/(<small>[\s\S]*?<\/small>|<big>[\s\S]*?<\/big>|<label>[\s\S]*?<\/label>|<sub>[\s\S]*?<\/sub>|<lll>[\s\S]*?<\/lll>)/g);
+    const parts = autoCloseTags(text).split(INLINE_SPLIT_RE);
     // 태그 내부는 재귀 렌더 → <label><small>..</small></label> 처럼 중첩돼도 풀리지 않음
     return parts.flatMap((part, i) => {
       if (part.startsWith('<label>') && part.endsWith('</label>'))
@@ -635,7 +485,7 @@ function renderCodingTheory(content, keywords, histKeywords = []) {
     }
     let el;
     if (/^##\s/.test(t)) {
-      el = <h4 key={i} className="dk-section-subtitle">{t.replace(/^##\s*/, '')}</h4>;
+      el = <div key={i} className="dk-subtitle-box"><h4 className="dk-section-subtitle">{t.replace(/^##\s*/, '')}</h4></div>;
     } else if (/^\/\d+\.\s/.test(t)) {
       const match = t.match(/^\/(\d+\.)\s*(.*)/);
       el = <div key={i} className="dk-numbered-item"><span className="dk-num-circle">{match[1]}</span><span>{renderText(match[2])}</span></div>;

@@ -19,9 +19,18 @@ export function checkMultiAnswer(userInput, words) {
   return words.length > 0 && words.every(w => u.includes(norm(w)));
 }
 
-// <small>/<big>/<sub>/<label>/<lll> 여는 태그만 있고 닫는 태그를 빼먹은 경우,
-// 그 줄 끝에서 자동으로 닫아줌 (작성자가 </...> 안 붙여도 태그가 그대로 노출되지 않도록)
+// 이 앱의 콘텐츠 인라인 태그 전체 목록. 새 태그 추가 시 여기 하나만 늘리면
+// autoCloseTags + 태그 분리용 패턴(INLINE_TAG_PATTERN)에 자동 반영됨.
 const AUTO_CLOSE_TAGS = ['small', 'big', 'sub', 'label', 'lll'];
+
+// <small>...</small> 같은 인라인 태그를 통째로 한 조각으로 뽑아내는 정규식 "패턴 문자열"(괄호/플래그 없음).
+// 여러 렌더러(TheoryPage/CodingPage/AdminPage)가 거의 동일한 패턴을 썼어서 공용으로 뺌.
+// 그대로 쓰려면: new RegExp(`(${INLINE_TAG_PATTERN})`, 'g')
+// 마크다운 등 다른 패턴과 같이 쓰려면: `(다른패턴|${INLINE_TAG_PATTERN})` 처럼 이어붙이면 됨.
+export const INLINE_TAG_PATTERN = AUTO_CLOSE_TAGS.map(t => `<${t}>[\\s\\S]*?<\\/${t}>`).join('|');
+
+// 여는 태그만 있고 닫는 태그를 빼먹은 경우, 그 줄 끝에서 자동으로 닫아줌
+// (작성자가 </...> 안 붙여도 태그가 그대로 노출되지 않도록)
 export function autoCloseTags(text) {
   if (typeof text !== 'string') return text;
   let result = text;
@@ -31,6 +40,26 @@ export function autoCloseTags(text) {
     if (openCount > closeCount) result += `</${tag}>`.repeat(openCount - closeCount);
   });
   return result;
+}
+
+// 검색 결과 미리보기용 유틸 (ContentSearch/AdminGlobalSearch 공용)
+export function stripTags(s) {
+  return (s || '').replace(/<[^>]+>/g, '');
+}
+
+const SNIPPET_RADIUS = 40;
+// query가 매치된 지점 앞뒤로 SNIPPET_RADIUS만큼 잘라 {before, match, after} 형태로 반환.
+// 매치를 못 찾으면 match/after는 빈 문자열, before에 앞부분만 채워서 반환 (호출 쪽에서 항상 같은 모양으로 다룰 수 있게).
+export function buildSnippet(haystack, query) {
+  const idx = haystack.toLowerCase().indexOf(query.toLowerCase());
+  if (idx < 0) return { before: haystack.slice(0, SNIPPET_RADIUS * 2), match: '', after: '' };
+  const start = Math.max(0, idx - SNIPPET_RADIUS);
+  const end = Math.min(haystack.length, idx + query.length + SNIPPET_RADIUS);
+  return {
+    before: (start > 0 ? '…' : '') + haystack.slice(start, idx),
+    match: haystack.slice(idx, idx + query.length),
+    after: haystack.slice(idx + query.length, end) + (end < haystack.length ? '…' : ''),
+  };
 }
 
 export function highlightKeywords(text, keywords, keyBase = 'kw', histKeywords = []) {

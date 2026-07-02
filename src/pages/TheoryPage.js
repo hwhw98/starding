@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useData } from '../DataContext';
 import { ProblemCard } from './CodingPage';
-import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, autoCloseTags } from '../utils/renderHelpers';
+import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, autoCloseTags, INLINE_TAG_PATTERN } from '../utils/renderHelpers';
+
+const INLINE_SPLIT_RE = new RegExp(`(\\*\\*[^*]+\\*\\*|\`[^\`]+\`|${INLINE_TAG_PATTERN})`, 'g');
 
 
 function QuizCard({ question, number, stateId, problemStates, onStateChange, userAnswers, saveUserAnswer }) {
@@ -285,7 +287,7 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
   }, [mode, selectedChapterId]);
 
   const renderInline = (text, keywords, histKeywords = []) => {
-    const parts = autoCloseTags(text).split(/(\*\*[^*]+\*\*|`[^`]+`|<small>[\s\S]*?<\/small>|<big>[\s\S]*?<\/big>|<label>[\s\S]*?<\/label>|<sub>[\s\S]*?<\/sub>|<lll>[\s\S]*?<\/lll>)/g);
+    const parts = autoCloseTags(text).split(INLINE_SPLIT_RE);
     return parts.flatMap((part, i) => {
       if (part.startsWith('**') && part.endsWith('**'))
         return [<strong key={i}>{highlightKeywords(part.slice(2, -2), keywords, `b${i}`, histKeywords)}</strong>];
@@ -422,14 +424,14 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
           idx++;
         }
         elements.push(
-          <h4 key={`st-${idx}`} className="dk-section-subtitle">
-            {title}
+          <div key={`st-${idx}`} className="dk-subtitle-box">
+            <h4 className="dk-section-subtitle">{title}</h4>
             {descLines.length > 0 && (
               <div className="dk-sub-desc">
                 {descLines.map((d, di) => <div key={di} className="dk-sub-line">{renderInline(d, keywords, histKeywords)}</div>)}
               </div>
             )}
-          </h4>
+          </div>
         );
         continue;
       }
@@ -633,11 +635,11 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
                 {sec.contents.map((c, ci) => (
                   <div key={ci}>
                     {c.heading && (
-                      <h4 className="dk-section-subtitle">
-                        {renderInline(c.heading, c.keywords || [], c.hist_keywords || [])}
+                      <div className="dk-subtitle-box">
+                        <h4 className="dk-section-subtitle">{renderInline(c.heading, c.keywords || [], c.hist_keywords || [])}</h4>
                         {c.description && <div className="dk-sub-desc"><div className="dk-sub-line">{renderInline(c.description, c.keywords || [], c.hist_keywords || [])}</div></div>}
                         {c.sub && <div className="dk-sub-line dk-sub-sub">{c.sub}</div>}
-                      </h4>
+                      </div>
                     )}
                     {c.body && renderContent(c.body, c.keywords || [], c.hist_keywords || [])}
                   </div>
@@ -852,11 +854,11 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
                 const allHistKw = c.hist_keywords || [];
                 const parts = [];
                 if (c.heading) parts.push(
-                  <h4 key={`h-${ci}`} className="dk-section-subtitle">
-                    {renderInline(c.heading, allKw, allHistKw)}
+                  <div key={`h-${ci}`} className="dk-subtitle-box">
+                    <h4 className="dk-section-subtitle">{renderInline(c.heading, allKw, allHistKw)}</h4>
                     {c.description && <div className="dk-sub-desc">{c.description.split('\n').map((line, li) => <div key={li} className="dk-sub-line">{renderInline(line, allKw, allHistKw)}</div>)}</div>}
                     {c.sub && <div className="dk-sub-line dk-sub-sub">{c.sub}</div>}
-                  </h4>
+                  </div>
                 );
                 if (c.mnemonic) parts.push(<div key={`m-${ci}`} className="dk-mnemonic"><span className="dk-mnemonic-label">암기법</span><span className="dk-mnemonic-text">{c.mnemonic}</span></div>);
                 if (c.body) parts.push(<div key={`b-${ci}`}>{renderContent(c.body, allKw, allHistKw)}</div>);

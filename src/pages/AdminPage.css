@@ -225,6 +225,18 @@
 .section-preview-body {
   padding: 16px;
 }
+
+/* SimpleForm(문제 수정)처럼 좌우 분할 없이 세로로 쭉 이어지는 폼에 넣는 미리보기.
+   .section-preview는 좌우 분할 레이아웃 전용으로 position:sticky + vh기반 max-height가 있어서,
+   세로 폼에 그대로 쓰면 버튼줄이랑 겹쳐 보이는 문제가 있었음 → 얘는 그냥 평범한 정적 박스로. */
+.admin-inline-preview {
+  margin-top: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-deep);
+  max-height: 60vh;
+  overflow-y: auto;
+}
 .section-editor-header {
   display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;
 }
