@@ -169,10 +169,25 @@ export function ProblemCard({ problem, index, stateId, problemStates, onStateCha
   );
 }
 
-function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUserAnswer, activeUnitIds, showCommonOnly, isCodingUnitLocked, isSubscribed, codingAccess = isSubscribed }) {
+function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUserAnswer, activeUnitIds, showCommonOnly, isCodingUnitLocked, isSubscribed, codingAccess = isSubscribed, isWrongNotesLocked }) {
   const { codingData, codingTheory, histCoding } = useData();
 
   if (mode === 'wrong') {
+    if (isWrongNotesLocked) {
+      return (
+        <div className="dk-content-flow">
+          <div className="dk-page-header">
+            <h1 className="dk-page-title">코딩 오답</h1>
+            <p className="dk-page-desc">틀린 문제만 모아서 다시 풀어보세요</p>
+          </div>
+          <div className="dk-locked-overlay">
+            <div className="dk-locked-icon">🔒</div>
+            <h2>구독 전용 콘텐츠</h2>
+            <p>오답노트는 구독자만 이용할 수 있습니다.</p>
+          </div>
+        </div>
+      );
+    }
     const wrongUnits = codingData.units.filter(unit =>
       unit.problems.some(p => problemStates[`cp-${unit.id}-${p.id}`] === 'wrong')
     );
@@ -235,6 +250,22 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
   }
 
   if (mode === 'hist') {
+    if (!isSubscribed) {
+      return (
+        <div className="dk-content-flow">
+          <div className="dk-page-header">
+            <h1 className="dk-page-title">코딩 기출문제</h1>
+            <p className="dk-page-desc">실제 시험에 출제된 코딩 문제 ({histCoding.chapters.length}문제)</p>
+          </div>
+          <div className="dk-locked-overlay">
+            <div className="dk-locked-icon">🔒</div>
+            <h2>구독 전용 콘텐츠</h2>
+            <p>기출문제는 구독자만 이용할 수 있습니다.</p>
+          </div>
+        </div>
+      );
+    }
+
     const langLabels = { c: 'C', java: 'Java', python: 'Python' };
     const langOrder = ['c', 'java', 'python'];
     const histCounter = { _n: 0 };
@@ -246,8 +277,7 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
           <p className="dk-page-desc">실제 시험에 출제된 코딩 문제 ({histCoding.chapters.length}문제)</p>
         </div>
         {langOrder.map(lang => {
-          const chapters = histCoding.chapters.filter(ch => (ch.language || 'c') === lang);
-          const visible = isSubscribed ? chapters : chapters.slice(0, 2);
+          const visible = histCoding.chapters.filter(ch => (ch.language || 'c') === lang);
           if (visible.length === 0) return null;
           return (
             <section key={lang} id={`hist-lang-${lang}`} className="dk-section">
@@ -265,9 +295,6 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
             </section>
           );
         })}
-        {!isSubscribed && (
-          <div className="dk-locked-inline" style={{ marginTop: 12 }}>무료: 언어당 2문제 제공</div>
-        )}
       </div>
     );
   }
@@ -326,6 +353,8 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
   const units = activeUnitIds ? codingData.units.filter(u => activeUnitIds.includes(u.id)) : codingData.units;
   const matchedUnitIds = new Set();
   const langCounter = { _n: 0 };
+  // C 단원은 구독 여부와 상관없이 전체 무료
+  const fullyOpen = codingAccess || activeLang === 'c';
 
   return (
     <div className="dk-content-flow">
@@ -334,13 +363,13 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
         <p className="dk-page-desc">C · Java · Python 기초부터 심화까지</p>
       </div>
 
-      {langTheoryChapters.slice(0, codingAccess ? undefined : 1).map(ch => {
+      {langTheoryChapters.slice(0, fullyOpen ? undefined : 1).map(ch => {
         const matchedUnit = findMatchingUnit(ch.title, units);
         if (matchedUnit) matchedUnitIds.add(matchedUnit.id);
         const locked = matchedUnit && isCodingUnitLocked && isCodingUnitLocked(matchedUnit.id);
         const shortTitle = ch.title.replace(/^(C |Java |Python )/, '');
         const visibleProblems = matchedUnit
-          ? (!codingAccess ? matchedUnit.problems.slice(0, 1) : matchedUnit.problems)
+          ? (!fullyOpen ? matchedUnit.problems.slice(0, 1) : matchedUnit.problems)
           : [];
 
         return (
@@ -369,7 +398,7 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
                     );
                   })}
                 </div>
-                {!codingAccess && matchedUnit.problems.length > 1 && (
+                {!fullyOpen && matchedUnit.problems.length > 1 && (
                   <div className="dk-locked-inline">구독하면 나머지 {matchedUnit.problems.length - 1}문제를 풀 수 있습니다</div>
                 )}
               </>
@@ -377,7 +406,7 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
           </section>
         );
       })}
-      {!codingAccess && langTheoryChapters.length > 1 && (
+      {!fullyOpen && langTheoryChapters.length > 1 && (
         <div className="dk-locked-inline">구독하면 나머지 {langTheoryChapters.length - 1}개 단원을 볼 수 있습니다</div>
       )}
 

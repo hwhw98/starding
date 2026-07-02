@@ -42,6 +42,22 @@
   gap: 16px;
 }
 
+.subscribe-main-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (min-width: 760px) {
+  .subscribe-body {
+    max-width: 860px;
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    align-items: start;
+    gap: 20px;
+  }
+}
+
 .subscribe-card {
   background: var(--bg-surface);
   border: 1px solid var(--border);

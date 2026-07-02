@@ -405,11 +405,13 @@ function AdminPage({ onBack, userName, refetch }) {
                     payload = { ...data, subscription_end: null };
                   }
                 }
-                if (tab === 'subscribe_requests' && data.referral_paid && !editRow.referral_paid && editRow.referral_email) {
+                if (tab === 'subscribe_requests' && data.referral_paid && !editRow.referral_paid && editRow.referrer_code) {
+                  // 새 코드 기반 추천 시스템: 이 요청의 신청자 본인이 "추천받은 사람"이므로
+                  // 본인 계정에 추천받음-페이백 사용 표시를 남긴다 (추천인 쪽 500포인트는 관리자가 별도 수동 처리)
                   const { error: friendErr } = await supabase.from('users')
                     .update({ referred_payback_used: true })
-                    .eq('email', editRow.referral_email);
-                  if (friendErr) showMsg('추천친구 계정 표시 실패: ' + friendErr.message);
+                    .eq('id', editRow.user_id);
+                  if (friendErr) showMsg('추천 계정 표시 실패: ' + friendErr.message);
                 }
                 const { error } = await supabase.from(tab).update(payload).eq('id', editRow.id);
                 if (error) showMsg('수정 실패: ' + error.message);
@@ -1053,9 +1055,9 @@ function getColumns(tab) {
     coding_theory: ['id', 'language', 'title', 'display_order', 'is_active'],
     coding_quiz: ['id', 'coding_theory_id', 'unit_title', 'language', 'level', 'code', 'answer', 'explanation', 'is_active'],
     hist_coding_quiz: ['id', 'coding_theory_id', 'exam', 'language', 'question', 'answer', 'explanation', 'is_active'],
-    subscribe_requests: ['id', 'name', 'email', 'depositor_name', 'plan', 'referral_email', 'status', 'referral_paid', 'created_at'],
+    subscribe_requests: ['id', 'name', 'email', 'depositor_name', 'plan', 'referrer_code', 'status', 'referral_paid', 'created_at'],
     exam_schedule: ['id', 'cert', 'exam_year', 'exam_round', 'exam_date', 'is_active'],
-    users: ['id', 'name', 'email', 'is_admin', 'is_subscribed', 'referred_payback_used', 'referred_payback_used_at', 'created_at'],
+    users: ['id', 'name', 'email', 'is_admin', 'is_subscribed', 'referral_code', 'referred_payback_used', 'referred_payback_used_at', 'created_at'],
   };
   return cols[tab] || [];
 }

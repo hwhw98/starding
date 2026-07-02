@@ -265,7 +265,7 @@ function ConceptCard({ concept, number, problemStates, onStateChange, userAnswer
   );
 }
 
-function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates, onStateChange, userAnswers, saveUserAnswer, isSubscribed, isTheoryUnitLocked, isSectionLocked, isContentLocked, isQuizLocked, starredProblems, unstarProblem }) {
+function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates, onStateChange, userAnswers, saveUserAnswer, isSubscribed, isTheoryUnitLocked, isSectionLocked, isContentLocked, isQuizLocked, isWrongNotesLocked, starredProblems, unstarProblem }) {
   const { theoryData, quizData, codingData, histCoding, unitNames, quizUnitMap, getQuizUnit, getQuizzesForUnit, getUnitQuizCount, getSectionQuizCount, conceptQuizBySection } = useData();
   const scrollTargetRef = useRef(null);
   const [isTheoryRandom, setIsTheoryRandom] = useState(false);
@@ -475,6 +475,22 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
   };
 
   if (mode === 'quiz') {
+    const quizLocked = isQuizLocked ? isQuizLocked() : !isSubscribed;
+    if (quizLocked) {
+      return (
+        <div className="dk-content-flow">
+          <div className="dk-page-header">
+            <h1 className="dk-page-title">이론 기출문제</h1>
+            <p className="dk-page-desc">단원별로 정리된 퀴즈</p>
+          </div>
+          <div className="dk-locked-overlay">
+            <div className="dk-locked-icon">🔒</div>
+            <h2>구독 전용 콘텐츠</h2>
+            <p>기출문제는 구독자만 이용할 수 있습니다.</p>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="dk-content-flow">
         <div className="dk-page-header">
@@ -483,16 +499,11 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
         </div>
         {(() => {
           let seqNum = 0;
-          const FREE_QUIZ_COUNT = 2;
 
           return unitNames.map((name, si) => {
             const unitNum = si + 1;
-            const unitId = String(unitNum).padStart(2, '0');
-            const unitLocked = isTheoryUnitLocked && isTheoryUnitLocked(unitId);
             const unitChapters = getQuizzesForUnit(unitNum);
             if (unitChapters.length === 0) return null;
-
-            if (unitLocked) return null;
 
             return (
               <section key={unitNum} id={`theory-cat-${unitNum}`} className="dk-quiz-inline">
@@ -502,18 +513,9 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
                   <span className="dk-unit-count">{unitChapters.length}</span>
                 </h4>
                 <div className="dk-quiz-grid">
-                  {unitChapters.map((ch, ci) =>
+                  {unitChapters.map((ch) =>
                     ch.questions.map(q => {
                       seqNum++;
-                      const quizLocked = !isSubscribed && unitId === '01' && ci >= FREE_QUIZ_COUNT;
-                      if (quizLocked) {
-                        return (
-                          <div key={`${ch.id}-${q.id}`} className="dk-problem-card dk-problem-locked">
-                            <div className="dk-quiz-header"><span className="dk-quiz-num">Q{seqNum}</span></div>
-                            <div className="dk-locked-inline">🔒 구독 후 이용할 수 있습니다</div>
-                          </div>
-                        );
-                      }
                       return (
                         <QuizCard key={`${ch.id}-${q.id}`} question={q} number={seqNum}
                           stateId={`tq-${ch.id}-${q.id}`}
@@ -532,6 +534,21 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
   }
 
   if (mode === 'wrong') {
+    if (isWrongNotesLocked) {
+      return (
+        <div className="dk-content-flow">
+          <div className="dk-page-header">
+            <h1 className="dk-page-title">이론 오답</h1>
+            <p className="dk-page-desc">틀린 문제만 단원별로 모아서 다시 풀어보세요</p>
+          </div>
+          <div className="dk-locked-overlay">
+            <div className="dk-locked-icon">🔒</div>
+            <h2>구독 전용 콘텐츠</h2>
+            <p>오답노트는 구독자만 이용할 수 있습니다.</p>
+          </div>
+        </div>
+      );
+    }
     const wrongChapters = quizData.chapters.filter(ch =>
       ch.questions.some(q => problemStates[`tq-${ch.id}-${q.id}`] === 'wrong')
     );
@@ -592,6 +609,21 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
   const isStarred = (id) => starredProblems ? starredProblems.has(id) : problemStates[id] === 'wrong';
 
   if (mode === 'wrong-concepts') {
+    if (isWrongNotesLocked) {
+      return (
+        <div className="dk-content-flow">
+          <div className="dk-page-header">
+            <h1 className="dk-page-title">오답 개념</h1>
+            <p className="dk-page-desc">오답 문제가 속한 단원을 오답 수 순으로 정리</p>
+          </div>
+          <div className="dk-locked-overlay">
+            <div className="dk-locked-icon">🔒</div>
+            <h2>구독 전용 콘텐츠</h2>
+            <p>오답노트는 구독자만 이용할 수 있습니다.</p>
+          </div>
+        </div>
+      );
+    }
     const countMap = {};
     quizData.chapters.forEach(ch => {
       ch.questions.forEach(q => {
@@ -654,6 +686,20 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
   }
 
   if (mode === 'wrong-problems') {
+    if (isWrongNotesLocked) {
+      return (
+        <div className="dk-content-flow">
+          <div className="dk-page-header">
+            <h1 className="dk-page-title">오답 문제</h1>
+          </div>
+          <div className="dk-locked-overlay">
+            <div className="dk-locked-icon">🔒</div>
+            <h2>구독 전용 콘텐츠</h2>
+            <p>오답노트는 구독자만 이용할 수 있습니다.</p>
+          </div>
+        </div>
+      );
+    }
     const wrongTheory = [];
     quizData.chapters.forEach(ch => {
       ch.questions.forEach(q => {
@@ -816,7 +862,7 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
           <div className="dk-locked-icon">🔒</div>
           <h2>구독 전용 콘텐츠</h2>
           <p>{unitNames[unitIdx]} 단원은 구독자만 이용할 수 있습니다.</p>
-          <p className="dk-locked-free">01 단원 첫 번째 소주제를 무료로 체험해보세요.</p>
+          <p className="dk-locked-free">01 단원 처음 두 소주제를 무료로 체험해보세요.</p>
         </div>
       </div>
     );

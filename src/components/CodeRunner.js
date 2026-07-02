@@ -6,6 +6,10 @@ const LANGUAGES = [
   { label: 'Python', value: 'python', template: 'print("Hello, World!")' },
 ];
 
+// 무료 사용자는 C만 실행 가능, 하루 30회
+const FREE_LANG = 'c';
+const FREE_DAILY_LIMIT = 30;
+
 const API_URL = process.env.REACT_APP_RUNNER_URL || 'http://localhost:8000/run';
 
 function getRunKey(lang, userId) {
@@ -13,28 +17,30 @@ function getRunKey(lang, userId) {
   return `cr_run_${userId || 'anon'}_${lang}_${today}`;
 }
 
-function hasUsedToday(lang, userId) {
-  return localStorage.getItem(getRunKey(lang, userId)) === '1';
+function getRunCount(lang, userId) {
+  return parseInt(localStorage.getItem(getRunKey(lang, userId)) || '0', 10);
 }
 
-function markUsedToday(lang, userId) {
-  localStorage.setItem(getRunKey(lang, userId), '1');
+function incrementRunCount(lang, userId) {
+  const next = getRunCount(lang, userId) + 1;
+  localStorage.setItem(getRunKey(lang, userId), String(next));
+  return next;
 }
 
-export default function CodeRunner({ isSubscribed, userId }) {
+export default function CodeRunner({ isSubscribed, userId, onSubscribeClick }) {
   const [lang, setLang] = useState(LANGUAGES[0]);
   const [code, setCode] = useState(LANGUAGES[0].template);
   const [output, setOutput] = useState('');
   const [running, setRunning] = useState(false);
-  const [usedLangs, setUsedLangs] = useState(() =>
-    LANGUAGES.reduce((acc, l) => ({ ...acc, [l.value]: hasUsedToday(l.value, userId) }), {})
-  );
+  const [runCount, setRunCount] = useState(() => getRunCount(LANGUAGES[0].value, userId));
 
   useEffect(() => {
-    setUsedLangs(LANGUAGES.reduce((acc, l) => ({ ...acc, [l.value]: hasUsedToday(l.value, userId) }), {}));
-  }, [userId]);
+    setRunCount(getRunCount(lang.value, userId));
+  }, [lang, userId]);
 
-  const limitReached = !isSubscribed && usedLangs[lang.value];
+  const isLangLocked = (val) => !isSubscribed && val !== FREE_LANG;
+  const langLocked = isLangLocked(lang.value);
+  const limitReached = !isSubscribed && !langLocked && runCount >= FREE_DAILY_LIMIT;
 
   const handleLangChange = (val) => {
     const l = LANGUAGES.find(l => l.value === val);
@@ -42,7 +48,7 @@ export default function CodeRunner({ isSubscribed, userId }) {
   };
 
   const run = async () => {
-    if (limitReached) return;
+    if (limitReached || langLocked) return;
     setRunning(true);
     setOutput('실행 중...');
     try {
@@ -55,8 +61,7 @@ export default function CodeRunner({ isSubscribed, userId }) {
       const out = (data.stdout || '') + (data.stderr || '');
       setOutput(out || '(출력 없음)');
       if (!isSubscribed) {
-        markUsedToday(lang.value, userId);
-        setUsedLangs(prev => ({ ...prev, [lang.value]: true }));
+        setRunCount(incrementRunCount(lang.value, userId));
       }
     } catch {
       setOutput('서버 연결 실패');
@@ -64,9 +69,7 @@ export default function CodeRunner({ isSubscribed, userId }) {
     setRunning(false);
   };
 
-  const remaining = isSubscribed
-    ? null
-    : LANGUAGES.filter(l => !usedLangs[l.value]).length;
+  const remaining = isSubscribed ? null : Math.max(0, FREE_DAILY_LIMIT - runCount);
 
   return (
     <div className="code-runner">
@@ -74,41 +77,49 @@ export default function CodeRunner({ isSubscribed, userId }) {
         <div className="cr-tabs">
           {LANGUAGES.map(l => (
             <button key={l.value}
-              className={`cr-tab ${lang.value === l.value ? 'active' : ''} ${!isSubscribed && usedLangs[l.value] ? 'used' : ''}`}
-              onClick={() => { if (running || (!isSubscribed && usedLangs[l.value])) return; handleLangChange(l.value); }}
-              disabled={running || (!isSubscribed && usedLangs[l.value])}
-            >{l.label}</button>
+              className={`cr-tab ${lang.value === l.value ? 'active' : ''} ${isLangLocked(l.value) ? 'locked' : ''}`}
+              onClick={() => { if (running) return; handleLangChange(l.value); }}
+            >{l.label}{isLangLocked(l.value) ? ' 🔒' : ''}</button>
           ))}
         </div>
-        <button className="cr-run-btn" onClick={run} disabled={running || limitReached}>
-          {limitReached ? '사용완료' : running ? '⏳' : '▶ 실행'}
+        <button className="cr-run-btn" onClick={run} disabled={running || limitReached || langLocked}>
+          {langLocked ? '구독 필요' : limitReached ? '오늘 실행 완료' : running ? '⏳' : '▶ 실행'}
         </button>
       </div>
 
-      {!isSubscribed && (
+      {!isSubscribed && !langLocked && (
         <div className="cr-limit-bar">
-          오늘 남은 실행: {remaining}/3 (언어당 1회)
+          오늘 남은 실행: {remaining}/{FREE_DAILY_LIMIT}
           {remaining === 0 && ' · 구독하면 무제한 실행'}
         </div>
       )}
 
-      <textarea
-        className="cr-editor"
-        value={code}
-        onChange={(e) => setCode(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Tab') {
-            e.preventDefault();
-            const { selectionStart, selectionEnd } = e.target;
-            const val = code.slice(0, selectionStart) + '    ' + code.slice(selectionEnd);
-            setCode(val);
-            requestAnimationFrame(() => { e.target.selectionStart = e.target.selectionEnd = selectionStart + 4; });
-          }
-        }}
-        spellCheck={false}
-        rows={12}
-        readOnly={limitReached}
-      />
+      <div className="cr-editor-wrap">
+        <textarea
+          className={`cr-editor ${langLocked ? 'cr-editor-blurred' : ''}`}
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Tab') {
+              e.preventDefault();
+              const { selectionStart, selectionEnd } = e.target;
+              const val = code.slice(0, selectionStart) + '    ' + code.slice(selectionEnd);
+              setCode(val);
+              requestAnimationFrame(() => { e.target.selectionStart = e.target.selectionEnd = selectionStart + 4; });
+            }
+          }}
+          spellCheck={false}
+          rows={12}
+          readOnly={limitReached || langLocked}
+        />
+        {langLocked && (
+          <div className="cr-lang-lock-overlay">
+            <div className="cr-lang-lock-icon">🔒</div>
+            <p>{lang.label} 코드 실행은 구독자 전용입니다</p>
+            <button className="cr-lang-lock-btn" onClick={() => onSubscribeClick && onSubscribeClick()}>구독 안내 보기</button>
+          </div>
+        )}
+      </div>
 
       {output && (
         <pre className="cr-output">{output}</pre>

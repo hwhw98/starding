@@ -21,8 +21,8 @@ function examLabel(e) {
 }
 
 export default function SubscribePage({ onBack, userProfile }) {
-  const [savedReferral, setSavedReferral] = useState('');
-  const [referralEmail, setReferralEmail] = useState('');
+  const [savedReferrerCode, setSavedReferrerCode] = useState('');
+  const [referrerCodeInput, setReferrerCodeInput] = useState('');
   // 1. 입금자명 상태 추가 (초기값은 로그인한 유저의 이름)
   const [depositorName, setDepositorName] = useState(''); 
   const [submitted, setSubmitted] = useState(false);
@@ -58,35 +58,37 @@ export default function SubscribePage({ onBack, userProfile }) {
   useEffect(() => {
     if (!userProfile?.id) return;
     supabase.from('subscribe_requests')
-      .select('referral_email')
+      .select('referrer_code')
       .eq('user_id', userProfile.id)
-      .not('referral_email', 'is', null)
+      .not('referrer_code', 'is', null)
       .order('created_at', { ascending: false })
       .limit(1)
-      .then(({ data }) => setSavedReferral((data && data[0]?.referral_email) || ''));
+      .then(({ data }) => setSavedReferrerCode((data && data[0]?.referrer_code) || ''));
   }, [userProfile?.id]);
 
   const nextExam = exams[0] || null;
   const afterExam = exams[1] || null;
 
+  const BANK_TRANSFER_DISCOUNT = 500;
+
   const plans = [
     nextExam && {
       id: 'full_next',
-      price: 4900,
+      price: 4900 - BANK_TRANSFER_DISCOUNT,
       title: '다음 시험까지',
       period: `${examLabel(nextExam)} 시험일까지`,
       desc: '전체 이론·기출·코딩 학습 무제한',
     },
     afterExam && {
       id: 'full_after',
-      price: 7500,
+      price: 7500 - BANK_TRANSFER_DISCOUNT,
       title: '다다음 시험까지',
       period: `${examLabel(afterExam)} 시험일까지`,
       desc: '전체 이론·기출·코딩 학습 무제한',
     },
     {
       id: 'coding',
-      price: 2900,
+      price: 2900 - BANK_TRANSFER_DISCOUNT,
       title: '코딩연습',
       period: '결제일부터 1개월',
       desc: '코드 실행기(Python·C·Java) + 코딩 개념문제',
@@ -103,14 +105,14 @@ export default function SubscribePage({ onBack, userProfile }) {
   }, [exams, selectedPlan]);
 
   const current = plans.find(p => p.id === selectedPlan) || plans[0];
-  const referralLocked = !!savedReferral;
+  const referralLocked = !!savedReferrerCode;
 
   const isCodingPlan = selectedPlan === 'coding';
   const paybacks = isCodingPlan
-    ? [{ label: '친구 추천', amount: 1000 }]
+    ? [{ label: '추천인 코드 등록 (추천인 500 + 나 500)', amount: 1000, unit: '포인트' }]
     : [
-        { label: '친구 추천', amount: 1000 },
-        { label: '시험 합격 & 리뷰 작성', amount: 1500 },
+        { label: '추천인 코드 등록 (추천인 500 + 나 500)', amount: 1000, unit: '포인트' },
+        { label: '시험 합격 & 리뷰 작성', amount: 1500, unit: '원' },
       ];
   const totalPayback = paybacks.reduce((s, p) => s + p.amount, 0);
 
@@ -135,26 +137,34 @@ export default function SubscribePage({ onBack, userProfile }) {
 
     setSubmitting(true);
     setError('');
-    const referral = referralLocked ? null : (referralEmail.trim() || null);
-    
+    const referrerCode = referralLocked ? null : (referrerCodeInput.trim() || null);
+
     // 3. DB insert 시 depositor_name 추가
     const { error: insertError } = await supabase.from('subscribe_requests').insert({
       user_id: userProfile?.id,
       name: userProfile?.name,
       email: userProfile?.email,
       plan: selectedPlan,
-      referral_email: referral,
+      referrer_code: referrerCode,
       depositor_name: depositorName.trim(), // ← 추가된 부분
       status: 'pending',
     });
-    
+
     setSubmitting(false);
     if (insertError) {
-      setError('요청 등록에 실패했어요. 잠시 후 다시 시도해주세요.');
+      if (insertError.message?.includes('INVALID_REFERRAL_CODE')) {
+        setError('유효하지 않은 추천인 코드예요. 다시 확인해주세요.');
+      } else if (insertError.message?.includes('SELF_REFERRAL_BLOCKED')) {
+        setError('본인 코드는 추천인으로 등록할 수 없어요.');
+      } else if (insertError.message?.includes('MUTUAL_REFERRAL_BLOCKED')) {
+        setError('이미 서로를 추천한 관계라 등록할 수 없어요.');
+      } else {
+        setError('요청 등록에 실패했어요. 잠시 후 다시 시도해주세요.');
+      }
       return;
     }
-    if (referral) {
-      setSavedReferral(referral);
+    if (referrerCode) {
+      setSavedReferrerCode(referrerCode);
     }
     setSubmitted(true);
   };
@@ -167,78 +177,6 @@ export default function SubscribePage({ onBack, userProfile }) {
       </header>
 
       <div className="subscribe-body">
-        <section className="subscribe-card">
-          <h3 className="subscribe-card-title">플랜 선택</h3>
-          <div className="subscribe-plans">
-            {plans.map(p => (
-              <button
-                key={p.id}
-                className={`subscribe-plan ${selectedPlan === p.id ? 'selected' : ''}`}
-                onClick={() => setSelectedPlan(p.id)}
-              >
-                <div className="subscribe-plan-head">
-                  <span className="subscribe-plan-title">{p.title}</span>
-                  <span className="subscribe-plan-price">{p.price.toLocaleString()}원</span>
-                </div>
-                <div className="subscribe-plan-period">{p.period}</div>
-                <div className="subscribe-plan-desc">{p.desc}</div>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <section className="subscribe-card">
-          <h3 className="subscribe-card-title">결제 방법</h3>
-          <div className="subscribe-pay-methods">
-            <div className="subscribe-pay-method active">계좌이체</div>
-            <div className="subscribe-pay-method disabled">토스페이 <span>준비중</span></div>
-            <div className="subscribe-pay-method disabled">카카오페이 <span>준비중</span></div>
-          </div>
-
-          <div className="subscribe-bank-box">
-            <div className="subscribe-bank-row">
-              <span className="subscribe-bank-key">은행</span>
-              <span className="subscribe-bank-val">{BANK_INFO.bank}</span>
-            </div>
-            <div className="subscribe-bank-row">
-              <span className="subscribe-bank-key">계좌번호</span>
-              <span className="subscribe-bank-val">
-                {BANK_INFO.account}
-                <button className="subscribe-copy-btn" onClick={copyAccount} aria-label="계좌번호 복사">
-                  <CopyIcon />
-                  {copied && <span className="subscribe-copied">복사됨</span>}
-                </button>
-              </span>
-            </div>
-            <div className="subscribe-bank-row">
-              <span className="subscribe-bank-key">예금주</span>
-              <span className="subscribe-bank-val">{BANK_INFO.holder}</span>
-            </div>
-          </div>
-
-          {/* 2. 입금자명 입력 필드 추가 */}
-          <div className="subscribe-depositor-box" style={{ marginTop: '16px' }}>
-            <label className="subscribe-field-label" htmlFor="depositor-name" style={{ display: 'block', marginBottom: '6px', fontWeight: '500' }}>
-              입금자명 <span className="required" style={{ color: '#ff4d4f' }}>*</span>
-            </label>
-            <input
-              id="depositor-name"
-              type="text"
-              className="subscribe-input"
-              placeholder="실제 송금하시는 분의 이름을 입력하세요"
-              value={depositorName}
-              onChange={(e) => setDepositorName(e.target.value)}
-              style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #ccc', boxSizing: 'border-box' }}
-            />
-          </div>
-
-          {current && (
-            <p className="subscribe-note" style={{ marginTop: '12px' }}>
-              위 계좌로 <strong>{current.price.toLocaleString()}원</strong>({current.title})을 입금해주시면 확인 후 활성화됩니다.
-            </p>
-          )}
-        </section>
-
         <section className="subscribe-card subscribe-event-card">
           <div className="subscribe-event-badge">EVENT</div>
           <h3 className="subscribe-event-title">최대 <span>{totalPayback.toLocaleString()}원</span> 페이백!</h3>
@@ -246,39 +184,112 @@ export default function SubscribePage({ onBack, userProfile }) {
             {paybacks.map(p => (
               <li key={p.label}>
                 <span className="pb-label">{p.label}</span>
-                <span className="pb-amount">+{p.amount.toLocaleString()}원</span>
+                <span className="pb-amount">+{p.amount.toLocaleString()}{p.unit}</span>
               </li>
             ))}
           </ul>
           <p className="subscribe-event-note">
             각 항목 1회만 지급 · 코딩연습 플랜은 친구 추천만 가능
           </p>
-          <label className="subscribe-field-label" htmlFor="referral-email">
-            추천 친구 이메일 {referralLocked ? <span className="optional">(등록 완료)</span> : <span className="optional">(선택 · 1회만 입력)</span>}
+          <label className="subscribe-field-label" htmlFor="referrer-code">
+            나를 추천한 사람의 코드 {referralLocked ? <span className="optional">(등록 완료)</span> : <span className="optional">(선택 · 1회만 입력)</span>}
           </label>
           <input
-            id="referral-email"
-            type="email"
+            id="referrer-code"
+            type="text"
             className="subscribe-input"
-            placeholder="추천한 친구의 이메일을 입력하세요"
-            value={referralLocked ? savedReferral : referralEmail}
-            onChange={(e) => setReferralEmail(e.target.value)}
+            placeholder="추천인의 코드를 입력하세요 (예: AB3X9K)"
+            value={referralLocked ? savedReferrerCode : referrerCodeInput}
+            onChange={(e) => setReferrerCodeInput(e.target.value.toUpperCase())}
             disabled={referralLocked}
           />
           {referralLocked && (
-            <p className="subscribe-note">이미 추천 친구를 등록했어요. 추천은 1회만 가능합니다.</p>
+            <p className="subscribe-note">이미 추천인 코드를 등록했어요. 등록은 1회만 가능합니다.</p>
           )}
         </section>
 
-        {error && <div className="subscribe-error" style={{ color: '#ff4d4f', marginBottom: '12px' }}>{error}</div>}
+        <div className="subscribe-main-col">
+          <section className="subscribe-card">
+            <h3 className="subscribe-card-title">플랜 선택</h3>
+            <div className="subscribe-plans">
+              {plans.map(p => (
+                <button
+                  key={p.id}
+                  className={`subscribe-plan ${selectedPlan === p.id ? 'selected' : ''}`}
+                  onClick={() => setSelectedPlan(p.id)}
+                >
+                  <div className="subscribe-plan-head">
+                    <span className="subscribe-plan-title">{p.title}</span>
+                    <span className="subscribe-plan-price">{p.price.toLocaleString()}원</span>
+                  </div>
+                  <div className="subscribe-plan-period">{p.period}</div>
+                  <div className="subscribe-plan-desc">{p.desc}</div>
+                </button>
+              ))}
+            </div>
+          </section>
 
-        {submitted ? (
-          <div className="subscribe-submitted">입금 확인 요청이 접수되었어요. 확인 후 구독이 활성화됩니다.</div>
-        ) : (
-          <button className="subscribe-submit-btn" onClick={handleSubmit} disabled={submitting || !current}>
-            {submitting ? '처리중...' : `${current ? current.price.toLocaleString() + '원 ' : ''}입금 완료, 확인 요청`}
-          </button>
-        )}
+          <section className="subscribe-card">
+            <h3 className="subscribe-card-title">결제 방법</h3>
+            <div className="subscribe-pay-methods">
+              <div className="subscribe-pay-method active">계좌이체</div>
+            </div>
+            <p className="subscribe-note">계좌이체 결제 시 {BANK_TRANSFER_DISCOUNT.toLocaleString()}원 할인된 가격이에요.</p>
+
+            <div className="subscribe-bank-box">
+              <div className="subscribe-bank-row">
+                <span className="subscribe-bank-key">은행</span>
+                <span className="subscribe-bank-val">{BANK_INFO.bank}</span>
+              </div>
+              <div className="subscribe-bank-row">
+                <span className="subscribe-bank-key">계좌번호</span>
+                <span className="subscribe-bank-val">
+                  {BANK_INFO.account}
+                  <button className="subscribe-copy-btn" onClick={copyAccount} aria-label="계좌번호 복사">
+                    <CopyIcon />
+                    {copied && <span className="subscribe-copied">복사됨</span>}
+                  </button>
+                </span>
+              </div>
+              <div className="subscribe-bank-row">
+                <span className="subscribe-bank-key">예금주</span>
+                <span className="subscribe-bank-val">{BANK_INFO.holder}</span>
+              </div>
+            </div>
+
+            {/* 2. 입금자명 입력 필드 추가 */}
+            <div className="subscribe-depositor-box" style={{ marginTop: '16px' }}>
+              <label className="subscribe-field-label" htmlFor="depositor-name" style={{ display: 'block', marginBottom: '6px', fontWeight: '500' }}>
+                입금자명 <span className="required" style={{ color: '#ff4d4f' }}>*</span>
+              </label>
+              <input
+                id="depositor-name"
+                type="text"
+                className="subscribe-input"
+                placeholder="실제 송금하시는 분의 이름을 입력하세요"
+                value={depositorName}
+                onChange={(e) => setDepositorName(e.target.value)}
+                style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #ccc', boxSizing: 'border-box' }}
+              />
+            </div>
+
+            {current && (
+              <p className="subscribe-note" style={{ marginTop: '12px' }}>
+                위 계좌로 <strong>{current.price.toLocaleString()}원</strong>({current.title})을 입금해주시면 확인 후 활성화됩니다.
+              </p>
+            )}
+          </section>
+
+          {error && <div className="subscribe-error" style={{ color: '#ff4d4f', marginBottom: '12px' }}>{error}</div>}
+
+          {submitted ? (
+            <div className="subscribe-submitted">입금 확인 요청이 접수되었어요. 확인 후 구독이 활성화됩니다.</div>
+          ) : (
+            <button className="subscribe-submit-btn" onClick={handleSubmit} disabled={submitting || !current}>
+              {submitting ? '처리중...' : `${current ? current.price.toLocaleString() + '원 ' : ''}입금 완료, 확인 요청`}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

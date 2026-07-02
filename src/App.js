@@ -7,8 +7,8 @@ import CodeRunner from './components/CodeRunner';
 import MemoPanel from './components/MemoPanel';
 import ContentSearch from './components/ContentSearch';
 import AdminPage from './pages/AdminPage';
-import SubscribePage from './pages/SubscribePage';
 import LoginPage from './pages/LoginPage';
+import SubscribePage from './pages/SubscribePage';
 import { supabase } from './config/supabaseClient';
 import { useStudySync } from './config/useStudySync';
 import { useSubscription } from './config/useSubscription';
@@ -82,6 +82,7 @@ function App() {
   const [theme, setTheme] = useState(() => document.documentElement.getAttribute('data-theme') || 'dark');
   const [showProfile, setShowProfile] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [codeCopied, setCodeCopied] = useState(false);
   const isResizing = useRef(false);
   const isResizingRight = useRef(false);
 
@@ -96,7 +97,21 @@ function App() {
       if (s) fetchProfile(s.user.id);
       else { setUserProfile(null); setAuthLoading(false); setTheorySortBy('unit'); window.location.hash = ''; }
     });
-    return () => subscription.unsubscribe();
+    // 뒤로가기 등으로 bfcache에서 화면이 그대로 복원되면 실제 로그인 상태와 화면이 어긋날 수 있어
+    // 이 경우 세션을 다시 확인해 화면을 최신 상태로 맞춘다.
+    const onPageShow = (e) => {
+      if (!e.persisted) return;
+      supabase.auth.getSession().then(({ data: { session: s } }) => {
+        setSession(s);
+        if (s) fetchProfile(s.user.id);
+        else { setUserProfile(null); setAuthLoading(false); }
+      });
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      subscription.unsubscribe();
+      window.removeEventListener('pageshow', onPageShow);
+    };
   }, []);
 
   const fetchProfile = async (authId) => {
@@ -121,7 +136,10 @@ function App() {
   useEffect(() => {
     const onHash = () => {
       setShowAdmin(window.location.hash === '#admin');
-      setShowSubscribe(window.location.hash === '#subscribe');
+      if (window.location.hash === '#subscribe') {
+        window.location.hash = '';
+        setShowSubscribe(true);
+      }
     };
     onHash();
     window.addEventListener('hashchange', onHash);
@@ -140,8 +158,23 @@ function App() {
 
   useEffect(() => { fetchSubReq(); }, [fetchSubReq]);
 
-  const goAdmin = () => { window.location.hash = '#admin'; };
+  const goAdmin = async () => {
+    // 관리자 화면 진입 직전 서버에서 is_admin을 다시 확인 (캐시된 값이 아닌 최신 권한 반영)
+    if (session) await fetchProfile(session.user.id);
+    window.location.hash = '#admin';
+  };
   const goStudy = () => { window.location.hash = ''; if (session) fetchProfile(session.user.id); };
+
+  const copyReferralCode = async () => {
+    if (!userProfile?.referral_code) return;
+    try {
+      await navigator.clipboard.writeText(userProfile.referral_code);
+      setCodeCopied(true);
+      setTimeout(() => setCodeCopied(false), 1500);
+    } catch {
+      // ignore
+    }
+  };
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -189,7 +222,7 @@ function App() {
   }, []);
 
   const { problemStates, userAnswers, updateState, saveUserAnswer, cycleState, starredProblems, unstarProblem, loaded: studyLoaded } = useStudySync(userProfile, data);
-  const { isSubscribed, codingAccess, isTheoryUnitLocked, isSectionLocked, isContentLocked, isCodingUnitLocked, isQuizLocked } = useSubscription(userProfile);
+  const { isSubscribed, codingAccess, isTheoryUnitLocked, isSectionLocked, isContentLocked, isCodingUnitLocked, isQuizLocked, isWrongNotesLocked } = useSubscription(userProfile);
 
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
@@ -283,7 +316,7 @@ function App() {
   const unitPct = unitTotal > 0 ? Math.round((unitSolved / unitTotal) * 100) : 0;
 
   const depositPending = subReq && subReq.status === 'pending' && !isSubscribed;
-  const referralPending = subReq && subReq.referral_email && !subReq.referral_paid;
+  const referralPending = subReq && subReq.referrer_code && !subReq.referral_paid;
 
   if (authLoading || (session && !studyLoaded)) {
     return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: 'var(--bg-base)', color: 'var(--text-muted)' }}>로딩중...</div>;
@@ -298,7 +331,7 @@ function App() {
   }
 
   if (showSubscribe) {
-    return <SubscribePage onBack={goStudy} userProfile={userProfile} />;
+    return <SubscribePage onBack={() => { setShowSubscribe(false); fetchSubReq(); }} userProfile={userProfile} />;
   }
 
   return (
@@ -314,7 +347,7 @@ function App() {
         <div className="top-bar-right">
           <button className="top-bar-icon-btn" onClick={() => setSearchOpen(true)} aria-label="내용 검색">🔍</button>
           {!isSubscribed && (
-            <button className="top-bar-subscribe" onClick={() => window.location.hash = '#subscribe'}>구독하기</button>
+            <button className="top-bar-subscribe" onClick={() => setShowSubscribe(true)}>구독하기</button>
           )}
           {userProfile?.is_admin && (
             <button className="admin-link" onClick={goAdmin}>관리자</button>
@@ -349,6 +382,15 @@ function App() {
             <div className="profile-row"><span className="profile-label">구독 상태</span><span className={`profile-value ${userProfile?.subscription_end && new Date(userProfile.subscription_end) > new Date() ? 'profile-active' : 'profile-inactive'}`}>{userProfile?.subscription_end && new Date(userProfile.subscription_end) > new Date() ? '구독중' : '미구독'}</span></div>
             {userProfile?.coding_end && new Date(userProfile.coding_end) > new Date() && (
               <div className="profile-row"><span className="profile-label">코딩연습</span><span className="profile-value profile-active">{new Date(userProfile.coding_end).toLocaleDateString('ko-KR')}까지</span></div>
+            )}
+            {userProfile?.referral_code && (
+              <div className="profile-row">
+                <span className="profile-label">내 추천코드</span>
+                <span className="profile-value profile-referral-code">
+                  {userProfile.referral_code}
+                  <button className="profile-code-copy" onClick={copyReferralCode}>{codeCopied ? '복사됨' : '복사'}</button>
+                </span>
+              </div>
             )}
             <div className="profile-divider" />
             <a className="profile-action" href={CONTACT_KAKAO_URL} target="_blank" rel="noreferrer">
@@ -605,6 +647,7 @@ function App() {
                 isSectionLocked={isSectionLocked}
                 isContentLocked={isContentLocked}
                 isQuizLocked={isQuizLocked}
+                isWrongNotesLocked={isWrongNotesLocked}
               />
             )}
             {category === 'coding' && (
@@ -613,6 +656,7 @@ function App() {
                 activeUnitIds={subTab === 'learn' ? (codingGroups.find(g => g.label === openCodingGroup) || codingGroups[1]).ids : null}
                 showCommonOnly={subTab === 'learn' && openCodingGroup === '공통'}
                 isCodingUnitLocked={isCodingUnitLocked}
+                isWrongNotesLocked={isWrongNotesLocked}
                 isSubscribed={isSubscribed} />
             )}
             {category === 'past' && (
@@ -627,6 +671,7 @@ function App() {
                 isSectionLocked={isSectionLocked}
                 isContentLocked={isContentLocked}
                 isQuizLocked={isQuizLocked}
+                isWrongNotesLocked={isWrongNotesLocked}
                 starredProblems={starredProblems}
                 unstarProblem={unstarProblem}
               />
@@ -658,7 +703,7 @@ function App() {
               onClick={() => setPanelMode('code')}>코드</button>
           </div>
           <div className="rp-content">
-            {panelMode === 'memo' ? <MemoPanel /> : <CodeRunner isSubscribed={codingAccess} userId={session?.user?.id} />}
+            {panelMode === 'memo' ? <MemoPanel /> : <CodeRunner isSubscribed={codingAccess} userId={session?.user?.id} onSubscribeClick={() => setShowSubscribe(true)} />}
           </div>
           {(() => {
             let problems, label;
@@ -671,11 +716,12 @@ function App() {
                 label = unitNames[viewSectionIdx] || '문제';
               }
             } else if (category === 'theory' && subTab === 'quiz') {
-              let fp = currentProblems;
-              if (theoryQuizCat !== 'all') fp = currentProblems.filter(p => quizUnitMap[parseInt(p.id.split('-')[1])] === theoryQuizCat);
+              let fp = isQuizLocked() ? [] : currentProblems;
+              if (theoryQuizCat !== 'all') fp = fp.filter(p => quizUnitMap[parseInt(p.id.split('-')[1])] === theoryQuizCat);
               problems = fp; label = theoryQuizCat !== 'all' ? `${unitNames[theoryQuizCat - 1]} 문제` : '전체 문제';
             } else if (category === 'coding') {
-              const fp = currentProblems.filter(p => subTab === 'hist' ? p.id.startsWith('hc-') : p.id.startsWith('cp-'));
+              const histLocked = subTab === 'hist' && isQuizLocked();
+              const fp = histLocked ? [] : currentProblems.filter(p => subTab === 'hist' ? p.id.startsWith('hc-') : p.id.startsWith('cp-'));
               if (subTab === 'learn') {
                 if (!openCodingGroup) {
                   problems = fp; label = '코딩 전체';
@@ -688,7 +734,7 @@ function App() {
                 }
               } else { problems = fp; label = '기출 문제'; }
             } else if (category === 'past') {
-              problems = [...theoryProblemList, ...codingProblemList].filter(p => starredProblems.has(p.id));
+              problems = isWrongNotesLocked ? [] : [...theoryProblemList, ...codingProblemList].filter(p => starredProblems.has(p.id));
               label = '오답 현황';
             } else { return null; }
             if (!isSubscribed && problems) {
@@ -702,6 +748,7 @@ function App() {
                   const unitId = parseInt(p.id.split('-')[1]);
                   if (isCodingUnitLocked(unitId)) return false;
                 }
+                if (p.id.startsWith('hc-')) return false;
                 return true;
               });
             }
