@@ -5,6 +5,7 @@ import TheoryContent from './pages/TheoryPage';
 import CodingContent from './pages/CodingPage';
 import CodeRunner from './components/CodeRunner';
 import MemoPanel from './components/MemoPanel';
+import ContentSearch from './components/ContentSearch';
 import AdminPage from './pages/AdminPage';
 import SubscribePage from './pages/SubscribePage';
 import LoginPage from './pages/LoginPage';
@@ -80,6 +81,7 @@ function App() {
   const [rightPanelWidth, setRightPanelWidth] = useState(300);
   const [theme, setTheme] = useState(() => document.documentElement.getAttribute('data-theme') || 'dark');
   const [showProfile, setShowProfile] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const isResizing = useRef(false);
   const isResizingRight = useRef(false);
 
@@ -224,6 +226,24 @@ function App() {
     if (window.innerWidth <= 900) setSidebarOpen(false);
   };
 
+  const LANG_TO_GROUP = { c: 'C', java: 'Java', python: 'Python', common: '공통' };
+  const goToSearchResult = (target) => {
+    setSearchOpen(false);
+    if (target.type === 'theory') {
+      setCategory('theory'); setSubTab('learn');
+      setViewSectionIdx(target.unitIdx); setSelectedChapterId(target.sectionId);
+      requestAnimationFrame(() => requestAnimationFrame(() => scrollTo(`theory-sec-${target.unitNum}-${target.sectionId}`)));
+    } else if (target.type === 'coding') {
+      const ch = codingTheory.chapters.find(c => c.id === target.chapterId);
+      const clean = t => t.replace(/^(C |Java |Python )/, '').trim().toLowerCase();
+      const matchedUnit = ch ? codingData.units.find(u => clean(u.title) === clean(ch.title)) : null;
+      setCategory('coding'); setSubTab('learn');
+      setOpenCodingGroup(LANG_TO_GROUP[target.language] || 'C');
+      const anchorId = matchedUnit ? `coding-${matchedUnit.id}` : `theory-${target.chapterId}`;
+      requestAnimationFrame(() => requestAnimationFrame(() => scrollTo(anchorId)));
+    }
+  };
+
   const currentUnitLabel = (() => {
     if (category === 'theory') return subTab === 'quiz' ? (theoryQuizCat !== 'all' ? unitNames[theoryQuizCat - 1] : '이론 기출') : (viewSectionIdx != null ? unitNames[viewSectionIdx] : '이론 전체');
     if (category === 'coding') return subTab === 'hist' ? '코딩 기출' : (openCodingGroup || '코딩 전체');
@@ -292,6 +312,7 @@ function App() {
           </div>
         </div>
         <div className="top-bar-right">
+          <button className="top-bar-icon-btn" onClick={() => setSearchOpen(true)} aria-label="내용 검색">🔍</button>
           {!isSubscribed && (
             <button className="top-bar-subscribe" onClick={() => window.location.hash = '#subscribe'}>구독하기</button>
           )}
@@ -341,6 +362,16 @@ function App() {
           </div>
         )}
       </header>
+      {searchOpen && (
+        <ContentSearch
+          theoryData={theoryData}
+          unitNames={unitNames}
+          codingTheory={codingTheory}
+          codingData={codingData}
+          onNavigate={goToSearchResult}
+          onClose={() => setSearchOpen(false)}
+        />
+      )}
       <div className="app-body">
       {sidebarOpen && <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} />}
       <aside className={`sidebar ${sidebarOpen ? '' : 'sidebar-hidden'}`} style={sidebarOpen ? { width: sidebarWidth } : undefined}>

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../config/supabaseClient';
 import { highlightKeywords, autoCloseTags } from '../utils/renderHelpers';
 import { ProblemCard } from './CodingPage';
+import AdminGlobalSearch from '../components/AdminGlobalSearch';
 import './AdminPage.css';
 
 const TABS = [
@@ -95,21 +96,28 @@ function AutoTextarea({ value, onChange, minRows = 1, ...props }) {
       return;
     }
 
+    // /ll(라벨)처럼 그 줄의 나머지 부분을 여는/닫는 태그로 통째로 감싼다 (닫는 태그를 빼먹는 실수 방지)
+    const wrapRestOfLine = (openTag, closeTag, triggerLen) => {
+      const before = val.slice(0, pos - triggerLen);
+      const after = val.slice(pos);
+      const nlIdx = after.indexOf('\n');
+      const restOfLine = nlIdx >= 0 ? after.slice(0, nlIdx) : after;
+      const remainder = nlIdx >= 0 ? after.slice(nlIdx) : '';
+      fireChange(before + openTag + restOfLine + closeTag + remainder, pos - triggerLen + openTag.length);
+    };
+
     if (pos >= 3 && val.slice(pos - 3, pos) === '/ss') {
-      const next = val.slice(0, pos - 3) + '<small>' + val.slice(pos);
-      fireChange(next, pos - 3 + 7);
+      wrapRestOfLine('<small>', '</small>', 3);
       return;
     }
 
     if (pos >= 3 && val.slice(pos - 3, pos) === '/uu') {
-      const next = val.slice(0, pos - 3) + '<big>' + val.slice(pos);
-      fireChange(next, pos - 3 + 5);
+      wrapRestOfLine('<big>', '</big>', 3);
       return;
     }
 
     if (pos >= 4 && val.slice(pos - 4, pos) === '/sub') {
-      const next = val.slice(0, pos - 4) + '<sub>' + val.slice(pos);
-      fireChange(next, pos - 4 + 5);
+      wrapRestOfLine('<sub>', '</sub>', 4);
       return;
     }
 
@@ -181,6 +189,7 @@ function GrowTextarea({ value, minRows = 3, style, ...props }) {
 function AdminPage({ onBack, userName, refetch }) {
   const [tab, setTab] = useState('theory');
   const [tabsOpen, setTabsOpen] = useState(false);
+  const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [editRow, setEditRow] = useState(null);
@@ -281,6 +290,15 @@ function AdminPage({ onBack, userName, refetch }) {
 
   const resetFilters = () => { setFilterTheory(''); setFilterExam(''); };
 
+  // tab을 바꾸면 useEffect가 곧바로 editRow를 null로 리셋하므로,
+  // 그 리셋이 끝난 다음 틱에 원하는 행을 열어야 함 (매크로태스크로 미룸)
+  const goToSearchResult = (targetTab, row) => {
+    setGlobalSearchOpen(false);
+    setTab(targetTab);
+    resetFilters();
+    setTimeout(() => { setEditRow(row); setShowAdd(false); }, 0);
+  };
+
   return (
     <div className="admin-page">
       <div className="admin-header">
@@ -289,8 +307,14 @@ function AdminPage({ onBack, userName, refetch }) {
           <button className="btn-back" onClick={() => { if (refetch) refetch(); onBack(); }}>← 학습 페이지</button>
           <h1>관리자</h1>
         </div>
-        <span className="admin-user">{userName}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <button className="admin-search-btn" onClick={() => setGlobalSearchOpen(true)} aria-label="전체 검색" title="전체 탭 통합 검색">🔍</button>
+          <span className="admin-user">{userName}</span>
+        </div>
       </div>
+      {globalSearchOpen && (
+        <AdminGlobalSearch onNavigate={goToSearchResult} onClose={() => setGlobalSearchOpen(false)} />
+      )}
       <div className="admin-body">
         {tabsOpen && <div className="admin-tabs-backdrop" onClick={() => setTabsOpen(false)} />}
         <nav className={`admin-tabs ${tabsOpen ? 'open' : ''}`}>
@@ -696,7 +720,7 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
               <div key={ci} style={c.is_active === false ? { opacity: 0.35, filter: 'blur(0.4px)' } : undefined}>
                 {c.heading && (
                   <h4 className="dk-section-subtitle">
-                    {c.heading}
+                    {renderPreviewInline(c.heading, c.keywords, c.hist_keywords)}
                     {c.description && <div className="dk-sub-desc">{c.description.split('\n').map((line, li) => <div key={li} className="dk-sub-line">{renderPreviewInline(line, c.keywords, c.hist_keywords)}</div>)}</div>}
                     {c.sub && <div className="dk-sub-line dk-sub-sub">{renderPreviewInline(c.sub, c.keywords, c.hist_keywords)}</div>}
                   </h4>

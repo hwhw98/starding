@@ -634,8 +634,8 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
                   <div key={ci}>
                     {c.heading && (
                       <h4 className="dk-section-subtitle">
-                        {c.heading}
-                        {c.description && <div className="dk-sub-desc"><div className="dk-sub-line">{c.description}</div></div>}
+                        {renderInline(c.heading, c.keywords || [], c.hist_keywords || [])}
+                        {c.description && <div className="dk-sub-desc"><div className="dk-sub-line">{renderInline(c.description, c.keywords || [], c.hist_keywords || [])}</div></div>}
                         {c.sub && <div className="dk-sub-line dk-sub-sub">{c.sub}</div>}
                       </h4>
                     )}
@@ -853,7 +853,7 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
                 const parts = [];
                 if (c.heading) parts.push(
                   <h4 key={`h-${ci}`} className="dk-section-subtitle">
-                    {c.heading}
+                    {renderInline(c.heading, allKw, allHistKw)}
                     {c.description && <div className="dk-sub-desc">{c.description.split('\n').map((line, li) => <div key={li} className="dk-sub-line">{renderInline(line, allKw, allHistKw)}</div>)}</div>}
                     {c.sub && <div className="dk-sub-line dk-sub-sub">{c.sub}</div>}
                   </h4>
