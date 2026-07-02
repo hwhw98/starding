@@ -99,6 +99,7 @@
   color: var(--text-dim); font-size: 11px; font-weight: 600;
   text-transform: uppercase; letter-spacing: 0.5px;
   white-space: nowrap; position: sticky; top: 0; background: var(--bg-base);
+  user-select: none; -webkit-user-select: none;
 }
 .admin-table td {
   padding: 7px 10px; border-bottom: 1px solid var(--border);

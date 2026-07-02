@@ -1153,6 +1153,8 @@ function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdi
   useEffect(() => {
     const onMouseMove = (e) => {
       if (!dragState.current) return;
+      e.preventDefault();
+      window.getSelection()?.removeAllRanges(); // 드래그 중 표 안 텍스트가 선택되는 것 방지
       const { col, startX, startWidth } = dragState.current;
       const next = Math.max(120, Math.min(700, startWidth + (e.clientX - startX)));
       setColWidths(w => ({ ...w, [col]: next }));
@@ -1161,6 +1163,7 @@ function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdi
       dragState.current = null;
       document.body.style.cursor = '';
       document.body.style.userSelect = '';
+      document.body.style.webkitUserSelect = '';
     };
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('mouseup', onMouseUp);
@@ -1168,9 +1171,12 @@ function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdi
   }, []);
 
   const startResize = (col, e) => {
+    e.preventDefault();
+    e.stopPropagation();
     dragState.current = { col, startX: e.clientX, startWidth: colWidths[col] };
     document.body.style.cursor = 'col-resize';
     document.body.style.userSelect = 'none';
+    document.body.style.webkitUserSelect = 'none';
   };
 
   return (
@@ -1187,7 +1193,7 @@ function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdi
                 <th key={c} style={resizable ? { width: colWidths[c] } : undefined}>
                   {label}
                   {resizable && (
-                    <span className="col-resize-handle" onMouseDown={(e) => { e.preventDefault(); startResize(c, e); }} />
+                    <span className="col-resize-handle" onMouseDown={(e) => startResize(c, e)} onDragStart={(e) => e.preventDefault()} />
                   )}
                 </th>
               );
