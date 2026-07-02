@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../config/supabaseClient';
-import { highlightKeywords } from '../utils/renderHelpers';
+import { highlightKeywords, autoCloseTags } from '../utils/renderHelpers';
 import { ProblemCard } from './CodingPage';
 import './AdminPage.css';
 
@@ -675,7 +675,7 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
           // 태그 내부는 재귀 렌더 (중첩 시 태그가 풀리지 않도록)
           const renderPreviewInline = (text, kws, histKws) => {
             if (!text) return null;
-            return text.split(/(<small>[\s\S]*?<\/small>|<big>[\s\S]*?<\/big>|<label>[\s\S]*?<\/label>|<sub>[\s\S]*?<\/sub>|<lll>[\s\S]*?<\/lll>)/g).flatMap((p, i) => {
+            return autoCloseTags(text).split(/(<small>[\s\S]*?<\/small>|<big>[\s\S]*?<\/big>|<label>[\s\S]*?<\/label>|<sub>[\s\S]*?<\/sub>|<lll>[\s\S]*?<\/lll>)/g).flatMap((p, i) => {
               if (p.startsWith('<small>') && p.endsWith('</small>'))
                 return <span key={i} style={{ fontSize: '0.85em', color: 'var(--text-muted)' }}>{renderPreviewInline(p.slice(7, -8), kws, histKws)}</span>;
               if (p.startsWith('<big>') && p.endsWith('</big>'))
@@ -693,7 +693,7 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
           <h3 className="dk-section-title">{title}</h3>
           <div className="dk-theory-body">
             {contents.map((c, ci) => (
-              <div key={ci}>
+              <div key={ci} style={c.is_active === false ? { opacity: 0.35, filter: 'blur(0.4px)' } : undefined}>
                 {c.heading && (
                   <h4 className="dk-section-subtitle">
                     {c.heading}
@@ -726,7 +726,7 @@ function PreviewBody({ body, keywords, histKeywords }) { // <-- histKeywords 추
   
   const renderText = (text) => {
     if (typeof text !== 'string') return text;
-    const parts = text.split(/(<small>[\s\S]*?<\/small>|<big>[\s\S]*?<\/big>|<label>[\s\S]*?<\/label>|<sub>[\s\S]*?<\/sub>|<lll>[\s\S]*?<\/lll>)/g);
+    const parts = autoCloseTags(text).split(/(<small>[\s\S]*?<\/small>|<big>[\s\S]*?<\/big>|<label>[\s\S]*?<\/label>|<sub>[\s\S]*?<\/sub>|<lll>[\s\S]*?<\/lll>)/g);
     // 태그 내부는 재귀 렌더 → <label><small>..</small></label> 처럼 중첩돼도 태그가 풀려서 노출되지 않음
     return parts.flatMap((part, i) => {
       if (part.startsWith('<label>') && part.endsWith('</label>'))

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useData } from '../DataContext';
 import { ProblemCard } from './CodingPage';
-import { highlightKeywords, parseMultiAnswer, checkMultiAnswer } from '../utils/renderHelpers';
+import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, autoCloseTags } from '../utils/renderHelpers';
 
 
 function QuizCard({ question, number, stateId, problemStates, onStateChange, userAnswers, saveUserAnswer }) {
@@ -285,7 +285,7 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
   }, [mode, selectedChapterId]);
 
   const renderInline = (text, keywords, histKeywords = []) => {
-    const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|<small>[\s\S]*?<\/small>|<big>[\s\S]*?<\/big>|<label>[\s\S]*?<\/label>|<sub>[\s\S]*?<\/sub>|<lll>[\s\S]*?<\/lll>)/g);
+    const parts = autoCloseTags(text).split(/(\*\*[^*]+\*\*|`[^`]+`|<small>[\s\S]*?<\/small>|<big>[\s\S]*?<\/big>|<label>[\s\S]*?<\/label>|<sub>[\s\S]*?<\/sub>|<lll>[\s\S]*?<\/lll>)/g);
     return parts.flatMap((part, i) => {
       if (part.startsWith('**') && part.endsWith('**'))
         return [<strong key={i}>{highlightKeywords(part.slice(2, -2), keywords, `b${i}`, histKeywords)}</strong>];

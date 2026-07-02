@@ -2426,6 +2426,13 @@ body {
 [data-theme="light"] .dk-content-label {
   color: #0e7490;
 }
+[data-theme="light"] .dk-sub-desc {
+  color: var(--text-secondary);
+}
+[data-theme="light"] .dk-section-subtitle {
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
+}
 [data-theme="light"] .dk-kw {
   color: inherit;
 }

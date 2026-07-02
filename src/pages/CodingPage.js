@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useData } from '../DataContext';
-import { highlightKeywords, parseMultiAnswer, checkMultiAnswer } from '../utils/renderHelpers';
+import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, autoCloseTags } from '../utils/renderHelpers';
 
 function splitLineComment(line, language) {
   const cIdx = line.indexOf('//');
@@ -564,7 +564,7 @@ function renderCodingTheory(content, keywords, histKeywords = []) {
   const histKws = Array.isArray(histKeywords) ? histKeywords : [];
   const renderText = (text) => {
     if (typeof text !== 'string') return text;
-    const parts = text.split(/(<small>[\s\S]*?<\/small>|<big>[\s\S]*?<\/big>|<label>[\s\S]*?<\/label>|<sub>[\s\S]*?<\/sub>|<lll>[\s\S]*?<\/lll>)/g);
+    const parts = autoCloseTags(text).split(/(<small>[\s\S]*?<\/small>|<big>[\s\S]*?<\/big>|<label>[\s\S]*?<\/label>|<sub>[\s\S]*?<\/sub>|<lll>[\s\S]*?<\/lll>)/g);
     // 태그 내부는 재귀 렌더 → <label><small>..</small></label> 처럼 중첩돼도 풀리지 않음
     return parts.flatMap((part, i) => {
       if (part.startsWith('<label>') && part.endsWith('</label>'))

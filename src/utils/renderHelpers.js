@@ -19,6 +19,20 @@ export function checkMultiAnswer(userInput, words) {
   return words.length > 0 && words.every(w => u.includes(norm(w)));
 }
 
+// <small>/<big>/<sub>/<label>/<lll> 여는 태그만 있고 닫는 태그를 빼먹은 경우,
+// 그 줄 끝에서 자동으로 닫아줌 (작성자가 </...> 안 붙여도 태그가 그대로 노출되지 않도록)
+const AUTO_CLOSE_TAGS = ['small', 'big', 'sub', 'label', 'lll'];
+export function autoCloseTags(text) {
+  if (typeof text !== 'string') return text;
+  let result = text;
+  AUTO_CLOSE_TAGS.forEach(tag => {
+    const openCount = (result.match(new RegExp(`<${tag}>`, 'g')) || []).length;
+    const closeCount = (result.match(new RegExp(`</${tag}>`, 'g')) || []).length;
+    if (openCount > closeCount) result += `</${tag}>`.repeat(openCount - closeCount);
+  });
+  return result;
+}
+
 export function highlightKeywords(text, keywords, keyBase = 'kw', histKeywords = []) {
   const reg = Array.isArray(keywords) ? keywords : [];
   const hist = Array.isArray(histKeywords) ? histKeywords : [];
