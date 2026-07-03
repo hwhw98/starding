@@ -259,7 +259,7 @@ function AdminPage({ onBack, userName, refetch }) {
   }, [tab, filterTheory, filterExam]);
 
   useEffect(() => {
-    console.log('[DEBUG] reset-editRow effect fired (fetchRows changed), tab=', tab, 'filterTheory=', filterTheory, 'filterExam=', filterExam);
+    console.log('[DEBUG] reset-editRow effect fired (fetchRows changed)');
     fetchRows();
     setEditRow(null);
     setShowAdd(false);
