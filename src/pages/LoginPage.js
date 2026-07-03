@@ -23,7 +23,7 @@ const CAPS = [
   {
     num: '03',
     tag: '코딩',
-    title: '코딩테스트 연습',
+    title: '코딩 연습',
     desc: 'C·Java·Python 문제와 코드 실행기로 코딩 영역을 직접 연습합니다.',
     img: '/landing/coding.png',
     placeholder: '코딩 연습 화면 캡처',
