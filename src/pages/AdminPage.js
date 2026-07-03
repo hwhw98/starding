@@ -61,12 +61,7 @@ async function getNextExamDate(cert = '정처기') {
 }
 
 function AutoTextarea({ value, onChange, minRows = 1, ...props }) {
-  console.log('[DEBUG] AutoTextarea render, value=', JSON.stringify(value));
   const ref = useRef(null);
-  useEffect(() => {
-    console.log('[DEBUG] AutoTextarea MOUNTED');
-    return () => console.log('[DEBUG] AutoTextarea UNMOUNTED');
-  }, []);
   useEffect(() => {
     if (ref.current) {
       ref.current.style.height = 'auto';
@@ -89,7 +84,6 @@ function AutoTextarea({ value, onChange, minRows = 1, ...props }) {
   const lastVal = useRef(value);
 
   const handleInput = (e) => {
-    console.log('[DEBUG] handleInput fired, e.target.value=', JSON.stringify(e.target.value));
     const val = e.target.value;
     const prev = lastVal.current;
     lastVal.current = val;
@@ -195,10 +189,6 @@ function GrowTextarea({ value, minRows = 3, style, ...props }) {
 }
 
 function AdminPage({ onBack, userName, refetch }) {
-  useEffect(() => {
-    console.log('[DEBUG] AdminPage MOUNTED');
-    return () => console.log('[DEBUG] AdminPage UNMOUNTED');
-  }, []);
   const [tab, setTab] = useState('theory');
   const [tabsOpen, setTabsOpen] = useState(false);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
@@ -259,7 +249,6 @@ function AdminPage({ onBack, userName, refetch }) {
   }, [tab, filterTheory, filterExam]);
 
   useEffect(() => {
-    console.log('[DEBUG] reset-editRow effect fired (fetchRows changed)');
     fetchRows();
     setEditRow(null);
     setShowAdd(false);
@@ -878,13 +867,10 @@ function CodingTheoryEditor({ row, showMsg, onClose, allRows, onNavigate }) {
   const [order, setOrder] = useState(row?.display_order ?? 0);
   const [openItems, setOpenItems] = useState(new Set());
 
-  console.log('[DEBUG] CodingTheoryEditor RENDER, row?.id=', row?.id);
   useEffect(() => {
-    console.log('[DEBUG] CodingTheoryEditor mount-fetch effect fired for row?.id=', row?.id);
     if (!row?.id) return;
     supabase.from('coding_theory').select('*').eq('id', row.id).single()
-      .then(({ data, error }) => {
-        console.log('[DEBUG] CodingTheoryEditor mount-fetch resolved, data=', !!data, 'error=', error);
+      .then(({ data }) => {
         if (data) {
           setLanguage(data.language || 'c');
           setTitle(data.title || '');
@@ -1171,28 +1157,24 @@ function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdi
   const [colWidths, setColWidths] = useState(DEFAULT_COL_WIDTH);
   const dragState = useRef(null);
 
-  useEffect(() => {
-    const onMouseMove = (e) => {
-      if (!dragState.current) return;
-      e.preventDefault();
-      const { col, startX, startWidth } = dragState.current;
-      const next = Math.max(120, Math.min(700, startWidth + (e.clientX - startX)));
-      setColWidths(w => ({ ...w, [col]: next }));
-    };
-    const onMouseUp = () => {
-      dragState.current = null;
-      document.body.style.cursor = '';
-      document.removeEventListener('selectstart', blockSelectStart);
-      window.getSelection()?.removeAllRanges();
-    };
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
-    return () => {
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
-      document.removeEventListener('selectstart', blockSelectStart);
-    };
-  }, []);
+  // 창 밖에서 마우스를 놓으면 window의 mouseup을 못 받아서 selectstart 차단이
+  // 영원히 안 풀리는 문제가 있었음 (관리자 페이지 전체 입력 불가로 이어짐).
+  // Pointer Capture는 포인터가 창 밖으로 나가도 이 요소가 계속 이벤트를 받고,
+  // 캡처가 어떤 이유로든 끝나면 onLostPointerCapture가 반드시 호출되는 걸 보장해서
+  // 정리(cleanup)가 항상 실행되게 함.
+  const endResize = () => {
+    dragState.current = null;
+    document.body.style.cursor = '';
+    document.removeEventListener('selectstart', blockSelectStart);
+    window.getSelection()?.removeAllRanges();
+  };
+
+  const onResizeMove = (e) => {
+    if (!dragState.current) return;
+    const { col, startX, startWidth } = dragState.current;
+    const next = Math.max(120, Math.min(700, startWidth + (e.clientX - startX)));
+    setColWidths(w => ({ ...w, [col]: next }));
+  };
 
   const startResize = (col, e) => {
     e.preventDefault();
@@ -1200,6 +1182,7 @@ function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdi
     dragState.current = { col, startX: e.clientX, startWidth: colWidths[col] };
     document.body.style.cursor = 'col-resize';
     document.addEventListener('selectstart', blockSelectStart);
+    e.currentTarget.setPointerCapture(e.pointerId);
   };
 
   return (
@@ -1216,7 +1199,12 @@ function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdi
                 <th key={c} style={resizable ? { width: colWidths[c] } : undefined}>
                   {label}
                   {resizable && (
-                    <span className="col-resize-handle" onMouseDown={(e) => startResize(c, e)} onDragStart={(e) => e.preventDefault()} />
+                    <span className="col-resize-handle"
+                      onPointerDown={(e) => startResize(c, e)}
+                      onPointerMove={onResizeMove}
+                      onPointerUp={endResize}
+                      onLostPointerCapture={endResize}
+                      onDragStart={(e) => e.preventDefault()} />
                   )}
                 </th>
               );
