@@ -195,6 +195,10 @@ function GrowTextarea({ value, minRows = 3, style, ...props }) {
 }
 
 function AdminPage({ onBack, userName, refetch }) {
+  useEffect(() => {
+    console.log('[DEBUG] AdminPage MOUNTED');
+    return () => console.log('[DEBUG] AdminPage UNMOUNTED');
+  }, []);
   const [tab, setTab] = useState('theory');
   const [tabsOpen, setTabsOpen] = useState(false);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
@@ -255,6 +259,7 @@ function AdminPage({ onBack, userName, refetch }) {
   }, [tab, filterTheory, filterExam]);
 
   useEffect(() => {
+    console.log('[DEBUG] reset-editRow effect fired (fetchRows changed), tab=', tab, 'filterTheory=', filterTheory, 'filterExam=', filterExam);
     fetchRows();
     setEditRow(null);
     setShowAdd(false);
@@ -873,10 +878,13 @@ function CodingTheoryEditor({ row, showMsg, onClose, allRows, onNavigate }) {
   const [order, setOrder] = useState(row?.display_order ?? 0);
   const [openItems, setOpenItems] = useState(new Set());
 
+  console.log('[DEBUG] CodingTheoryEditor RENDER, row?.id=', row?.id);
   useEffect(() => {
+    console.log('[DEBUG] CodingTheoryEditor mount-fetch effect fired for row?.id=', row?.id);
     if (!row?.id) return;
     supabase.from('coding_theory').select('*').eq('id', row.id).single()
-      .then(({ data }) => {
+      .then(({ data, error }) => {
+        console.log('[DEBUG] CodingTheoryEditor mount-fetch resolved, data=', !!data, 'error=', error);
         if (data) {
           setLanguage(data.language || 'c');
           setTitle(data.title || '');
