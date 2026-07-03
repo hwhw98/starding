@@ -106,7 +106,8 @@ export function ProblemCard({ problem, index, stateId, problemStates, onStateCha
       {instruction && <p className="dk-problem-instruction">{instruction}</p>}
 
       {problem.image && (
-        <img src={problem.image} alt="" className="dk-problem-img" />
+        <img src={problem.image} alt="" className="dk-problem-img"
+          onError={(e) => { e.target.style.display = 'none'; }} />
       )}
 
       <div className="dk-code-box"><CodeBlock codeBody={codeBody} language={language} showComments={showExplanation} /></div>

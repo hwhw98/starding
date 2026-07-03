@@ -153,6 +153,7 @@ export function DataProvider({ children }) {
         answer: row.answer,
         hint: row.hint || '',
         explanation: row.explanation || '',
+        image: `/images/hist_coding_quiz_${row.id}.png`,
       });
     });
     const histCoding = {

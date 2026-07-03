@@ -3,6 +3,7 @@ import { supabase } from '../config/supabaseClient';
 import { highlightKeywords, autoCloseTags, INLINE_TAG_PATTERN } from '../utils/renderHelpers';
 import { ProblemCard } from './CodingPage';
 import AdminGlobalSearch from '../components/AdminGlobalSearch';
+import AdminActivityDashboard from '../components/AdminActivityDashboard';
 import './AdminPage.css';
 
 const INLINE_SPLIT_RE = new RegExp(`(${INLINE_TAG_PATTERN})`, 'g');
@@ -17,7 +18,10 @@ const TABS = [
   { key: 'subscribe_requests', label: '구독 요청' },
   { key: 'exam_schedule', label: '시험 일정' },
   { key: 'users', label: '사용자' },
+  { key: 'activity', label: '활동 통계' },
 ];
+// 실제 supabase 테이블이 아니라 커스텀 대시보드인 탭 (fetchRows 우회 대상)
+const NON_TABLE_TABS = new Set(['activity']);
 
 const EXAMS = [
   '2020_1','2020_2','2020_3','2020_4',
@@ -221,6 +225,7 @@ function AdminPage({ onBack, userName, refetch }) {
   useEffect(() => { refreshLists(); }, [refreshLists]);
 
   const fetchRows = useCallback(async () => {
+    if (NON_TABLE_TABS.has(tab)) { setRows([]); setLoading(false); return; }
     setLoading(true);
     let query = supabase.from(tab).select('*');
 
@@ -326,6 +331,7 @@ function AdminPage({ onBack, userName, refetch }) {
           ))}
         </nav>
         <div className="admin-content">
+          {tab === 'activity' ? <AdminActivityDashboard /> : (<>
           <div className="admin-toolbar">
             <input className="admin-search" placeholder="검색..." value={search}
               onChange={e => setSearch(e.target.value)} />
@@ -462,6 +468,7 @@ function AdminPage({ onBack, userName, refetch }) {
               } : null}
             />
           )}
+          </>)}
         </div>
       </div>
     </div>

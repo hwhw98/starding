@@ -496,6 +496,21 @@ body {
   background: var(--accent);
 }
 
+.resize-handle-h {
+  height: 5px;
+  margin: 0 10px;
+  cursor: row-resize;
+  background: var(--border-sidebar);
+  border-radius: 3px;
+  flex-shrink: 0;
+  transition: background 0.15s;
+  touch-action: none;
+}
+
+.resize-handle-h:hover {
+  background: var(--accent);
+}
+
 .sidebar-edge-toggle {
   width: 16px;
   flex-shrink: 0;

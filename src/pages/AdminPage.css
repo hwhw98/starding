@@ -126,6 +126,7 @@
   width: 8px;
   cursor: col-resize;
   z-index: 2;
+  touch-action: none;
 }
 .col-resize-handle:hover,
 .col-resize-handle:active {
@@ -353,4 +354,59 @@
   /* 폼(문제/퀴즈 편집)도 폭 넘침 방지 */
   .admin-form { max-width: 100%; }
   .admin-form-btns { flex-wrap: wrap; }
+}
+
+/* ── 활동 통계 대시보드 ── */
+.activity-dash { display: flex; flex-direction: column; gap: 20px; }
+.activity-summary { font-size: 13px; color: var(--text-muted); }
+.activity-summary strong { color: var(--text-primary); font-weight: 700; }
+
+.activity-panel {
+  border: 1px solid var(--border); border-radius: var(--r-xl);
+  background: var(--bg-surface); padding: 16px 18px;
+}
+.activity-panel h4 { margin: 0 0 12px; font-size: 14px; color: var(--text-secondary); }
+
+.activity-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.activity-table td, .activity-table th {
+  padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border);
+}
+.activity-table tbody tr:last-child td { border-bottom: none; }
+.activity-table th {
+  color: var(--text-dim); font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap;
+}
+.activity-sortable { cursor: pointer; user-select: none; }
+.activity-sortable:hover { color: var(--text-secondary); }
+
+.activity-page-label { font-weight: 500; white-space: nowrap; }
+.activity-count-cell { color: var(--text-muted); white-space: nowrap; }
+.activity-email { color: var(--text-dim); font-size: 11px; }
+
+.activity-bar-cell { width: 46%; }
+.activity-bar-row { display: flex; align-items: center; gap: 10px; }
+.activity-bar-track {
+  flex: 1; height: 10px; border-radius: 5px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-base));
+  overflow: hidden;
+}
+.activity-bar-fill {
+  height: 100%; min-width: 4px; background: var(--accent);
+  border-radius: 0 5px 5px 0;
+}
+.activity-bar-value {
+  font-size: 12px; color: var(--text-secondary); white-space: nowrap;
+  min-width: 64px; text-align: right; font-variant-numeric: tabular-nums;
+}
+
+.activity-empty {
+  padding: 40px 20px; text-align: center; color: var(--text-muted); font-size: 14px;
+}
+
+@media (max-width: 640px) {
+  .activity-bar-cell { width: auto; }
+  .activity-table, .activity-table tbody, .activity-table tr, .activity-table td { display: block; }
+  .activity-table tr { padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .activity-table td { border-bottom: none; padding: 3px 0; }
+  .activity-user-table thead { display: none; }
 }

@@ -12,6 +12,7 @@ import SubscribePage from './pages/SubscribePage';
 import { supabase } from './config/supabaseClient';
 import { useStudySync } from './config/useStudySync';
 import { useSubscription } from './config/useSubscription';
+import { useActivityTracking } from './config/useActivityTracking';
 
 const CONTACT_KAKAO_URL = 'https://open.kakao.com/o/s2QljSBi';
 
@@ -79,12 +80,14 @@ function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [rightPanelOpen, setRightPanelOpen] = useState(false);
   const [rightPanelWidth, setRightPanelWidth] = useState(300);
+  const [rpContentHeight, setRpContentHeight] = useState(330);
   const [theme, setTheme] = useState(() => document.documentElement.getAttribute('data-theme') || 'dark');
   const [showProfile, setShowProfile] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [codeCopied, setCodeCopied] = useState(false);
   const isResizing = useRef(false);
   const isResizingRight = useRef(false);
+  const rpHeightDrag = useRef(null);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session: s } }) => {
@@ -223,12 +226,32 @@ function App() {
 
   const { problemStates, userAnswers, updateState, saveUserAnswer, cycleState, starredProblems, unstarProblem, loaded: studyLoaded } = useStudySync(userProfile, data);
   const { isSubscribed, codingAccess, isTheoryUnitLocked, isSectionLocked, isContentLocked, isCodingUnitLocked, isQuizLocked, isWrongNotesLocked } = useSubscription(userProfile);
+  useActivityTracking(userProfile?.id, session && !showAdmin ? `${category}_${subTab}` : null);
 
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
     if (next === 'dark') document.documentElement.removeAttribute('data-theme');
     else document.documentElement.setAttribute('data-theme', next);
+  };
+
+  // 메모/코드창 세로 크기 조절 핸들. Pointer Capture를 써서 드래그 중 포인터가
+  // 창 밖으로 나가도 이 요소가 계속 이벤트를 받고, 마우스를 어떻게 놓든
+  // onLostPointerCapture가 항상 호출되게 해서 드래그 상태가 안 풀리는 문제를 방지.
+  const startRpResize = (e) => {
+    e.preventDefault();
+    rpHeightDrag.current = { startY: e.clientY, startHeight: rpContentHeight };
+    document.body.style.cursor = 'row-resize';
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onRpResizeMove = (e) => {
+    if (!rpHeightDrag.current) return;
+    const { startY, startHeight } = rpHeightDrag.current;
+    setRpContentHeight(Math.max(150, Math.min(700, startHeight + (e.clientY - startY))));
+  };
+  const endRpResize = () => {
+    rpHeightDrag.current = null;
+    document.body.style.cursor = '';
   };
 
   useEffect(() => {
@@ -706,9 +729,14 @@ function App() {
             <button className={`sub-tab-line ${panelMode === 'code' ? 'active' : ''}`}
               onClick={() => setPanelMode('code')}>코드</button>
           </div>
-          <div className="rp-content">
+          <div className="rp-content" style={{ height: rpContentHeight }}>
             {panelMode === 'memo' ? <MemoPanel /> : <CodeRunner isSubscribed={codingAccess} userId={session?.user?.id} onSubscribeClick={() => setShowSubscribe(true)} />}
           </div>
+          <div className="resize-handle-h"
+            onPointerDown={startRpResize}
+            onPointerMove={onRpResizeMove}
+            onPointerUp={endRpResize}
+            onLostPointerCapture={endRpResize} />
           {(() => {
             let problems, label;
             if (category === 'theory' && subTab === 'learn') {
