@@ -33,6 +33,7 @@ export default function CodeRunner({ isSubscribed, userId, onSubscribeClick }) {
   const [output, setOutput] = useState('');
   const [running, setRunning] = useState(false);
   const [runCount, setRunCount] = useState(() => getRunCount(LANGUAGES[0].value, userId));
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     setRunCount(getRunCount(lang.value, userId));
@@ -70,6 +71,16 @@ export default function CodeRunner({ isSubscribed, userId, onSubscribeClick }) {
   };
 
   const remaining = isSubscribed ? null : Math.max(0, FREE_DAILY_LIMIT - runCount);
+
+  const copyOutput = async () => {
+    try {
+      await navigator.clipboard.writeText(output);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // clipboard API unavailable; ignore
+    }
+  };
 
   return (
     <div className="code-runner">
@@ -122,7 +133,16 @@ export default function CodeRunner({ isSubscribed, userId, onSubscribeClick }) {
       </div>
 
       {output && (
-        <pre className="cr-output">{output}</pre>
+        <div className="cr-output-wrap">
+          <button className="cr-copy-btn" onClick={copyOutput} title="결과 복사">
+            {copied ? '복사됨' : (
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+              </svg>
+            )}
+          </button>
+          <pre className="cr-output">{output}</pre>
+        </div>
       )}
     </div>
   );
