@@ -61,7 +61,12 @@ async function getNextExamDate(cert = '정처기') {
 }
 
 function AutoTextarea({ value, onChange, minRows = 1, ...props }) {
+  console.log('[DEBUG] AutoTextarea render, value=', JSON.stringify(value));
   const ref = useRef(null);
+  useEffect(() => {
+    console.log('[DEBUG] AutoTextarea MOUNTED');
+    return () => console.log('[DEBUG] AutoTextarea UNMOUNTED');
+  }, []);
   useEffect(() => {
     if (ref.current) {
       ref.current.style.height = 'auto';
@@ -84,6 +89,7 @@ function AutoTextarea({ value, onChange, minRows = 1, ...props }) {
   const lastVal = useRef(value);
 
   const handleInput = (e) => {
+    console.log('[DEBUG] handleInput fired, e.target.value=', JSON.stringify(e.target.value));
     const val = e.target.value;
     const prev = lastVal.current;
     lastVal.current = val;
