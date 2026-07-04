@@ -919,7 +919,6 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
         <div className="dk-page-header">
           <h1 className="dk-page-title">{unitNames[unitIdx]}</h1>
         </div>
-        {!isSubscribed && <TheoryPreviewInfo />}
         <SubscribeLockOverlay
           message={`${unitNames[unitIdx]} 단원은 구독자만 이용할 수 있습니다.`}
           note="01 단원 처음 두 소주제를 무료로 체험해보세요."
