@@ -29,10 +29,10 @@ source .env && curl -s \
 ```
 - XX를 단원번호(01~12)로 교체
 
-### 2단계: 소주제별 실제 콘텐츠 확인
+### 2단계: 소주제별 실제 콘텐츠 확인 (기출키워드 포함해서 조회할 것)
 ```bash
 source .env && curl -s \
-  "${REACT_APP_SUPABASE_URL}/rest/v1/theory_content?select=section_id,heading,body,keywords&order=section_id,display_order" \
+  "${REACT_APP_SUPABASE_URL}/rest/v1/theory_content?select=section_id,heading,body,keywords,hist_keywords&order=section_id,display_order" \
   -H "apikey: ${REACT_APP_SUPABASE_SERVICE_KEY}" \
   -H "Authorization: Bearer ${REACT_APP_SUPABASE_SERVICE_KEY}" | python3 -c "
 import json,sys
@@ -40,17 +40,22 @@ d=json.load(sys.stdin)
 for r in d:
   sid=r['section_id']
   if sid and START<=sid<=END:  # 해당 단원 section_id 범위
-    print(f'[s{sid}] {r.get(\"heading\",\"\")} | {(r.get(\"body\",\"\") or \"\")[:150]}')" 
+    hk = r.get('hist_keywords') or []
+    print(f'[s{sid}] {r.get(\"heading\",\"\")} | 기출키워드: {hk} | {(r.get(\"body\",\"\") or \"\")[:150]}')" 
 ```
 
 ### 3단계: 문제 수 결정 기준
-- 소주제의 **핵심 개념 수** 기준으로 결정 (글자 수가 아님)
-- 개념 1~2개: 3문제
-- 개념 3~4개: 4문제  
-- 개념 5개 이상: 5~6문제
-- 목표: 해당 소주제의 모든 핵심 개념을 최소 1문제로 커버
+- **글자 수나 핵심 개념 수가 아니라 기출키워드(hist_keywords) 개수 기준**으로 결정
+- 기출키워드가 아예 없는 소주제: 3문제 (설명 위주 콘텐츠라 간단하게만)
+- 기출키워드 1~2개: 4문제
+- 기출키워드 3~4개: 5문제
+- 기출키워드 5개 이상: 6~7문제
+- **필수: 소주제에 있는 기출키워드는 하나도 빠짐없이 최소 1문제로 커버할 것** (기출키워드가 곧 실제 시험에 나온 적 있는 핵심 포인트이므로 최우선)
+- 기출키워드 외에도, 같은 맥락에서 **기출키워드와 비슷한 성격이라 다음 시험에 나올 법한 개념**(같은 나열 안의 다른 항목, 헷갈리기 쉬운 유사 개념 등)이 있으면 문제로 추가 커버
+- 그 외 순수 설명용 콘텐츠(기출키워드와 무관하고 나올 가능성도 낮은 배경 설명)는 위 문제 수에 포함해서 간단한 문제 1개 정도로만 가볍게 다루고, 억지로 문제를 늘리지 않음
 
 ### 4단계: 문제 작성 규칙
+0. **우선순위**: ① 기출키워드 커버 문제 → ② 기출키워드와 비슷해서 나올 법한 개념 문제 → ③ 그 외 설명 파트 간단 문제, 순서로 작성
 1. **기출문제와 다른 각도**로 물어볼 것 (같은 개념, 다른 형태)
 2. **문제 유형 다양화**: 
    - 정의형: "~의 의미를 쓰시오"

@@ -12,6 +12,7 @@ const TABS = [
   { key: 'theory', label: '이론 단원' },
   { key: 'theory_section', label: '이론 섹션' },
   { key: 'theory_quiz', label: '이론 퀴즈' },
+  { key: 'concept_quiz', label: '확인문제' },
   { key: 'coding_theory', label: '코딩 이론' },
   { key: 'coding_quiz', label: '코딩 퀴즈' },
   { key: 'hist_coding_quiz', label: '기출 코딩' },
@@ -245,6 +246,13 @@ function AdminPage({ onBack, userName, refetch }) {
     } else if (tab === 'hist_coding_quiz') {
       query = query.order('id');
       if (filterExam) query = query.eq('exam', filterExam);
+    } else if (tab === 'concept_quiz') {
+      query = query.order('id');
+      // concept_quiz엔 theory_id 컬럼이 없어서, 선택된 단원에 속한 section_id 목록으로 좁힘
+      if (filterTheory) {
+        const sectionIds = sectionList.filter(s => String(s.theory_id) === String(filterTheory)).map(s => s.id);
+        query = query.in('section_id', sectionIds.length ? sectionIds : [-1]);
+      }
     } else if (tab === 'users' || tab === 'subscribe_requests') {
       query = query.order('created_at', { ascending: false });
     } else {
@@ -255,7 +263,7 @@ function AdminPage({ onBack, userName, refetch }) {
     if (error) showMsg('로드 실패: ' + error.message);
     else setRows(data || []);
     setLoading(false);
-  }, [tab, filterTheory, filterExam]);
+  }, [tab, filterTheory, filterExam, sectionList]);
 
   useEffect(() => {
     fetchRows();
@@ -340,7 +348,7 @@ function AdminPage({ onBack, userName, refetch }) {
             <input className="admin-search" placeholder="검색..." value={search}
               onChange={e => setSearch(e.target.value)} />
 
-            {(tab === 'theory_section' || tab === 'theory_quiz') && (
+            {(tab === 'theory_section' || tab === 'theory_quiz' || tab === 'concept_quiz') && (
               <select className="admin-filter" value={filterTheory}
                 onChange={e => setFilterTheory(e.target.value)}>
                 <option value="">전체 단원</option>
@@ -1074,6 +1082,7 @@ function getColumns(tab) {
     theory: ['id', 'title', 'display_order', 'is_active'],
     theory_section: ['id', 'theory_id', 'title', 'display_order', 'is_active'],
     theory_quiz: ['id', 'theory_id', 'section_id', 'exam', 'question', 'answer', 'explanation', 'is_active'],
+    concept_quiz: ['id', 'section_id', 'question', 'answer', 'explanation', 'is_active'],
     coding_theory: ['id', 'language', 'title', 'display_order', 'is_active'],
     coding_quiz: ['id', 'coding_theory_id', 'unit_title', 'language', 'level', 'code', 'answer', 'explanation', 'is_active'],
     hist_coding_quiz: ['id', 'coding_theory_id', 'exam', 'language', 'question', 'answer', 'explanation', 'is_active'],
@@ -1103,6 +1112,12 @@ function getEditFields(tab) {
       { key: 'theory_id', label: '단원', type: 'theory_select' },
       { key: 'section_id', label: '소주제 (섹션)', type: 'section_select' },
       { key: 'exam', label: '시험회차', type: 'exam_select' },
+    ],
+    concept_quiz: [
+      { key: 'question', label: '문제', type: 'textarea' },
+      { key: 'answer', label: '답', type: 'textarea' },
+      { key: 'explanation', label: '해설', type: 'textarea' },
+      { key: 'section_id', label: '소주제 (섹션)', type: 'section_select' },
     ],
     coding_theory: [
       { key: 'language', label: '언어', type: 'select', options: ['c', 'java', 'python', 'common'] },
@@ -1401,7 +1416,7 @@ function SimpleForm({ tab, row, theoryList, sectionList, codingTheoryList, filte
   const isNew = !row;
   const initial = row ? { ...row } : {};
   if (isNew) {
-    if (filterTheory && (tab === 'theory_section' || tab === 'theory_quiz')) initial.theory_id = filterTheory;
+    if (filterTheory && (tab === 'theory_section' || tab === 'theory_quiz' || tab === 'concept_quiz')) initial.theory_id = filterTheory;
     if (filterExam && (tab === 'theory_quiz' || tab === 'hist_coding_quiz')) initial.exam = filterExam;
   }
 

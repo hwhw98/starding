@@ -351,6 +351,12 @@ function App() {
   const unitWrong = unitProblems.filter(p => problemStates[p.id] === 'wrong').length;
   const unitPct = unitTotal > 0 ? Math.round((unitSolved / unitTotal) * 100) : 0;
 
+  // 오답(past) 탭은 이론/코딩을 합치지 않고 따로 집계
+  const pastTheoryProblems = category === 'past' ? theoryProblemList.filter(p => starredProblems.has(p.id)) : [];
+  const pastCodingProblems = category === 'past' ? codingProblemList.filter(p => starredProblems.has(p.id)) : [];
+  const pastTheoryWrong = pastTheoryProblems.filter(p => problemStates[p.id] === 'wrong').length;
+  const pastCodingWrong = pastCodingProblems.filter(p => problemStates[p.id] === 'wrong').length;
+
   const depositPending = subReq && subReq.status === 'pending' && !isSubscribed;
   const referralPending = subReq && subReq.referrer_code && !subReq.referral_paid;
 
@@ -778,17 +784,38 @@ function App() {
         <aside className={`right-panel ${rightPanelOpen ? 'rp-open' : ''}`} style={{ width: rightPanelWidth }}>
           <button className="rp-close-btn" onClick={() => setRightPanelOpen(false)} aria-label="닫기">✕</button>
           <div className="rp-stats-card">
-            <div className="rp-stats-left">
-              <div className="rp-stats-label">{currentUnitLabel}</div>
-              <div className="rp-stats-nums">
-                <span className="rp-stats-wrong-label">오답 </span>
-                <span className={unitWrong > 0 ? 'rp-stats-wrong' : 'rp-stats-total'}>{unitWrong}</span>
-                <span className="rp-stats-total">/{unitTotal}</span>
+            {category === 'past' ? (
+              <div className="rp-stats-split">
+                <div className="rp-stats-row">
+                  <span className="rp-stats-label">이론 오답</span>
+                  <span className="rp-stats-nums">
+                    <span className={pastTheoryWrong > 0 ? 'rp-stats-wrong' : 'rp-stats-total'}>{pastTheoryWrong}</span>
+                    <span className="rp-stats-total">/{pastTheoryProblems.length}</span>
+                  </span>
+                </div>
+                <div className="rp-stats-row">
+                  <span className="rp-stats-label">코딩 오답</span>
+                  <span className="rp-stats-nums">
+                    <span className={pastCodingWrong > 0 ? 'rp-stats-wrong' : 'rp-stats-total'}>{pastCodingWrong}</span>
+                    <span className="rp-stats-total">/{pastCodingProblems.length}</span>
+                  </span>
+                </div>
               </div>
-            </div>
-            <div className="rp-ring" style={{ background: `conic-gradient(var(--accent) 0 ${unitPct}%, var(--border) ${unitPct}% 100%)` }}>
-              <div className="rp-ring-inner">{unitPct}%</div>
-            </div>
+            ) : (
+              <>
+                <div className="rp-stats-left">
+                  <div className="rp-stats-label">{currentUnitLabel}</div>
+                  <div className="rp-stats-nums">
+                    <span className="rp-stats-wrong-label">오답 </span>
+                    <span className={unitWrong > 0 ? 'rp-stats-wrong' : 'rp-stats-total'}>{unitWrong}</span>
+                    <span className="rp-stats-total">/{unitTotal}</span>
+                  </div>
+                </div>
+                <div className="rp-ring" style={{ background: `conic-gradient(var(--accent) 0 ${unitPct}%, var(--border) ${unitPct}% 100%)` }}>
+                  <div className="rp-ring-inner">{unitPct}%</div>
+                </div>
+              </>
+            )}
           </div>
           <div className="rp-tab-line">
             <button className={`sub-tab-line ${panelMode === 'memo' ? 'active' : ''}`}
@@ -805,39 +832,46 @@ function App() {
             onPointerUp={endRpResize}
             onLostPointerCapture={endRpResize} />
           {(() => {
-            let problems, label;
+            let groups;
             if (category === 'theory' && subTab === 'learn') {
               if (viewSectionIdx == null) {
-                problems = theoryProblemList; label = '이론 전체';
+                groups = [{ problems: theoryProblemList, label: '이론 전체' }];
               } else {
                 const unitNum = viewSectionIdx + 1;
-                problems = theoryProblemList.filter(p => quizUnitMap[parseInt(p.id.split('-')[1])] === unitNum);
-                label = unitNames[viewSectionIdx] || '문제';
+                groups = [{
+                  problems: theoryProblemList.filter(p => quizUnitMap[parseInt(p.id.split('-')[1])] === unitNum),
+                  label: unitNames[viewSectionIdx] || '문제',
+                }];
               }
             } else if (category === 'theory' && subTab === 'quiz') {
               let fp = isQuizLocked() ? [] : currentProblems;
               if (theoryQuizCat !== 'all') fp = fp.filter(p => quizUnitMap[parseInt(p.id.split('-')[1])] === theoryQuizCat);
-              problems = fp; label = theoryQuizCat !== 'all' ? `${unitNames[theoryQuizCat - 1]} 문제` : '전체 문제';
+              groups = [{ problems: fp, label: theoryQuizCat !== 'all' ? `${unitNames[theoryQuizCat - 1]} 문제` : '전체 문제' }];
             } else if (category === 'coding') {
               const histLocked = subTab === 'hist' && isQuizLocked();
               const fp = histLocked ? [] : currentProblems.filter(p => subTab === 'hist' ? p.id.startsWith('hc-') : p.id.startsWith('cp-'));
               if (subTab === 'learn') {
                 if (!openCodingGroup) {
-                  problems = fp; label = '코딩 전체';
+                  groups = [{ problems: fp, label: '코딩 전체' }];
                 } else {
                   const group = codingGroups.find(g => g.label === openCodingGroup);
                   if (!group || group.isCommon) return null;
                   const ids = new Set(group.ids);
-                  problems = fp.filter(p => ids.has(parseInt(p.id.split('-')[1])));
-                  label = `${group.label} 문제`;
+                  groups = [{ problems: fp.filter(p => ids.has(parseInt(p.id.split('-')[1]))), label: `${group.label} 문제` }];
                 }
-              } else { problems = fp; label = '기출 문제'; }
+              } else { groups = [{ problems: fp, label: '기출 문제' }]; }
             } else if (category === 'past') {
-              problems = isWrongNotesLocked ? [] : [...theoryProblemList, ...codingProblemList].filter(p => starredProblems.has(p.id));
-              label = '오답 현황';
+              // 이론/코딩 오답은 각각 따로 집계 (문제현황도 합치지 않고 분리)
+              const allPast = isWrongNotesLocked ? [] : [...theoryProblemList, ...codingProblemList].filter(p => starredProblems.has(p.id));
+              groups = [
+                { problems: allPast.filter(p => p.id.startsWith('tq-')), label: '이론 오답 현황' },
+                { problems: allPast.filter(p => p.id.startsWith('cp-') || p.id.startsWith('hc-')), label: '코딩 오답 현황' },
+              ];
             } else { return null; }
-            if (!isSubscribed && problems) {
-              problems = problems.filter(p => {
+
+            const applyLockFilter = (problems) => {
+              if (isSubscribed) return problems;
+              return problems.filter(p => {
                 if (p.id.startsWith('tq-')) {
                   const unitNum = quizUnitMap[parseInt(p.id.split('-')[1])];
                   const unitId = String(unitNum).padStart(2, '0');
@@ -850,34 +884,42 @@ function App() {
                 if (p.id.startsWith('hc-')) return false;
                 return true;
               });
-            }
-            const fc = problems.filter(p => problemStates[p.id] === 'correct').length;
+            };
+
             return (
               <>
-                <div className="rp-divider" />
-                <div className="rp-status-section">
-                  <div className="sidebar-label">
-                    {label}
-                    <span className="status-summary">{category === 'past' ? `${problems.length}개` : `${fc}/${problems.length}`}</span>
-                  </div>
-                  <div className="status-grid">
-                    {problems.map((p, idx) => {
-                      const s = problemStates[p.id] || 'none';
-                      return (
-                        <button key={p.id}
-                          className={`status-cell ${stateClass(s)} ${focusedCell === p.id ? 'st-focused' : ''}`}
-                          onClick={() => { if (focusedCell === p.id) cycleState(p.id); else { scrollTo(`problem-${p.id}`); setFocusedCell(p.id); } }}
-                          data-tip={idx + 1}
-                        >{stateSymbol(s)}</button>
-                      );
-                    })}
-                  </div>
-                  <div className="status-legend">
-                    {category !== 'past' && <><span className="legend-item st-none">○ 미풀이</span><span className="legend-item st-correct">● 정답</span></>}
-                    <span className="legend-item st-triangle">△ 애매</span>
-                    <span className="legend-item st-wrong">✕ 오답</span>
-                  </div>
-                </div>
+                {groups.map(({ problems: rawProblems, label }, gi) => {
+                  const problems = applyLockFilter(rawProblems);
+                  const fc = problems.filter(p => problemStates[p.id] === 'correct').length;
+                  return (
+                    <React.Fragment key={gi}>
+                      <div className="rp-divider" />
+                      <div className="rp-status-section">
+                        <div className="sidebar-label">
+                          {label}
+                          <span className="status-summary">{category === 'past' ? `${problems.length}개` : `${fc}/${problems.length}`}</span>
+                        </div>
+                        <div className="status-grid">
+                          {problems.map((p, idx) => {
+                            const s = problemStates[p.id] || 'none';
+                            return (
+                              <button key={p.id}
+                                className={`status-cell ${stateClass(s)} ${focusedCell === p.id ? 'st-focused' : ''}`}
+                                onClick={() => { if (focusedCell === p.id) cycleState(p.id); else { scrollTo(`problem-${p.id}`); setFocusedCell(p.id); } }}
+                                data-tip={idx + 1}
+                              >{stateSymbol(s)}</button>
+                            );
+                          })}
+                        </div>
+                        <div className="status-legend">
+                          {category !== 'past' && <><span className="legend-item st-none">○ 미풀이</span><span className="legend-item st-correct">● 정답</span></>}
+                          <span className="legend-item st-triangle">△ 애매</span>
+                          <span className="legend-item st-wrong">✕ 오답</span>
+                        </div>
+                      </div>
+                    </React.Fragment>
+                  );
+                })}
               </>
             );
           })()}
