@@ -51,6 +51,12 @@ function planLabel(plan) {
   return plan || '-';
 }
 
+// 시험일 당일까지는 접근 가능해야 하므로, 구독 종료일은 시험일 다음날로 잡음
+function dayAfter(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+}
+
 // 오늘 이후 활성 시험일들 (가까운 순). 구독 만료일 계산용
 async function getUpcomingExamDates(n = 2, cert = '정처기') {
   const today = new Date().toISOString().slice(0, 10);
@@ -291,11 +297,11 @@ function AdminPage({ onBack, userName, refetch }) {
       const end = new Date(); end.setDate(end.getDate() + 30);
       patch = { coding_end: end.toISOString().slice(0, 10) };
     } else {
-      const endDate = req.plan === 'full_after'
+      const examDate = req.plan === 'full_after'
         ? (await getUpcomingExamDates(2))[1]
         : await getNextExamDate();
-      if (!endDate) { showMsg('시험 일정이 부족해 만료일을 정할 수 없어요. "시험 일정" 탭을 확인하세요.'); return; }
-      patch = { is_subscribed: true, subscription_start: today, subscription_end: endDate };
+      if (!examDate) { showMsg('시험 일정이 부족해 만료일을 정할 수 없어요. "시험 일정" 탭을 확인하세요.'); return; }
+      patch = { is_subscribed: true, subscription_start: today, subscription_end: dayAfter(examDate) };
     }
     const { error } = await supabase.from('users').update(patch).eq('id', req.user_id);
     if (error) { showMsg('승인 실패: ' + error.message); return; }
@@ -424,7 +430,7 @@ function AdminPage({ onBack, userName, refetch }) {
                     if (!alreadyValid) {
                       const nextDate = await getNextExamDate();
                       if (nextDate) {
-                        payload = { ...data, subscription_start: new Date().toISOString().slice(0, 10), subscription_end: nextDate };
+                        payload = { ...data, subscription_start: new Date().toISOString().slice(0, 10), subscription_end: dayAfter(nextDate) };
                       } else {
                         showMsg('활성 시험 일정이 없어 만료일을 설정하지 못했어요. "시험 일정" 탭에 먼저 등록하세요.');
                       }
