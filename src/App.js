@@ -5,6 +5,7 @@ import TheoryContent from './pages/TheoryPage';
 import CodingContent from './pages/CodingPage';
 import CodeRunner from './components/CodeRunner';
 import MemoPanel from './components/MemoPanel';
+import SubscribeLockOverlay from './components/SubscribeLockOverlay';
 import ContentSearch from './components/ContentSearch';
 import AdminPage from './pages/AdminPage';
 import LoginPage from './pages/LoginPage';
@@ -514,9 +515,11 @@ function App() {
                 <div className="toc-list">
                   <div className="toc-sort-bar">
                     <button className={`toc-sort-btn ${theorySortBy === 'unit' ? 'active' : ''}`} onClick={() => setTheorySortBy('unit')}>단원별</button>
-                    <button className={`toc-sort-btn ${theorySortBy === 'freq' ? 'active' : ''}`} onClick={() => { if (isSubscribed) setTheorySortBy('freq'); }} disabled={!isSubscribed}>출제빈도별{!isSubscribed && ' 🔒'}</button>
+                    <button className={`toc-sort-btn ${theorySortBy === 'freq' ? 'active' : ''}`} onClick={() => setTheorySortBy('freq')}>출제빈도별{!isSubscribed && ' 🔒'}</button>
                   </div>
-                  {(() => {
+                  {theorySortBy === 'freq' && !isSubscribed ? (
+                    <SubscribeLockOverlay message="출제빈도별 정렬은 구독자만 이용할 수 있습니다." onSubscribeClick={() => setShowSubscribe(true)} />
+                  ) : (() => {
                     const freqOrder = [10,7,8,6,1,3,0,4,9,11,5,2];
                     const indices = (theorySortBy === 'freq' && isSubscribed) ? freqOrder : unitNames.map((_, i) => i);
                     return indices.map(idx => {
@@ -561,9 +564,11 @@ function App() {
                   <div className="toc-list">
                     <div className="toc-sort-bar">
                       <button className={`toc-sort-btn ${theorySortBy === 'unit' ? 'active' : ''}`} onClick={() => setTheorySortBy('unit')}>단원별</button>
-                      <button className={`toc-sort-btn ${theorySortBy === 'freq' ? 'active' : ''}`} onClick={() => { if (isSubscribed) setTheorySortBy('freq'); }} disabled={!isSubscribed}>출제빈도별{!isSubscribed && ' 🔒'}</button>
+                      <button className={`toc-sort-btn ${theorySortBy === 'freq' ? 'active' : ''}`} onClick={() => setTheorySortBy('freq')}>출제빈도별{!isSubscribed && ' 🔒'}</button>
                     </div>
-                    {(() => {
+                    {theorySortBy === 'freq' && !isSubscribed ? (
+                      <SubscribeLockOverlay message="출제빈도별 정렬은 구독자만 이용할 수 있습니다." onSubscribeClick={() => setShowSubscribe(true)} />
+                    ) : (() => {
                       const freqOrder = [10,7,8,6,1,3,0,4,9,11,5,2];
                       const indices = (theorySortBy === 'freq' && isSubscribed) ? freqOrder : unitNames.map((_, i) => i);
                       return indices.map(si => {
@@ -783,6 +788,7 @@ function App() {
         {rightPanelOpen && <div className="rp-backdrop" onClick={() => setRightPanelOpen(false)} />}
         <aside className={`right-panel ${rightPanelOpen ? 'rp-open' : ''}`} style={{ width: rightPanelWidth }}>
           <button className="rp-close-btn" onClick={() => setRightPanelOpen(false)} aria-label="닫기">✕</button>
+          {!(category === 'theory' && subTab === 'learn') && (
           <div className="rp-stats-card">
             {category === 'past' ? (
               <div className="rp-stats-split">
@@ -817,6 +823,7 @@ function App() {
               </>
             )}
           </div>
+          )}
           <div className="rp-tab-line">
             <button className={`sub-tab-line ${panelMode === 'memo' ? 'active' : ''}`}
               onClick={() => setPanelMode('memo')}>메모</button>
@@ -834,15 +841,9 @@ function App() {
           {(() => {
             let groups;
             if (category === 'theory' && subTab === 'learn') {
-              if (viewSectionIdx == null) {
-                groups = [{ problems: theoryProblemList, label: '이론 전체' }];
-              } else {
-                const unitNum = viewSectionIdx + 1;
-                groups = [{
-                  problems: theoryProblemList.filter(p => quizUnitMap[parseInt(p.id.split('-')[1])] === unitNum),
-                  label: unitNames[viewSectionIdx] || '문제',
-                }];
-              }
+              // 개념(학습) 탭은 기출문제(theory_quiz)가 아니라 소주제별 연습문제(concept_quiz)를 다루는
+              // 화면이라, 기출 기준 문제현황을 보여주는 게 맞지 않음 — 이 탭에서는 문제현황 자체를 숨김
+              return null;
             } else if (category === 'theory' && subTab === 'quiz') {
               let fp = isQuizLocked() ? [] : currentProblems;
               if (theoryQuizCat !== 'all') fp = fp.filter(p => quizUnitMap[parseInt(p.id.split('-')[1])] === theoryQuizCat);

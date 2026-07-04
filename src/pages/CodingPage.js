@@ -336,7 +336,7 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
           <h1 className="dk-page-title">{langLabel}</h1>
           <p className="dk-page-desc">{langLabel} 개념 및 문제</p>
         </div>
-        <div className="dk-locked-inline">구독하면 {langLabel} 콘텐츠를 이용할 수 있습니다</div>
+        <SubscribeLockOverlay message={`${langLabel} 콘텐츠는 구독자만 이용할 수 있습니다.`} onSubscribeClick={onSubscribeClick} />
       </div>
     );
   }
