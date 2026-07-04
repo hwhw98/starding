@@ -272,7 +272,7 @@ function TheoryPreviewInfo() {
       <div className="dk-preview-info-title">이 페이지는 이렇게 구성되어 있어요</div>
       <div className="dk-preview-info-row"><span className="dk-preview-info-label">주요개념</span><span className="dk-preview-info-text">단원별 핵심 이론을 체계적으로 정리했습니다.</span></div>
       <div className="dk-preview-info-row"><span className="dk-preview-info-label">출제별 정리</span><span className="dk-preview-info-text">기출 데이터를 기준으로 자주 나오는 부분을 표시했습니다.</span></div>
-      <div className="dk-preview-info-row"><span className="dk-preview-info-label">기출 핵심 개념</span><span className="dk-preview-info-text">기출문제에 실제로 등장한 개념만 뽑아 정리했습니다.</span></div>
+      <div className="dk-preview-info-row"><span className="dk-preview-info-label">기출 핵심 개념</span><span className="dk-preview-info-text">기출문제에 실제로 등장한 개념 위주로 뽑아 정리했습니다.</span></div>
       <div className="dk-preview-info-row"><span className="dk-preview-info-label">기출 워딩 그대로 정리</span><span className="dk-preview-info-text">시험에 나온 문장과 표현을 그대로 옮겨 정리했습니다.</span></div>
     </div>
   );
