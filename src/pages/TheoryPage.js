@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useData } from '../DataContext';
 import { ProblemCard, renderCodingTheory } from './CodingPage';
 import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, autoCloseTags, INLINE_TAG_PATTERN } from '../utils/renderHelpers';
+import SubscribeLockOverlay from '../components/SubscribeLockOverlay';
 
 const INLINE_SPLIT_RE = new RegExp(`(\\*\\*[^*]+\\*\\*|\`[^\`]+\`|${INLINE_TAG_PATTERN})`, 'g');
 
@@ -277,7 +278,7 @@ function TheoryPreviewInfo() {
   );
 }
 
-function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates, onStateChange, userAnswers, saveUserAnswer, isSubscribed, isTheoryUnitLocked, isSectionLocked, isContentLocked, isQuizLocked, isWrongNotesLocked, starredProblems, unstarProblem }) {
+function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates, onStateChange, userAnswers, saveUserAnswer, isSubscribed, isTheoryUnitLocked, isSectionLocked, isContentLocked, isQuizLocked, isWrongNotesLocked, starredProblems, unstarProblem, onSubscribeClick }) {
   const { theoryData, quizData, codingData, codingTheory, histCoding, unitNames, quizUnitMap, getQuizUnit, getQuizzesForUnit, getUnitQuizCount, getSectionQuizCount, conceptQuizBySection } = useData();
   const scrollTargetRef = useRef(null);
   const [isTheoryRandom, setIsTheoryRandom] = useState(false);
@@ -495,11 +496,7 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
             <h1 className="dk-page-title">이론 기출문제</h1>
             <p className="dk-page-desc">단원별로 정리된 퀴즈</p>
           </div>
-          <div className="dk-locked-overlay">
-            <div className="dk-locked-icon">🔒</div>
-            <h2>구독 전용 콘텐츠</h2>
-            <p>기출문제는 구독자만 이용할 수 있습니다.</p>
-          </div>
+          <SubscribeLockOverlay message="기출문제는 구독자만 이용할 수 있습니다." onSubscribeClick={onSubscribeClick} />
         </div>
       );
     }
@@ -628,11 +625,7 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
             <h1 className="dk-page-title">오답 개념</h1>
             <p className="dk-page-desc">오답 문제가 속한 단원을 오답 수 순으로 정리</p>
           </div>
-          <div className="dk-locked-overlay">
-            <div className="dk-locked-icon">🔒</div>
-            <h2>구독 전용 콘텐츠</h2>
-            <p>오답노트는 구독자만 이용할 수 있습니다.</p>
-          </div>
+          <SubscribeLockOverlay message="오답노트는 구독자만 이용할 수 있습니다." onSubscribeClick={onSubscribeClick} />
         </div>
       );
     }
@@ -749,12 +742,9 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
         <div className="dk-content-flow">
           <div className="dk-page-header">
             <h1 className="dk-page-title">오답 문제</h1>
+            <p className="dk-page-desc">오답 문제 모음</p>
           </div>
-          <div className="dk-locked-overlay">
-            <div className="dk-locked-icon">🔒</div>
-            <h2>구독 전용 콘텐츠</h2>
-            <p>오답노트는 구독자만 이용할 수 있습니다.</p>
-          </div>
+          <SubscribeLockOverlay message="오답노트는 구독자만 이용할 수 있습니다." onSubscribeClick={onSubscribeClick} />
         </div>
       );
     }
@@ -930,12 +920,11 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
           <h1 className="dk-page-title">{unitNames[unitIdx]}</h1>
         </div>
         {!isSubscribed && <TheoryPreviewInfo />}
-        <div className="dk-locked-overlay">
-          <div className="dk-locked-icon">🔒</div>
-          <h2>구독 전용 콘텐츠</h2>
-          <p>{unitNames[unitIdx]} 단원은 구독자만 이용할 수 있습니다.</p>
-          <p className="dk-locked-free">01 단원 처음 두 소주제를 무료로 체험해보세요.</p>
-        </div>
+        <SubscribeLockOverlay
+          message={`${unitNames[unitIdx]} 단원은 구독자만 이용할 수 있습니다.`}
+          note="01 단원 처음 두 소주제를 무료로 체험해보세요."
+          onSubscribeClick={onSubscribeClick}
+        />
       </div>
     );
   }

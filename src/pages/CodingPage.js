@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useData } from '../DataContext';
 import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, autoCloseTags, INLINE_TAG_PATTERN } from '../utils/renderHelpers';
+import SubscribeLockOverlay from '../components/SubscribeLockOverlay';
 
 const INLINE_SPLIT_RE = new RegExp(`(${INLINE_TAG_PATTERN})`, 'g');
 
@@ -170,7 +171,7 @@ export function ProblemCard({ problem, index, stateId, problemStates, onStateCha
   );
 }
 
-function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUserAnswer, activeUnitIds, showCommonOnly, isCodingUnitLocked, isSubscribed, codingAccess = isSubscribed, isWrongNotesLocked }) {
+function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUserAnswer, activeUnitIds, showCommonOnly, isCodingUnitLocked, isSubscribed, codingAccess = isSubscribed, isWrongNotesLocked, onSubscribeClick }) {
   const { codingData, codingTheory, histCoding } = useData();
 
   if (mode === 'wrong') {
@@ -258,11 +259,7 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
             <h1 className="dk-page-title">코딩 기출문제</h1>
             <p className="dk-page-desc">실제 시험에 출제된 코딩 문제 ({histCoding.chapters.length}문제)</p>
           </div>
-          <div className="dk-locked-overlay">
-            <div className="dk-locked-icon">🔒</div>
-            <h2>구독 전용 콘텐츠</h2>
-            <p>기출문제는 구독자만 이용할 수 있습니다.</p>
-          </div>
+          <SubscribeLockOverlay message="기출문제는 구독자만 이용할 수 있습니다." onSubscribeClick={onSubscribeClick} />
         </div>
       );
     }

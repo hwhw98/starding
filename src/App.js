@@ -516,8 +516,6 @@ function App() {
                     return indices.map(idx => {
                     const name = unitNames[idx];
                     const unitNum = idx + 1;
-                    const unitId = String(unitNum).padStart(2, '0');
-                    const locked = isTheoryUnitLocked(unitId);
                     const cnt = getUnitQuizCount(unitNum);
                     const tier = cnt >= 5 ? 'hot' : cnt >= 3 ? 'warm' : 'cool';
                     const isOpen = viewSectionIdx === idx;
@@ -525,11 +523,11 @@ function App() {
                     return (
                       <div key={idx} className="toc-section">
                         <button
-                          className={`toc-section-btn ${isOpen ? 'active' : ''} ${locked ? 'toc-locked' : ''}`}
-                          onClick={() => { if (!locked) { setViewSectionIdx(isOpen ? null : idx); setSelectedChapterId(null); } }}
+                          className={`toc-section-btn ${isOpen ? 'active' : ''}`}
+                          onClick={() => { setViewSectionIdx(isOpen ? null : idx); setSelectedChapterId(null); }}
                         >
-                          <span className="toc-section-label">{locked ? '🔒 ' : ''}{name}</span>
-                          {!locked && cnt > 0 && <span className={`toc-quiz-count tqc-${tier}`}>{cnt}</span>}
+                          <span className="toc-section-label">{name}</span>
+                          {cnt > 0 && <span className={`toc-quiz-count tqc-${tier}`}>{cnt}</span>}
                           <span className="toc-arrow">{isOpen ? '▾' : '▸'}</span>
                         </button>
                         {isOpen && unit && (
@@ -565,20 +563,18 @@ function App() {
                       return indices.map(si => {
                       const name = unitNames[si];
                       const unitNum = si + 1;
-                      const locked = isQuizLocked();
                       const count = getUnitQuizCount(unitNum);
                       return (
                         <button key={si}
-                          className={`toc-subtopic ${theoryQuizCat === unitNum ? 'active' : ''} ${locked ? 'toc-locked' : ''}`}
+                          className={`toc-subtopic ${theoryQuizCat === unitNum ? 'active' : ''}`}
                           onClick={() => {
-                            if (locked) return;
                             const next = theoryQuizCat === unitNum ? 'all' : unitNum;
                             setTheoryQuizCat(next);
                             if (next !== 'all') scrollTo(`theory-cat-${unitNum}`);
                           }}
                           style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span className="toc-subtopic-label">{locked ? '🔒 ' : ''}{name}</span>
-                          {!locked && count > 0 && <span className="toc-quiz-count tqc-cool">{count}</span>}
+                          <span className="toc-subtopic-label">{name}</span>
+                          {count > 0 && <span className="toc-quiz-count tqc-cool">{count}</span>}
                         </button>
                       );
                       });
@@ -594,14 +590,13 @@ function App() {
               {subTab === 'learn' && (
                 <div className="toc-list">
                   {codingGroups.map(group => {
-                    const groupLocked = !codingAccess && group.label !== '공통' && group.label !== 'C';
                     return (
                     <div key={group.label} className="toc-section">
                       <button
-                        className={`toc-section-btn ${openCodingGroup === group.label ? 'active' : ''} ${groupLocked ? 'toc-locked' : ''}`}
-                        onClick={() => { if (groupLocked) return; setOpenCodingGroup(openCodingGroup === group.label ? null : group.label); }}
+                        className={`toc-section-btn ${openCodingGroup === group.label ? 'active' : ''}`}
+                        onClick={() => setOpenCodingGroup(openCodingGroup === group.label ? null : group.label)}
                       >
-                        <span className="toc-section-label">{groupLocked ? '🔒 ' : ''}{group.label}</span>
+                        <span className="toc-section-label">{group.label}</span>
                         <span className="toc-arrow">{openCodingGroup === group.label ? '▾' : '▸'}</span>
                       </button>
                       {openCodingGroup === group.label && group.isCommon && (
@@ -643,18 +638,16 @@ function App() {
                   <div className="toc-list">
                     {['C', 'Java', 'Python'].map(lang => {
                       const cnt = histCoding.chapters.filter(ch => (ch.language || 'c').toLowerCase() === lang.toLowerCase()).length;
-                      const locked = isQuizLocked();
                       return (
-                        <button key={lang} className={`toc-item ${locked ? 'toc-locked' : ''}`}
-                          onClick={() => { if (locked) return; scrollTo(`hist-lang-${lang.toLowerCase()}`); }}
+                        <button key={lang} className="toc-item"
+                          onClick={() => scrollTo(`hist-lang-${lang.toLowerCase()}`)}
                           style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span className="toc-subtopic-label">{locked ? '🔒 ' : ''}{lang}</span>
-                          {!locked && cnt > 0 && <span className="toc-quiz-count tqc-cool">{cnt}</span>}
+                          <span className="toc-subtopic-label">{lang}</span>
+                          {cnt > 0 && <span className="toc-quiz-count tqc-cool">{cnt}</span>}
                         </button>
                       );
                     })}
                   </div>
-                  {isQuizLocked() && <div className="toc-lock-hint">기출문제는 구독자만 이용할 수 있습니다</div>}
                 </>
               )}
 
@@ -664,7 +657,7 @@ function App() {
           {category === 'past' && (
             <div className="toc-list">
               {isWrongNotesLocked ? (
-                <div className="toc-lock-hint">🔒 오답노트는 구독자만 이용할 수 있습니다</div>
+                <div className="toc-lock-hint">오답노트는 구독자만 이용할 수 있습니다</div>
               ) : (() => {
                 const theoryCountMap = {};
                 const codingCountMap = {};
@@ -746,6 +739,7 @@ function App() {
                 isContentLocked={isContentLocked}
                 isQuizLocked={isQuizLocked}
                 isWrongNotesLocked={isWrongNotesLocked}
+                onSubscribeClick={() => setShowSubscribe(true)}
               />
             )}
             {category === 'coding' && (
@@ -755,7 +749,8 @@ function App() {
                 showCommonOnly={subTab === 'learn' && openCodingGroup === '공통'}
                 isCodingUnitLocked={isCodingUnitLocked}
                 isWrongNotesLocked={isWrongNotesLocked}
-                isSubscribed={isSubscribed} />
+                isSubscribed={isSubscribed}
+                onSubscribeClick={() => setShowSubscribe(true)} />
             )}
             {category === 'past' && (
               <TheoryContent
@@ -772,6 +767,7 @@ function App() {
                 isWrongNotesLocked={isWrongNotesLocked}
                 starredProblems={starredProblems}
                 unstarProblem={unstarProblem}
+                onSubscribeClick={() => setShowSubscribe(true)}
               />
             )}
       </main>

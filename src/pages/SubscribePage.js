@@ -73,8 +73,9 @@ export default function SubscribePage({ onBack, userProfile }) {
 
   const referralLocked = !!savedReferrerCode;
 
+  const referralPoint = Math.round(plan.price * 0.05);
   const paybacks = [
-    { label: '추천인 코드 등록 (추천인 500 + 나 500)', amount: 1000, unit: '포인트' },
+    { label: '추천인 코드 입력 (나 + 추천인 각각 5%)', amount: referralPoint, unit: '포인트' },
     { label: '시험 합격 & 리뷰 작성', amount: 1500, unit: '원' },
   ];
   const totalPayback = paybacks.reduce((s, p) => s + p.amount, 0);

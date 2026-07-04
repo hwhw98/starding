@@ -39,6 +39,10 @@ function examLabel(code) {
   return `${y}년 ${n}회`;
 }
 
+// 계좌이체 실결제가 기준 추천 포인트 (5%). 가격 바뀌면 SubscribePage.js와 같이 맞춰줘야 함.
+const REFERRAL_PAID_PRICE = 4500;
+const REFERRAL_POINT = Math.round(REFERRAL_PAID_PRICE * 0.05);
+
 function planLabel(plan) {
   if (plan === 'full_next') return '이용권(5,000)';
   if (plan === 'full_after') return '다다음시험(7,500) - 구버전';
@@ -412,12 +416,20 @@ function AdminPage({ onBack, userName, refetch }) {
                   }
                 }
                 if (tab === 'subscribe_requests' && data.referral_paid && !editRow.referral_paid && editRow.referrer_code) {
-                  // 새 코드 기반 추천 시스템: 이 요청의 신청자 본인이 "추천받은 사람"이므로
-                  // 본인 계정에 추천받음-페이백 사용 표시를 남긴다 (추천인 쪽 500포인트는 관리자가 별도 수동 처리)
+                  // 추천인 코드 입력 시 구매액의 5%를 "추천받은 사람"과 "추천인" 양쪽에 포인트로 적립
+                  const { data: referred } = await supabase.from('users').select('points').eq('id', editRow.user_id).single();
                   const { error: friendErr } = await supabase.from('users')
-                    .update({ referred_payback_used: true })
+                    .update({ referred_payback_used: true, points: (referred?.points || 0) + REFERRAL_POINT })
                     .eq('id', editRow.user_id);
-                  if (friendErr) showMsg('추천 계정 표시 실패: ' + friendErr.message);
+                  if (friendErr) showMsg('추천받은 사람 포인트 지급 실패: ' + friendErr.message);
+
+                  const { data: referrer } = await supabase.from('users').select('id, points').eq('referral_code', editRow.referrer_code).single();
+                  if (referrer) {
+                    const { error: referrerErr } = await supabase.from('users')
+                      .update({ points: (referrer.points || 0) + REFERRAL_POINT })
+                      .eq('id', referrer.id);
+                    if (referrerErr) showMsg('추천인 포인트 지급 실패: ' + referrerErr.message);
+                  }
                 }
                 const { error } = await supabase.from(tab).update(payload).eq('id', editRow.id);
                 if (error) showMsg('수정 실패: ' + error.message);
@@ -1067,7 +1079,7 @@ function getColumns(tab) {
     hist_coding_quiz: ['id', 'coding_theory_id', 'exam', 'language', 'question', 'answer', 'explanation', 'is_active'],
     subscribe_requests: ['id', 'name', 'email', 'depositor_name', 'plan', 'referrer_code', 'status', 'referral_paid', 'created_at'],
     exam_schedule: ['id', 'cert', 'exam_year', 'exam_round', 'exam_date', 'is_active'],
-    users: ['id', 'name', 'email', 'is_admin', 'is_subscribed', 'referral_code', 'referred_payback_used', 'referred_payback_used_at', 'created_at'],
+    users: ['id', 'name', 'email', 'is_admin', 'is_subscribed', 'points', 'referral_code', 'referred_payback_used', 'referred_payback_used_at', 'created_at'],
   };
   return cols[tab] || [];
 }
@@ -1133,6 +1145,7 @@ function getEditFields(tab) {
       { key: 'email', label: '이메일', type: 'text' },
       { key: 'is_admin', label: '관리자', type: 'checkbox' },
       { key: 'is_subscribed', label: '구독', type: 'checkbox' },
+      { key: 'points', label: '포인트', type: 'number' },
       { key: 'referred_payback_used', label: '추천친구 페이백 받음', type: 'checkbox' },
     ],
   };
