@@ -427,7 +427,7 @@ function AdminPage({ onBack, userName, refetch }) {
           )}
           {editRow && tab === 'theory_section' && (
             <SectionEditor key={editRow.id} section={editRow} showMsg={showMsg}
-              onClose={() => { setEditRow(null); fetchRows(); refreshLists(); }}
+              onClose={() => { setEditRow(null); fetchRows(); refreshLists(); if (refetch) refetch(); }}
               theoryList={theoryList} refetch={refetch}
               allSections={filtered}
               onNavigate={(sec) => { setEditRow(sec); }} />
@@ -503,6 +503,7 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
       if (e) fail++;
     }
     showMsg(fail ? `저장 완료 (${fail}개 실패)` : '전체 저장 완료');
+    if (refetch) refetch();
   };
 
   const curIdx = allSections ? allSections.findIndex(s => s.id === section.id) : -1;
@@ -525,6 +526,7 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
       setContents([...contents, data]);
       setOpenItems(new Set([...openItems, data.id]));
       showMsg('항목 추가됨');
+      if (refetch) refetch();
     }
   };
 
@@ -532,7 +534,7 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
     if (!window.confirm('이 항목을 삭제하시겠습니까?')) return;
     const { error } = await supabase.from('theory_content').delete().eq('id', id);
     if (error) showMsg('삭제 실패: ' + error.message);
-    else { setContents(contents.filter(c => c.id !== id)); showMsg('삭제됨'); }
+    else { setContents(contents.filter(c => c.id !== id)); showMsg('삭제됨'); if (refetch) refetch(); }
   };
 
   const toggleItem = (id) => {
@@ -551,6 +553,7 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
     if (error) { showMsg('변경 실패: ' + error.message); return; }
     setContents(contents.map(c => c.id === item.id ? { ...c, is_active: nextActive } : c));
     showMsg(nextActive ? 'subtitle 활성화됨' : 'subtitle 비활성화됨');
+    if (refetch) refetch();
   };
 
   return (

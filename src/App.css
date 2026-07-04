@@ -2582,6 +2582,9 @@ body {
   .top-bar-title {
     font-size: 16px;
   }
+  .top-bar-search-btn {
+    margin-left: -6px;
+  }
   .top-bar-right {
     gap: 6px;
   }

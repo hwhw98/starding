@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useData } from '../DataContext';
-import { ProblemCard } from './CodingPage';
+import { ProblemCard, renderCodingTheory } from './CodingPage';
 import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, autoCloseTags, INLINE_TAG_PATTERN } from '../utils/renderHelpers';
 
 const INLINE_SPLIT_RE = new RegExp(`(\\*\\*[^*]+\\*\\*|\`[^\`]+\`|${INLINE_TAG_PATTERN})`, 'g');
@@ -278,7 +278,7 @@ function TheoryPreviewInfo() {
 }
 
 function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates, onStateChange, userAnswers, saveUserAnswer, isSubscribed, isTheoryUnitLocked, isSectionLocked, isContentLocked, isQuizLocked, isWrongNotesLocked, starredProblems, unstarProblem }) {
-  const { theoryData, quizData, codingData, histCoding, unitNames, quizUnitMap, getQuizUnit, getQuizzesForUnit, getUnitQuizCount, getSectionQuizCount, conceptQuizBySection } = useData();
+  const { theoryData, quizData, codingData, codingTheory, histCoding, unitNames, quizUnitMap, getQuizUnit, getQuizzesForUnit, getUnitQuizCount, getSectionQuizCount, conceptQuizBySection } = useData();
   const scrollTargetRef = useRef(null);
   const [isTheoryRandom, setIsTheoryRandom] = useState(false);
   const [theoryRandomOrder, setTheoryRandomOrder] = useState([]);
@@ -649,12 +649,22 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
       .map(([u, count]) => ({ unitNum: parseInt(u), count }))
       .sort((a, b) => b.count - a.count);
 
-    if (sortedUnits.length === 0) {
+    const cleanCodeTitle = t => t.replace(/^(C |Java |Python )/, '').trim().toLowerCase();
+    const codingCountMap = {};
+    codingData.units.forEach(unit => {
+      const wrongCount = unit.problems.filter(p => isStarred(`cp-${unit.id}-${p.id}`)).length;
+      if (wrongCount > 0) codingCountMap[unit.id] = wrongCount;
+    });
+    const sortedCodingUnits = Object.entries(codingCountMap)
+      .map(([uid, count]) => ({ unitId: parseInt(uid), count }))
+      .sort((a, b) => b.count - a.count);
+
+    if (sortedUnits.length === 0 && sortedCodingUnits.length === 0) {
       return (
         <div className="dk-content-flow">
           <div className="dk-page-header">
             <h1 className="dk-page-title">오답 개념</h1>
-            <p className="dk-page-desc">오답으로 표시된 이론 문제가 없습니다</p>
+            <p className="dk-page-desc">오답으로 표시된 문제가 없습니다</p>
           </div>
         </div>
       );
@@ -665,34 +675,70 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
           <h1 className="dk-page-title">오답 개념</h1>
           <p className="dk-page-desc">오답 문제가 속한 단원을 오답 수 순으로 정리</p>
         </div>
-        {sortedUnits.map(({ unitNum, count }) => {
-          const unit = theoryData.units[unitNum - 1];
-          if (!unit) return null;
-          return (
-            <div key={unitNum} className="dk-section">
-              <h3 className="dk-section-title">
-                {unitNames[unitNum - 1]}
-                <span className="dk-unit-count">오답 {count}</span>
-              </h3>
-              {unit.sections.map((sec, si) => (
-              <div key={si} className="dk-theory-body">
-                {sec.contents.map((c, ci) => (
-                  <div key={ci}>
-                    {c.heading && (
-                      <div className="dk-subtitle-box">
-                        <h4 className="dk-section-subtitle">{renderInline(c.heading, c.keywords || [], c.hist_keywords || [])}</h4>
-                        {c.description && <div className="dk-sub-desc"><div className="dk-sub-line">{renderInline(c.description, c.keywords || [], c.hist_keywords || [])}</div></div>}
-                        {c.sub && <div className="dk-sub-line dk-sub-sub">{c.sub}</div>}
+        {sortedUnits.length > 0 && (
+          <>
+            <h4 className="dk-quiz-inline-title" style={{ color: '#38bdf8' }}>
+              <span className="dk-cat-dot" style={{ background: '#38bdf8' }}></span>
+              이론
+            </h4>
+            {sortedUnits.map(({ unitNum, count }) => {
+              const unit = theoryData.units[unitNum - 1];
+              if (!unit) return null;
+              return (
+                <div key={unitNum} id={`wrong-concept-t-${unitNum}`} className="dk-section">
+                  <h3 className="dk-section-title">
+                    {unitNames[unitNum - 1]}
+                    <span className="dk-unit-count">오답 {count}</span>
+                  </h3>
+                  {unit.sections.map((sec, si) => (
+                  <div key={si} className="dk-theory-body">
+                    {sec.contents.map((c, ci) => (
+                      <div key={ci}>
+                        {c.heading && (
+                          <div className="dk-subtitle-box">
+                            <h4 className="dk-section-subtitle">{renderInline(c.heading, c.keywords || [], c.hist_keywords || [])}</h4>
+                            {c.description && <div className="dk-sub-desc"><div className="dk-sub-line">{renderInline(c.description, c.keywords || [], c.hist_keywords || [])}</div></div>}
+                            {c.sub && <div className="dk-sub-line dk-sub-sub">{c.sub}</div>}
+                          </div>
+                        )}
+                        {c.body && renderContent(c.body, c.keywords || [], c.hist_keywords || [])}
                       </div>
-                    )}
-                    {c.body && renderContent(c.body, c.keywords || [], c.hist_keywords || [])}
+                    ))}
                   </div>
-                ))}
-              </div>
-              ))}
-            </div>
-          );
-        })}
+                  ))}
+                </div>
+              );
+            })}
+          </>
+        )}
+        {sortedCodingUnits.length > 0 && (
+          <>
+            <h4 className="dk-quiz-inline-title" style={{ color: '#3b82f6', marginTop: sortedUnits.length > 0 ? 32 : 0 }}>
+              <span className="dk-cat-dot" style={{ background: '#3b82f6' }}></span>
+              코딩
+            </h4>
+            {sortedCodingUnits.map(({ unitId, count }) => {
+              const unit = codingData.units.find(u => u.id === unitId);
+              if (!unit) return null;
+              const ch = codingTheory.chapters.find(c => c.language === unit.language && cleanCodeTitle(c.title) === cleanCodeTitle(unit.title));
+              return (
+                <div key={unitId} id={`wrong-concept-c-${unitId}`} className="dk-section">
+                  <h3 className="dk-section-title">
+                    {unit.title}
+                    <span className="dk-unit-count">오답 {count}</span>
+                  </h3>
+                  {ch ? (
+                    <div className="dk-theory-body">
+                      <div className="dk-theory-text">{renderCodingTheory(ch.content, ch.keywords)}</div>
+                    </div>
+                  ) : (
+                    <div className="dk-theory-body dk-theory-text">연결된 개념 설명이 없습니다.</div>
+                  )}
+                </div>
+              );
+            })}
+          </>
+        )}
       </div>
     );
   }
@@ -732,10 +778,13 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
       unit.problems.forEach(p => {
         const stateId = `cp-${unit.id}-${p.id}`;
         if (isStarred(stateId)) {
-          wrongCoding.push({ problem: p, stateId, language: unit.language });
+          wrongCoding.push({ problem: p, stateId, language: unit.language, unitId: unit.id, unitTitle: unit.title });
         }
       });
     });
+    const codingCountMap = {};
+    wrongCoding.forEach(({ unitId }) => { if (unitId !== undefined) codingCountMap[unitId] = (codingCountMap[unitId] || 0) + 1; });
+    wrongCoding.forEach(item => { item.unitCount = item.unitId !== undefined ? (codingCountMap[item.unitId] || 0) : 0; });
     histCoding.chapters.forEach(ch => {
       const stateId = `hc-${ch.id}-1`;
       if (isStarred(stateId)) {
@@ -788,7 +837,7 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
         </div>
 
         {wrongTheory.length > 0 && (
-          <section className="dk-quiz-inline">
+          <section id="wrong-problems-theory" className="dk-quiz-inline">
             <h4 className="dk-quiz-inline-title" style={{ color: '#f59e0b' }}>
               <span className="dk-cat-dot" style={{ background: '#f59e0b' }}></span>
               이론 오답
@@ -828,7 +877,7 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
         )}
 
         {wrongCoding.length > 0 && (
-          <section className="dk-quiz-inline">
+          <section id="wrong-problems-coding" className="dk-quiz-inline">
             <h4 className="dk-quiz-inline-title" style={{ color: '#3b82f6' }}>
               <span className="dk-cat-dot" style={{ background: '#3b82f6' }}></span>
               코딩 오답
@@ -840,6 +889,16 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
             <div className="dk-problems-grid">
               {codingDisplay.map((item, idx) => (
                 <div key={item.stateId} className="dk-quiz-card-wrapper">
+                  {item.unitTitle && (
+                    <span className="dk-cat-badge" style={{ background: '#3b82f620', color: '#3b82f6', borderColor: '#3b82f640' }}>
+                      {item.unitTitle}
+                    </span>
+                  )}
+                  {item.unitCount > 1 && (
+                    <span className="dk-concept-label">
+                      <span className="dk-concept-count">{item.unitCount}</span>
+                    </span>
+                  )}
                   <ProblemCard problem={item.problem} index={idx} language={item.language}
                     stateId={item.stateId} problemStates={problemStates} onStateChange={onStateChange}
                     userAnswers={userAnswers} saveUserAnswer={saveUserAnswer} />

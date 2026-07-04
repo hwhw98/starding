@@ -438,7 +438,7 @@ function CodingContent({ mode, problemStates, onStateChange, userAnswers, saveUs
   );
 }
 
-function renderCodingTheory(content, keywords, histKeywords = []) {
+export function renderCodingTheory(content, keywords, histKeywords = []) {
   if (!content) return null;
   const kws = Array.isArray(keywords) ? keywords : [];
   const histKws = Array.isArray(histKeywords) ? histKeywords : [];

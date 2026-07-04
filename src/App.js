@@ -509,15 +509,13 @@ function App() {
                     const tier = cnt >= 5 ? 'hot' : cnt >= 3 ? 'warm' : 'cool';
                     const isOpen = viewSectionIdx === idx;
                     const unit = theoryData?.units?.[idx];
-                    const freqLevel = { '02':4,'07':4,'08':4,'09':4,'11':4,'04':3,'01':2,'03':1,'05':1,'06':1,'10':1,'12':1 }[unitId] || 1;
-                    const freqPct = { '02':95,'07':95,'08':95,'09':95,'11':100,'04':70,'01':60,'03':0,'05':30,'06':25,'10':15,'12':15 }[unitId] || 0;
                     return (
                       <div key={idx} className="toc-section">
                         <button
                           className={`toc-section-btn ${isOpen ? 'active' : ''} ${locked ? 'toc-locked' : ''}`}
                           onClick={() => { if (!locked) { setViewSectionIdx(isOpen ? null : idx); setSelectedChapterId(null); } }}
                         >
-                          <span className="toc-section-label">{locked ? '🔒 ' : ''}<span className="freq-icon"><span className="freq-bar-group">{[1,2,3,4].map(n => <span key={n} className={`freq-bar ${n <= freqLevel ? 'freq-on' : 'freq-off'}`} />)}</span><span className="freq-pct">{freqPct}%</span></span>{name}</span>
+                          <span className="toc-section-label">{locked ? '🔒 ' : ''}{name}</span>
                           {!locked && cnt > 0 && <span className={`toc-quiz-count tqc-${tier}`}>{cnt}</span>}
                           <span className="toc-arrow">{isOpen ? '▾' : '▸'}</span>
                         </button>
@@ -554,11 +552,8 @@ function App() {
                       return indices.map(si => {
                       const name = unitNames[si];
                       const unitNum = si + 1;
-                      const unitId = String(unitNum).padStart(2, '0');
                       const locked = isQuizLocked();
                       const count = getUnitQuizCount(unitNum);
-                      const freqLevel = { '02':4,'07':4,'08':4,'09':4,'11':4,'04':3,'01':2,'03':1,'05':1,'06':1,'10':1,'12':1 }[unitId] || 1;
-                      const freqPct = { '02':95,'07':95,'08':95,'09':95,'11':100,'04':70,'01':60,'03':0,'05':30,'06':25,'10':15,'12':15 }[unitId] || 0;
                       return (
                         <button key={si}
                           className={`toc-subtopic ${theoryQuizCat === unitNum ? 'active' : ''} ${locked ? 'toc-locked' : ''}`}
@@ -569,7 +564,7 @@ function App() {
                             if (next !== 'all') scrollTo(`theory-cat-${unitNum}`);
                           }}
                           style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span className="toc-subtopic-label">{locked ? '🔒 ' : ''}<span className="freq-icon"><span className="freq-bar-group">{[1,2,3,4].map(n => <span key={n} className={`freq-bar ${n <= freqLevel ? 'freq-on' : 'freq-off'}`} />)}</span><span className="freq-pct">{freqPct}%</span></span>{name}</span>
+                          <span className="toc-subtopic-label">{locked ? '🔒 ' : ''}{name}</span>
                           {!locked && count > 0 && <span className="toc-quiz-count tqc-cool">{count}</span>}
                         </button>
                       );
@@ -651,6 +646,69 @@ function App() {
               )}
 
             </>
+          )}
+
+          {category === 'past' && (
+            <div className="toc-list">
+              {isWrongNotesLocked ? (
+                <div className="toc-lock-hint">🔒 오답노트는 구독자만 이용할 수 있습니다</div>
+              ) : (() => {
+                const theoryCountMap = {};
+                const codingCountMap = {};
+                starredProblems.forEach(stateId => {
+                  if (stateId.startsWith('tq-')) {
+                    const chId = parseInt(stateId.split('-')[1]);
+                    const u = quizUnitMap[chId];
+                    if (u) theoryCountMap[u] = (theoryCountMap[u] || 0) + 1;
+                  } else if (stateId.startsWith('cp-')) {
+                    const uid = parseInt(stateId.split('-')[1]);
+                    codingCountMap[uid] = (codingCountMap[uid] || 0) + 1;
+                  }
+                });
+                const theoryList = Object.entries(theoryCountMap)
+                  .map(([u, count]) => ({ unitNum: parseInt(u), count })).sort((a, b) => b.count - a.count);
+                const codingList = Object.entries(codingCountMap)
+                  .map(([uid, count]) => ({ unitId: parseInt(uid), count })).sort((a, b) => b.count - a.count);
+                if (theoryList.length === 0 && codingList.length === 0) {
+                  return <div className="toc-lock-hint">오답으로 표시된 문제가 없습니다</div>;
+                }
+                const isConceptTab = subTab === 'wrong-concepts';
+                return (
+                  <>
+                    {theoryList.length > 0 && (
+                      <div className="toc-section">
+                        <div className="sidebar-label">이론</div>
+                        {theoryList.map(({ unitNum, count }) => (
+                          <button key={unitNum} className="toc-subtopic"
+                            onClick={() => scrollTo(isConceptTab ? `wrong-concept-t-${unitNum}` : 'wrong-problems-theory')}
+                            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <span className="toc-subtopic-label">{unitNames[unitNum - 1]}</span>
+                            <span className="toc-quiz-count tqc-cool">{count}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {codingList.length > 0 && (
+                      <div className="toc-section">
+                        <div className="sidebar-label">코딩</div>
+                        {codingList.map(({ unitId, count }) => {
+                          const unit = codingData.units.find(u => u.id === unitId);
+                          if (!unit) return null;
+                          return (
+                            <button key={unitId} className="toc-subtopic"
+                              onClick={() => scrollTo(isConceptTab ? `wrong-concept-c-${unitId}` : 'wrong-problems-coding')}
+                              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <span className="toc-subtopic-label">{unit.title}</span>
+                              <span className="toc-quiz-count tqc-cool">{count}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
           )}
 
         </div>
