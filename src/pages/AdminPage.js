@@ -40,9 +40,9 @@ function examLabel(code) {
 }
 
 function planLabel(plan) {
-  if (plan === 'full_next') return '다음시험(4,900)';
-  if (plan === 'full_after') return '다다음시험(7,500)';
-  if (plan === 'coding') return '코딩연습(2,900)';
+  if (plan === 'full_next') return '이용권(5,000)';
+  if (plan === 'full_after') return '다다음시험(7,500) - 구버전';
+  if (plan === 'coding') return '코딩연습(2,900) - 구버전';
   return plan || '-';
 }
 

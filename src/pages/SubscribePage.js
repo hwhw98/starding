@@ -3,10 +3,13 @@ import { supabase } from '../config/supabaseClient';
 import './SubscribePage.css';
 
 const BANK_INFO = {
-  bank: '국민은행',
-  account: '45670101092358',
+  bank: '토스뱅크',
+  account: '100266391067',
   holder: '정희원',
 };
+
+const BANK_TRANSFER_DISCOUNT = 500;
+const PLAN_PRICE = 5000;
 
 const CopyIcon = () => (
   <svg viewBox="0 -960 960 960" width="18" height="18" fill="currentColor" aria-hidden="true">
@@ -23,14 +26,12 @@ function examLabel(e) {
 export default function SubscribePage({ onBack, userProfile }) {
   const [savedReferrerCode, setSavedReferrerCode] = useState('');
   const [referrerCodeInput, setReferrerCodeInput] = useState('');
-  // 1. 입금자명 상태 추가 (초기값은 로그인한 유저의 이름)
-  const [depositorName, setDepositorName] = useState(''); 
+  const [depositorName, setDepositorName] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
-  const [exams, setExams] = useState([]);
-  const [selectedPlan, setSelectedPlan] = useState('full_next');
+  const [nextExam, setNextExam] = useState(null);
 
   // 유저 프로필이 로드되면 입금자명 기본값 채워주기
   useEffect(() => {
@@ -47,12 +48,8 @@ export default function SubscribePage({ onBack, userProfile }) {
       .eq('is_active', true)
       .gte('exam_date', today)
       .order('exam_date', { ascending: true })
-      .limit(2)
-      .then(({ data, error }) => {
-        console.log('exam error:', error);
-        console.log('exam data:', data);
-        setExams(data || []);
-      });
+      .limit(1)
+      .then(({ data }) => setNextExam((data && data[0]) || null));
   }, []);
 
   useEffect(() => {
@@ -66,54 +63,20 @@ export default function SubscribePage({ onBack, userProfile }) {
       .then(({ data }) => setSavedReferrerCode((data && data[0]?.referrer_code) || ''));
   }, [userProfile?.id]);
 
-  const nextExam = exams[0] || null;
-  const afterExam = exams[1] || null;
+  const plan = {
+    id: 'full_next',
+    price: PLAN_PRICE - BANK_TRANSFER_DISCOUNT,
+    title: '정처기Certy 이용권',
+    period: nextExam ? `${examLabel(nextExam)} 시험일까지` : '',
+    desc: '전체 이론·기출·코딩 학습 무제한',
+  };
 
-  const BANK_TRANSFER_DISCOUNT = 500;
-
-  const plans = [
-    nextExam && {
-      id: 'full_next',
-      price: 4900 - BANK_TRANSFER_DISCOUNT,
-      title: '다음 시험까지',
-      period: `${examLabel(nextExam)} 시험일까지`,
-      desc: '전체 이론·기출·코딩 학습 무제한',
-    },
-    afterExam && {
-      id: 'full_after',
-      price: 7500 - BANK_TRANSFER_DISCOUNT,
-      title: '다다음 시험까지',
-      period: `${examLabel(afterExam)} 시험일까지`,
-      desc: '전체 이론·기출·코딩 학습 무제한',
-    },
-    {
-      id: 'coding',
-      price: 2900 - BANK_TRANSFER_DISCOUNT,
-      title: '코딩연습',
-      period: '결제일부터 1개월',
-      desc: '코드 실행기(Python·C·Java) + 코딩 개념문제',
-    },
-  ].filter(Boolean);
-
-  useEffect(() => {
-    if (exams.length === 0) return;
-
-    // 다가오는 시험이 2개 미만(0개 또는 1개)인데 'full_after'(다다음 시험까지)가 선택되어 있다면 보정
-    if (exams.length < 2 && selectedPlan === 'full_after') {
-      setSelectedPlan('full_next'); // 또는 'coding' 등 존재하는 첫 플랜 id
-    }
-  }, [exams, selectedPlan]);
-
-  const current = plans.find(p => p.id === selectedPlan) || plans[0];
   const referralLocked = !!savedReferrerCode;
 
-  const isCodingPlan = selectedPlan === 'coding';
-  const paybacks = isCodingPlan
-    ? [{ label: '추천인 코드 등록 (추천인 500 + 나 500)', amount: 1000, unit: '포인트' }]
-    : [
-        { label: '추천인 코드 등록 (추천인 500 + 나 500)', amount: 1000, unit: '포인트' },
-        { label: '시험 합격 & 리뷰 작성', amount: 1500, unit: '원' },
-      ];
+  const paybacks = [
+    { label: '추천인 코드 등록 (추천인 500 + 나 500)', amount: 1000, unit: '포인트' },
+    { label: '시험 합격 & 리뷰 작성', amount: 1500, unit: '원' },
+  ];
   const totalPayback = paybacks.reduce((s, p) => s + p.amount, 0);
 
   const copyAccount = async () => {
@@ -128,8 +91,7 @@ export default function SubscribePage({ onBack, userProfile }) {
 
   const handleSubmit = async () => {
     if (submitting) return;
-    
-    // 입금자명 유효성 검사 추가
+
     if (!depositorName.trim()) {
       setError('입금자명을 입력해주세요.');
       return;
@@ -139,14 +101,13 @@ export default function SubscribePage({ onBack, userProfile }) {
     setError('');
     const referrerCode = referralLocked ? null : (referrerCodeInput.trim() || null);
 
-    // 3. DB insert 시 depositor_name 추가
     const { error: insertError } = await supabase.from('subscribe_requests').insert({
       user_id: userProfile?.id,
       name: userProfile?.name,
       email: userProfile?.email,
-      plan: selectedPlan,
+      plan: plan.id,
       referrer_code: referrerCode,
-      depositor_name: depositorName.trim(), // ← 추가된 부분
+      depositor_name: depositorName.trim(),
       status: 'pending',
     });
 
@@ -189,7 +150,7 @@ export default function SubscribePage({ onBack, userProfile }) {
             ))}
           </ul>
           <p className="subscribe-event-note">
-            각 항목 1회만 지급 · 코딩연습 플랜은 친구 추천만 가능
+            각 항목 1회만 지급
           </p>
           <label className="subscribe-field-label" htmlFor="referrer-code">
             나를 추천한 사람의 코드 {referralLocked ? <span className="optional">(등록 완료)</span> : <span className="optional">(선택 · 1회만 입력)</span>}
@@ -210,22 +171,16 @@ export default function SubscribePage({ onBack, userProfile }) {
 
         <div className="subscribe-main-col">
           <section className="subscribe-card">
-            <h3 className="subscribe-card-title">플랜 선택</h3>
+            <h3 className="subscribe-card-title">이용권</h3>
             <div className="subscribe-plans">
-              {plans.map(p => (
-                <button
-                  key={p.id}
-                  className={`subscribe-plan ${selectedPlan === p.id ? 'selected' : ''}`}
-                  onClick={() => setSelectedPlan(p.id)}
-                >
-                  <div className="subscribe-plan-head">
-                    <span className="subscribe-plan-title">{p.title}</span>
-                    <span className="subscribe-plan-price">{p.price.toLocaleString()}원</span>
-                  </div>
-                  <div className="subscribe-plan-period">{p.period}</div>
-                  <div className="subscribe-plan-desc">{p.desc}</div>
-                </button>
-              ))}
+              <div className="subscribe-plan selected">
+                <div className="subscribe-plan-head">
+                  <span className="subscribe-plan-title">{plan.title}</span>
+                  <span className="subscribe-plan-price">{plan.price.toLocaleString()}원</span>
+                </div>
+                <div className="subscribe-plan-period">{plan.period}</div>
+                <div className="subscribe-plan-desc">{plan.desc}</div>
+              </div>
             </div>
           </section>
 
@@ -257,7 +212,6 @@ export default function SubscribePage({ onBack, userProfile }) {
               </div>
             </div>
 
-            {/* 2. 입금자명 입력 필드 추가 */}
             <div className="subscribe-depositor-box" style={{ marginTop: '16px' }}>
               <label className="subscribe-field-label" htmlFor="depositor-name" style={{ display: 'block', marginBottom: '6px', fontWeight: '500' }}>
                 입금자명 <span className="required" style={{ color: '#ff4d4f' }}>*</span>
@@ -273,11 +227,9 @@ export default function SubscribePage({ onBack, userProfile }) {
               />
             </div>
 
-            {current && (
-              <p className="subscribe-note" style={{ marginTop: '12px' }}>
-                위 계좌로 <strong>{current.price.toLocaleString()}원</strong>({current.title})을 입금해주시면 확인 후 활성화됩니다.
-              </p>
-            )}
+            <p className="subscribe-note" style={{ marginTop: '12px' }}>
+              위 계좌로 <strong>{plan.price.toLocaleString()}원</strong>을 입금해주시면 확인 후 활성화됩니다.
+            </p>
           </section>
 
           {error && <div className="subscribe-error" style={{ color: '#ff4d4f', marginBottom: '12px' }}>{error}</div>}
@@ -285,8 +237,8 @@ export default function SubscribePage({ onBack, userProfile }) {
           {submitted ? (
             <div className="subscribe-submitted">입금 확인 요청이 접수되었어요. 확인 후 구독이 활성화됩니다.</div>
           ) : (
-            <button className="subscribe-submit-btn" onClick={handleSubmit} disabled={submitting || !current}>
-              {submitting ? '처리중...' : `${current ? current.price.toLocaleString() + '원 ' : ''}입금 완료, 확인 요청`}
+            <button className="subscribe-submit-btn" onClick={handleSubmit} disabled={submitting}>
+              {submitting ? '처리중...' : `${plan.price.toLocaleString()}원 입금 완료, 확인 요청`}
             </button>
           )}
         </div>
