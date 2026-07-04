@@ -64,9 +64,19 @@ async function getUpcomingExamDates(n = 2, cert = '정처기') {
   return data ? data.map(d => d.exam_date) : [];
 }
 
+// 새 구독의 만료 기준일 — 등록된 시험 중 "가장 마지막"(현재는 3회) 시험일.
+// 임박한 다음 시험(예: 2회)은 이미 접수가 끝났거나 준비 기간이 없어 새 구독자에게
+// 의미가 없으므로 제외하고, 그 주기에서 등록된 마지막 시험까지를 이용 기한으로 잡음.
 async function getNextExamDate(cert = '정처기') {
-  const dates = await getUpcomingExamDates(1, cert);
-  return dates[0] || null;
+  const today = new Date().toISOString().slice(0, 10);
+  const { data } = await supabase.from('exam_schedule')
+    .select('exam_date')
+    .eq('cert', cert)
+    .eq('is_active', true)
+    .gte('exam_date', today)
+    .order('exam_date', { ascending: false })
+    .limit(1);
+  return (data && data[0]?.exam_date) || null;
 }
 
 function AutoTextarea({ value, onChange, minRows = 1, ...props }) {
@@ -281,9 +291,9 @@ function AdminPage({ onBack, userName, refetch }) {
       const end = new Date(); end.setDate(end.getDate() + 30);
       patch = { coding_end: end.toISOString().slice(0, 10) };
     } else {
-      const idx = req.plan === 'full_after' ? 1 : 0;
-      const dates = await getUpcomingExamDates(idx + 1);
-      const endDate = dates[idx];
+      const endDate = req.plan === 'full_after'
+        ? (await getUpcomingExamDates(2))[1]
+        : await getNextExamDate();
       if (!endDate) { showMsg('시험 일정이 부족해 만료일을 정할 수 없어요. "시험 일정" 탭을 확인하세요.'); return; }
       patch = { is_subscribed: true, subscription_start: today, subscription_end: endDate };
     }

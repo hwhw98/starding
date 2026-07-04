@@ -28,7 +28,7 @@ export default function SubscribeLockOverlay({ title, message, note, onSubscribe
       .eq('cert', '정처기')
       .eq('is_active', true)
       .gte('exam_date', today)
-      .order('exam_date', { ascending: true })
+      .order('exam_date', { ascending: false })
       .limit(1)
       .then(({ data }) => setNextExam((data && data[0]) || null));
   }, []);
