@@ -31,7 +31,6 @@ export default function SubscribePage({ onBack, userProfile }) {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [copied, setCopied] = useState(false);
   const [nextExam, setNextExam] = useState(null);
 
   // 유저 프로필이 로드되면 입금자명 기본값 채워주기
@@ -80,18 +79,16 @@ export default function SubscribePage({ onBack, userProfile }) {
 
   const referralLocked = !!savedReferrerCode;
 
-  const referralPoint = Math.round(plan.price * 0.05);
+  const referralPoint = Math.round(PLAN_PRICE * 0.05);
   const paybacks = [
     { label: '추천인 코드 입력 (나 + 추천인 각각 5%)', amount: referralPoint, unit: 'p' },
     { label: '시험 합격 & 리뷰 작성', amount: 1500, unit: '원' },
   ];
-  const totalPayback = paybacks.reduce((s, p) => s + p.amount, 0);
+  const totalPayback = referralPoint * 2 + 1500;
 
   const copyAccount = async () => {
     try {
       await navigator.clipboard.writeText(BANK_INFO.account.replace(/-/g, ''));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
     } catch {
       // ignore
     }
@@ -190,7 +187,10 @@ export default function SubscribePage({ onBack, userProfile }) {
               <div className="subscribe-plan selected">
                 <div className="subscribe-plan-head">
                   <span className="subscribe-plan-title">{plan.title}</span>
-                  <span className="subscribe-plan-price">{plan.price.toLocaleString()}원</span>
+                  <span className="subscribe-plan-price-wrap">
+                    <span className="subscribe-plan-price-original">{PLAN_PRICE.toLocaleString()}원</span>
+                    <span className="subscribe-plan-price">{plan.price.toLocaleString()}원</span>
+                  </span>
                 </div>
                 <div className="subscribe-plan-period">{plan.period}</div>
                 <div className="subscribe-plan-desc">{plan.desc}</div>
@@ -203,7 +203,7 @@ export default function SubscribePage({ onBack, userProfile }) {
             <div className="subscribe-pay-methods">
               <div className="subscribe-pay-method active">계좌이체</div>
             </div>
-            <p className="subscribe-note">계좌이체 결제 시 {BANK_TRANSFER_DISCOUNT.toLocaleString()}원 할인된 가격이에요.</p>
+            
 
             <div className="subscribe-bank-box">
               <div className="subscribe-bank-row">
@@ -216,7 +216,6 @@ export default function SubscribePage({ onBack, userProfile }) {
                   {BANK_INFO.account}
                   <button className="subscribe-copy-btn" onClick={copyAccount} aria-label="계좌번호 복사">
                     <CopyIcon />
-                    {copied && <span className="subscribe-copied">복사됨</span>}
                   </button>
                 </span>
               </div>
