@@ -125,7 +125,7 @@ function LoginPage() {
         </div>
       </section>
 
-      <footer className="login-footer">© 2026 정처기Certy</footer>
+      <footer className="login-footer">© Allcerty, 2026 정처기Certy, 문의: contact@allcerty.com, 카톡문의: https://open.kakao.com/o/s2QljSBi</footer>
     </div>
   );
 }
