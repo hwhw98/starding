@@ -536,7 +536,7 @@ function App() {
                           onClick={() => { setViewSectionIdx(isOpen ? null : idx); setSelectedChapterId(null); }}
                         >
                           <span className="toc-section-label">{name}</span>
-                          {cnt > 0 && <span className={`toc-quiz-count tqc-${tier}`}>{cnt}</span>}
+                          {cnt > 0 && !isTheoryUnitLocked(unit?.id) && <span className={`toc-quiz-count tqc-${tier}`}>{cnt}</span>}
                           <span className="toc-arrow">{isOpen ? '▾' : '▸'}</span>
                         </button>
                         {isOpen && unit && (
@@ -585,7 +585,7 @@ function App() {
                           }}
                           style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <span className="toc-subtopic-label">{name}</span>
-                          {count > 0 && <span className="toc-quiz-count tqc-cool">{count}</span>}
+                          {count > 0 && isSubscribed && <span className="toc-quiz-count tqc-cool">{count}</span>}
                         </button>
                       );
                       });
@@ -654,7 +654,7 @@ function App() {
                           onClick={() => scrollTo(`hist-lang-${lang.toLowerCase()}`)}
                           style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <span className="toc-subtopic-label">{lang}</span>
-                          {cnt > 0 && <span className="toc-quiz-count tqc-cool">{cnt}</span>}
+                          {cnt > 0 && isSubscribed && <span className="toc-quiz-count tqc-cool">{cnt}</span>}
                         </button>
                       );
                     })}
