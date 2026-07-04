@@ -403,6 +403,12 @@
   padding: 40px 20px; text-align: center; color: var(--text-muted); font-size: 14px;
 }
 
+.activity-event-badge {
+  font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+}
+.activity-event-login { color: #22c55e; background: rgba(34, 197, 94, 0.14); }
+.activity-event-logout { color: var(--text-muted); background: rgba(148, 163, 184, 0.14); }
+
 @media (max-width: 640px) {
   .activity-bar-cell { width: auto; }
   .activity-table, .activity-table tbody, .activity-table tr, .activity-table td { display: block; }

@@ -97,7 +97,7 @@ function App() {
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => {
       setSession(s);
-      if (s) fetchProfile(s.user.id);
+      if (s) fetchProfile(s.user.id, _event);
       else { setUserProfile(null); setAuthLoading(false); setTheorySortBy('unit'); window.location.hash = ''; }
     });
     // 뒤로가기 등으로 bfcache에서 화면이 그대로 복원되면 실제 로그인 상태와 화면이 어긋날 수 있어
@@ -117,7 +117,7 @@ function App() {
     };
   }, []);
 
-  const fetchProfile = async (authId) => {
+  const fetchProfile = async (authId, authEvent) => {
     let { data } = await supabase.from('users').select('*').eq('auth_id', authId).single();
     if (!data) {
       const { data: { user } } = await supabase.auth.getUser();
@@ -134,6 +134,11 @@ function App() {
     }
     setUserProfile(data);
     setAuthLoading(false);
+    // SIGNED_IN은 실제 로그인 시점에만 오고, 새로고침 시 세션 복원(INITIAL_SESSION)에는 안 오므로
+    // 로그인 기록이 새로고침마다 쌓이지 않는다.
+    if (authEvent === 'SIGNED_IN' && data?.id) {
+      supabase.from('login_history').insert({ user_id: data.id, event: 'login' }).then(() => {});
+    }
   };
 
   useEffect(() => {
@@ -180,6 +185,9 @@ function App() {
   };
 
   const handleLogout = async () => {
+    if (userProfile?.id) {
+      await supabase.from('login_history').insert({ user_id: userProfile.id, event: 'logout' });
+    }
     await supabase.auth.signOut();
     setSession(null);
     setUserProfile(null);
@@ -257,6 +265,11 @@ function App() {
   useEffect(() => {
     if (mainRef.current) mainRef.current.scrollTop = 0;
   }, [category, subTab]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const scrollToTop = () => {
+    if (mainRef.current) mainRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
 
   const currentProblems = category === 'theory' ? theoryProblemList :
@@ -362,7 +375,7 @@ function App() {
       <header className="top-bar">
         <div className="top-bar-left">
           <button className="top-bar-icon-btn" onClick={() => setSidebarOpen(!sidebarOpen)} aria-label="목차 열기/닫기">☰</button>
-          <div className="top-bar-brand">
+          <div className="top-bar-brand" role="button" tabIndex={0} onClick={scrollToTop} onKeyDown={(e) => { if (e.key === 'Enter') scrollToTop(); }} aria-label="맨 위로">
             <img className="top-bar-logo-img" src="/favicon.ico" alt="logo" />
             <span className="top-bar-title">정처기<span className="top-bar-title-en">Certy</span></span>
           </div>

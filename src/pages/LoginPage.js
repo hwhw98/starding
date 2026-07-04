@@ -47,7 +47,12 @@ function LoginPage() {
     setError('');
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: window.location.origin },
+      options: {
+        redirectTo: window.location.origin,
+        // 크롬에 이미 로그인된 구글 계정이 있어도 매번 계정 선택 화면을 띄워서
+        // 다른 계정으로 로그인할 수 있게 함 (기본값이면 기존 세션으로 자동 로그인돼버림)
+        queryParams: { prompt: 'select_account' },
+      },
     });
     if (error) {
       setError(error.message);
