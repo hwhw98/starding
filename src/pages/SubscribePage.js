@@ -75,7 +75,7 @@ export default function SubscribePage({ onBack, userProfile }) {
 
   const referralPoint = Math.round(plan.price * 0.05);
   const paybacks = [
-    { label: '추천인 코드 입력 (나 + 추천인 각각 5%)', amount: referralPoint, unit: '포인트' },
+    { label: '추천인 코드 입력 (나 + 추천인 각각 5%)', amount: referralPoint, unit: 'p' },
     { label: '시험 합격 & 리뷰 작성', amount: 1500, unit: '원' },
   ];
   const totalPayback = paybacks.reduce((s, p) => s + p.amount, 0);
@@ -141,7 +141,7 @@ export default function SubscribePage({ onBack, userProfile }) {
       <div className="subscribe-body">
         <section className="subscribe-card subscribe-event-card">
           <div className="subscribe-event-badge">EVENT</div>
-          <h3 className="subscribe-event-title">최대 <span>{totalPayback.toLocaleString()}원</span> 페이백!</h3>
+          <h3 className="subscribe-event-title">최대 <span>{totalPayback.toLocaleString()}원</span> 혜택!</h3>
           <ul className="subscribe-payback-list">
             {paybacks.map(p => (
               <li key={p.label}>
