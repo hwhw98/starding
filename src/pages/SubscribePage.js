@@ -25,6 +25,7 @@ function examLabel(e) {
 
 export default function SubscribePage({ onBack, userProfile }) {
   const [savedReferrerCode, setSavedReferrerCode] = useState('');
+  const [paybackReceivedAt, setPaybackReceivedAt] = useState(null);
   const [referrerCodeInput, setReferrerCodeInput] = useState('');
   const [depositorName, setDepositorName] = useState('');
   const [submitted, setSubmitted] = useState(false);
@@ -61,6 +62,12 @@ export default function SubscribePage({ onBack, userProfile }) {
       .order('created_at', { ascending: false })
       .limit(1)
       .then(({ data }) => setSavedReferrerCode((data && data[0]?.referrer_code) || ''));
+
+    supabase.from('users')
+      .select('referred_payback_used_at')
+      .eq('id', userProfile.id)
+      .single()
+      .then(({ data }) => setPaybackReceivedAt(data?.referred_payback_used_at || null));
   }, [userProfile?.id]);
 
   const plan = {
@@ -166,7 +173,13 @@ export default function SubscribePage({ onBack, userProfile }) {
             disabled={referralLocked}
           />
           {referralLocked && (
-            <p className="subscribe-note">이미 추천인 코드를 등록했어요. 등록은 1회만 가능합니다.</p>
+            <p className="subscribe-note">
+              등록된 추천인 코드: <strong>{savedReferrerCode}</strong>
+              {' · '}
+              {paybackReceivedAt
+                ? `페이백 받은 날짜: ${new Date(paybackReceivedAt).toLocaleDateString('ko-KR')}`
+                : '페이백은 결제 확인 후 지급돼요.'}
+            </p>
           )}
         </section>
 
