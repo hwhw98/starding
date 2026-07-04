@@ -124,7 +124,7 @@
   flex-direction: column;
   justify-content: center;
   gap: 14px;
-  padding: 14px, 42px;
+  padding: 14px 42px;
   background: var(--bg-surface);
 }
 
