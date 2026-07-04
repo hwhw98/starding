@@ -265,6 +265,18 @@ function ConceptCard({ concept, number, problemStates, onStateChange, userAnswer
   );
 }
 
+function TheoryPreviewInfo() {
+  return (
+    <div className="dk-preview-info">
+      <div className="dk-preview-info-title">이 페이지는 이렇게 구성되어 있어요</div>
+      <div className="dk-preview-info-row"><span className="dk-preview-info-label">주요개념</span><span className="dk-preview-info-text">단원별 핵심 이론을 체계적으로 정리했습니다.</span></div>
+      <div className="dk-preview-info-row"><span className="dk-preview-info-label">출제별 정리</span><span className="dk-preview-info-text">기출 데이터를 기준으로 자주 나오는 부분을 표시했습니다.</span></div>
+      <div className="dk-preview-info-row"><span className="dk-preview-info-label">기출 핵심 개념</span><span className="dk-preview-info-text">기출문제에 실제로 등장한 개념만 뽑아 정리했습니다.</span></div>
+      <div className="dk-preview-info-row"><span className="dk-preview-info-label">기출 워딩 그대로 정리</span><span className="dk-preview-info-text">시험에 나온 문장과 표현을 그대로 옮겨 정리했습니다.</span></div>
+    </div>
+  );
+}
+
 function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates, onStateChange, userAnswers, saveUserAnswer, isSubscribed, isTheoryUnitLocked, isSectionLocked, isContentLocked, isQuizLocked, isWrongNotesLocked, starredProblems, unstarProblem }) {
   const { theoryData, quizData, codingData, histCoding, unitNames, quizUnitMap, getQuizUnit, getQuizzesForUnit, getUnitQuizCount, getSectionQuizCount, conceptQuizBySection } = useData();
   const scrollTargetRef = useRef(null);
@@ -858,6 +870,7 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
         <div className="dk-page-header">
           <h1 className="dk-page-title">{unitNames[unitIdx]}</h1>
         </div>
+        {!isSubscribed && <TheoryPreviewInfo />}
         <div className="dk-locked-overlay">
           <div className="dk-locked-icon">🔒</div>
           <h2>구독 전용 콘텐츠</h2>
@@ -874,6 +887,7 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
         <h1 className="dk-page-title">{unitNames[unitIdx]}</h1>
         <p className="dk-page-desc">{getUnitQuizCount(unitNum)}개 기출문제</p>
       </div>
+      {!isSubscribed && <TheoryPreviewInfo />}
       {unit.sections.map((sec, si) => {
         const secLocked = isSectionLocked && isSectionLocked(sec.id, si);
         if (secLocked) return null;

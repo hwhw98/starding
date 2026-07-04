@@ -555,7 +555,7 @@ function App() {
                       const name = unitNames[si];
                       const unitNum = si + 1;
                       const unitId = String(unitNum).padStart(2, '0');
-                      const locked = isTheoryUnitLocked(unitId);
+                      const locked = isQuizLocked();
                       const count = getUnitQuizCount(unitNum);
                       const freqLevel = { '02':4,'07':4,'08':4,'09':4,'11':4,'04':3,'01':2,'03':1,'05':1,'06':1,'10':1,'12':1 }[unitId] || 1;
                       const freqPct = { '02':95,'07':95,'08':95,'09':95,'11':100,'04':70,'01':60,'03':0,'05':30,'06':25,'10':15,'12':15 }[unitId] || 0;
@@ -586,7 +586,7 @@ function App() {
               {subTab === 'learn' && (
                 <div className="toc-list">
                   {codingGroups.map(group => {
-                    const groupLocked = !isSubscribed && group.label !== '공통' && group.label !== 'C';
+                    const groupLocked = !codingAccess && group.label !== '공통' && group.label !== 'C';
                     return (
                     <div key={group.label} className="toc-section">
                       <button
@@ -599,7 +599,7 @@ function App() {
                       {openCodingGroup === group.label && group.isCommon && (
                         <div className="toc-subtopics">
                           {codingTheory.chapters.filter(ch => ch.language === 'common' && !ch.title.includes('개요')).map((ch, idx) => {
-                            if (!isSubscribed && idx > 0) return null;
+                            if (!codingAccess && idx > 0) return null;
                             return (
                               <button key={ch.id} className="toc-subtopic"
                                 onClick={() => scrollTo(`common-theory-${ch.id}`)}>
@@ -611,10 +611,9 @@ function App() {
                       )}
                       {openCodingGroup === group.label && !group.isCommon && (
                         <div className="toc-subtopics">
-                          {group.ids.map((id, idx) => {
+                          {group.ids.map((id) => {
                             const unit = codingData.units.find(u => u.id === id);
                             if (!unit) return null;
-                            if (!isSubscribed && idx > 0) return null;
                             return (
                               <button key={id} className="toc-subtopic"
                                 onClick={() => scrollTo(`coding-${id}`)}>
@@ -636,17 +635,18 @@ function App() {
                   <div className="toc-list">
                     {['C', 'Java', 'Python'].map(lang => {
                       const cnt = histCoding.chapters.filter(ch => (ch.language || 'c').toLowerCase() === lang.toLowerCase()).length;
+                      const locked = isQuizLocked();
                       return (
-                        <button key={lang} className="toc-item"
-                          onClick={() => scrollTo(`hist-lang-${lang.toLowerCase()}`)}
+                        <button key={lang} className={`toc-item ${locked ? 'toc-locked' : ''}`}
+                          onClick={() => { if (locked) return; scrollTo(`hist-lang-${lang.toLowerCase()}`); }}
                           style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span className="toc-subtopic-label">{lang}</span>
-                          {cnt > 0 && <span className="toc-quiz-count tqc-cool">{isSubscribed ? cnt : Math.min(cnt, 2)}</span>}
+                          <span className="toc-subtopic-label">{locked ? '🔒 ' : ''}{lang}</span>
+                          {!locked && cnt > 0 && <span className="toc-quiz-count tqc-cool">{cnt}</span>}
                         </button>
                       );
                     })}
                   </div>
-                  {!isSubscribed && <div className="toc-lock-hint">무료: 첫 2문제만 제공</div>}
+                  {isQuizLocked() && <div className="toc-lock-hint">기출문제는 구독자만 이용할 수 있습니다</div>}
                 </>
               )}
 
