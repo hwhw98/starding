@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { supabase } from '../config/supabaseClient';
 
 const LANGUAGES = [
   { label: 'C', value: 'c', template: '#include <stdio.h>\n\nint main() {\n    printf("Hello, World!\\n");\n    return 0;\n}' },
@@ -53,12 +54,22 @@ export default function CodeRunner({ isSubscribed, userId, onSubscribeClick }) {
     setRunning(true);
     setOutput('실행 중...');
     try {
+      // 언어 잠금·일일 실행 횟수의 실제 판정은 서버(starding-backend)가 하므로,
+      // 로그인 세션 토큰을 실어 보낸다 (없으면 서버가 401로 거부).
+      const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch(API_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        },
         body: JSON.stringify({ language: lang.value, code, stdin: '' }),
       });
       const data = await res.json();
+      if (!res.ok) {
+        setOutput(data.detail || '실행할 수 없습니다.');
+        return;
+      }
       const out = (data.stdout || '') + (data.stderr || '');
       setOutput(out || '(출력 없음)');
       if (!isSubscribed) {
@@ -66,8 +77,9 @@ export default function CodeRunner({ isSubscribed, userId, onSubscribeClick }) {
       }
     } catch {
       setOutput('서버 연결 실패');
+    } finally {
+      setRunning(false);
     }
-    setRunning(false);
   };
 
   const remaining = isSubscribed ? null : Math.max(0, FREE_DAILY_LIMIT - runCount);
