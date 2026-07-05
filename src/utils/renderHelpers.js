@@ -19,6 +19,33 @@ export function checkMultiAnswer(userInput, words) {
   return words.length > 0 && words.every(w => u.includes(norm(w)));
 }
 
+// ── 정답 처리칸 (관리자 전용 채점 필드) ──
+// answer_check_mode: 'multi'(다중, OR) | 'sentence'(문장, AND)
+// answer_check: 콤마로 구분한 답/단어 목록. answer(정답칸, 표시용)과 별개 필드.
+export function parseAnswerCheck(row) {
+  const raw = row?.answer_check;
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  const mode = row?.answer_check_mode === 'sentence' ? 'sentence' : 'multi';
+  const items = raw.split(/[,，、\n]+/).map(w => w.trim()).filter(Boolean);
+  return items.length ? { mode, items } : null;
+}
+
+const normalizeLoose = (s) => (s || '').replace(/\s/g, '').toLowerCase();
+
+// mode 'sentence' → items 전부 포함(AND), 'multi' → items 중 하나와 일치/포함(OR)
+export function checkAnswerCheck(userInput, parsed) {
+  if (!parsed) return false;
+  const u = normalizeLoose(userInput);
+  if (!u) return false;
+  if (parsed.mode === 'sentence') {
+    return parsed.items.every(w => u.includes(normalizeLoose(w)));
+  }
+  return parsed.items.some(a => {
+    const na = normalizeLoose(a);
+    return u === na || u.includes(na) || na.includes(u);
+  });
+}
+
 // 이 앱의 콘텐츠 인라인 태그 전체 목록. 새 태그 추가 시 여기 하나만 늘리면
 // autoCloseTags + 태그 분리용 패턴(INLINE_TAG_PATTERN)에 자동 반영됨.
 const AUTO_CLOSE_TAGS = ['small', 'big', 'sub', 'label', 'lll'];

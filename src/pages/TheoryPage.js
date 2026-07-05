@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useData } from '../DataContext';
 import { ProblemCard, renderCodingTheory } from './CodingPage';
-import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, autoCloseTags, INLINE_TAG_PATTERN } from '../utils/renderHelpers';
+import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, parseAnswerCheck, checkAnswerCheck, autoCloseTags, INLINE_TAG_PATTERN } from '../utils/renderHelpers';
 import SubscribeLockOverlay from '../components/SubscribeLockOverlay';
 
 const INLINE_SPLIT_RE = new RegExp(`(\\*\\*[^*]+\\*\\*|\`[^\`]+\`|${INLINE_TAG_PATTERN})`, 'g');
@@ -117,9 +117,16 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
   };
 
   const multiWords = parseMultiAnswer(question.answer);
+  const answerCheck = parseAnswerCheck(question);
 
   const handleCheck = () => {
     if (isCorrect !== null) { setIsCorrect(null); return; }
+    if (answerCheck) {
+      const correct = checkAnswerCheck(userAnswer, answerCheck);
+      setIsCorrect(correct);
+      onStateChange(stateId, correct ? 'correct' : 'wrong');
+      return;
+    }
     if (multiWords) {
       const correct = checkMultiAnswer(userAnswer, multiWords);
       setIsCorrect(correct);
@@ -215,13 +222,16 @@ function ConceptCard({ concept, number, problemStates, onStateChange, userAnswer
   const currentState = problemStates?.[stateId];
 
   const multiWords = parseMultiAnswer(concept.answer);
+  const answerCheck = parseAnswerCheck(concept);
 
   const handleCheck = () => {
     if (isCorrect !== null) { setIsCorrect(null); return; }
     const trimmed = userInput.trim();
     if (!trimmed) return;
     saveUserAnswer?.(stateId, trimmed);
-    const correct = multiWords
+    const correct = answerCheck
+      ? checkAnswerCheck(trimmed, answerCheck)
+      : multiWords
       ? checkMultiAnswer(trimmed, multiWords)
       : concept.answer.split('\n').some(a =>
           trimmed.replace(/\s/g, '').toLowerCase().includes(a.replace(/[()（）]/g, '').replace(/\s/g, '').toLowerCase().slice(0, 4))

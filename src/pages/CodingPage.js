@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useData } from '../DataContext';
-import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, autoCloseTags, INLINE_TAG_PATTERN } from '../utils/renderHelpers';
+import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, parseAnswerCheck, checkAnswerCheck, autoCloseTags, INLINE_TAG_PATTERN } from '../utils/renderHelpers';
 import SubscribeLockOverlay from '../components/SubscribeLockOverlay';
 
 const INLINE_SPLIT_RE = new RegExp(`(${INLINE_TAG_PATTERN})`, 'g');
@@ -45,9 +45,16 @@ export function ProblemCard({ problem, index, stateId, problemStates, onStateCha
   const [showExplanation, setShowExplanation] = useState(false);
 
   const multiWords = parseMultiAnswer(problem.answer);
+  const answerCheck = parseAnswerCheck(problem);
 
   const handleCheck = () => {
     if (isCorrect !== null) { setIsCorrect(null); return; }
+    if (answerCheck) {
+      const correct = checkAnswerCheck(userAnswer, answerCheck);
+      setIsCorrect(correct);
+      onStateChange(stateId, correct ? 'correct' : 'wrong');
+      return;
+    }
     if (multiWords) {
       const correct = checkMultiAnswer(userAnswer, multiWords);
       setIsCorrect(correct);

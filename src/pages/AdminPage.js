@@ -1109,6 +1109,16 @@ function getColumns(tab) {
   return cols[tab] || [];
 }
 
+// 정답 채점용 필드 (관리자 화면 전용 — 학습 화면엔 노출 안 됨).
+// answer(정답칸)와 별개로, 실제 채점은 이 두 필드 기준으로 이뤄짐.
+const ANSWER_CHECK_FIELDS = [
+  { key: 'answer_check_mode', label: '정답 처리 방식', type: 'select', options: [
+    { value: 'multi', label: '다중 (OR - 콤마로 구분한 답 중 하나만 맞아도 정답)' },
+    { value: 'sentence', label: '문장 (AND - 콤마로 구분한 단어를 모두 포함해야 정답)' },
+  ] },
+  { key: 'answer_check', label: '정답 처리칸', type: 'textarea' },
+];
+
 function getEditFields(tab) {
   const fields = {
     theory: [
@@ -1124,6 +1134,7 @@ function getEditFields(tab) {
     theory_quiz: [
       { key: 'question', label: '문제', type: 'textarea' },
       { key: 'answer', label: '답', type: 'textarea' },
+      ...ANSWER_CHECK_FIELDS,
       { key: 'explanation', label: '해설', type: 'textarea' },
       { key: 'theory_id', label: '단원', type: 'theory_select' },
       { key: 'section_id', label: '소주제 (섹션)', type: 'section_select' },
@@ -1132,6 +1143,7 @@ function getEditFields(tab) {
     concept_quiz: [
       { key: 'question', label: '문제', type: 'textarea' },
       { key: 'answer', label: '답', type: 'textarea' },
+      ...ANSWER_CHECK_FIELDS,
       { key: 'explanation', label: '해설', type: 'textarea' },
       { key: 'section_id', label: '소주제 (섹션)', type: 'section_select' },
     ],
@@ -1150,11 +1162,13 @@ function getEditFields(tab) {
       { key: 'level', label: '난이도', type: 'text' },
       { key: 'code', label: '코드', type: 'code' },
       { key: 'answer', label: '답', type: 'textarea' },
+      ...ANSWER_CHECK_FIELDS,
       { key: 'explanation', label: '해설', type: 'textarea' },
     ],
     hist_coding_quiz: [
       { key: 'question', label: '문제', type: 'textarea' },
       { key: 'answer', label: '답', type: 'textarea' },
+      ...ANSWER_CHECK_FIELDS,
       { key: 'explanation', label: '해설', type: 'textarea' },
       { key: 'coding_theory_id', label: '연결 코딩이론', type: 'coding_theory_select' },
       { key: 'exam', label: '시험회차', type: 'exam_select' },
@@ -1358,7 +1372,13 @@ function FormFields({ fields, data, setData, theoryList, sectionList, codingTheo
               onChange={e => setData({ ...data, [f.key]: e.target.value })} />
           )}
           {f.type === 'textarea' && f.key === 'answer' && (
-            <div className="field-hint">다중단어정답: 입력에 특정 단어들이 모두 포함되면 정답 처리하려면 → <code>다중단어정답: 계산, 기능, 소프트웨어</code> 형식으로 입력</div>
+            <div className="field-hint">이 칸은 사용자에게 보여주는 정답 표시용("정답칸")입니다. 실제 채점은 아래 "정답 처리 방식/정답 처리칸"을 우선 사용합니다.</div>
+          )}
+          {f.type === 'textarea' && f.key === 'answer_check' && (
+            <div className="field-hint">
+              콤마(,)로 구분해서 입력. 다중(OR): <code>20, 20개월, 20월</code> → 셋 중 하나만 맞으면 정답.
+              문장(AND): <code>20, 개월</code> → 두 단어를 모두 포함해야 정답. 비워두면 "답" 칸으로 채점합니다.
+            </div>
           )}
           {f.type === 'code' && (
             <GrowTextarea minRows={8} className="field-code" value={data[f.key] || ''}
@@ -1392,7 +1412,10 @@ function FormFields({ fields, data, setData, theoryList, sectionList, codingTheo
           {f.type === 'select' && (
             <select value={data[f.key] || ''} onChange={e => setData({ ...data, [f.key]: e.target.value })}>
               <option value="">선택</option>
-              {f.options.map(o => <option key={o} value={o}>{o}</option>)}
+              {f.options.map(o => {
+                const opt = typeof o === 'object' ? o : { value: o, label: o };
+                return <option key={opt.value} value={opt.value}>{opt.label}</option>;
+              })}
             </select>
           )}
           {f.type === 'exam_select' && (
@@ -1475,6 +1498,8 @@ function SimpleForm({ tab, row, theoryList, sectionList, codingTheoryList, filte
                   question: data.question || '',
                   code: data.code || '',
                   answer: data.answer || '',
+                  answer_check_mode: data.answer_check_mode || '',
+                  answer_check: data.answer_check || '',
                   explanation: data.explanation || '',
                   level: data.level || '',
                 }}
