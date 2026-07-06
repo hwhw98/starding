@@ -97,6 +97,13 @@ export function checkAnswerCheck(userInput, parsed) {
   return parsed.blanks.every((b, i) => gradeBlank(inputs[i] ?? '', b, parsed.mode));
 }
 
+// ── <보기> 그리드 ──
+// bogi_items(문자열 배열)에 ㄱ/ㄴ/ㄷ... 라벨을 순서대로 붙임. 관리자/학습 화면 공용.
+export const BOGI_LABELS = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+export function bogiLabel(i) {
+  return BOGI_LABELS[i] || String(i + 1);
+}
+
 // 학습 페이지에서 빈칸이 여러개(가/나 등)일 때 빈칸별 입력칸 렌더.
 // values: 문자열 배열(빈칸별 입력), onChange(nextArr) 로 갱신.
 export function AnswerBlanks({ blanks, values, onChange, inputClass = '' }) {

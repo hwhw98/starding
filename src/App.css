@@ -233,6 +233,50 @@ body {
   font-size: 14px; padding: 4px 6px;
 }
 .content-search-close:hover { color: var(--text-primary); }
+
+/* ── 관리자: 이미지 선택 ── */
+.image-picker-current {
+  display: flex; align-items: center; gap: 10px;
+}
+.image-picker-thumb-current {
+  width: 60px; height: 60px; object-fit: cover;
+  border: 1px solid var(--border); border-radius: var(--r-md);
+}
+.image-picker-overlay {
+  position: fixed; inset: 0; z-index: 300;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding-top: 64px;
+}
+.image-picker-panel {
+  width: 100%; max-width: 720px; max-height: calc(100vh - 100px);
+  background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--r-xl);
+  box-shadow: var(--shadow-card-hover);
+  display: flex; flex-direction: column; overflow: hidden;
+  margin: 0 16px;
+}
+.image-picker-panel-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 14px; border-bottom: 1px solid var(--border);
+  font-size: 14px; color: var(--text-primary); font-weight: 600;
+}
+.image-picker-grid {
+  overflow-y: auto; padding: 12px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px;
+}
+.image-picker-item {
+  cursor: pointer; border: 2px solid transparent; border-radius: var(--r-md);
+  padding: 4px; text-align: center;
+}
+.image-picker-item:hover { border-color: var(--border); }
+.image-picker-item.selected { border-color: var(--accent, #6366f1); }
+.image-picker-item img {
+  width: 100%; height: 90px; object-fit: cover; border-radius: var(--r-sm, 4px);
+  display: block; margin-bottom: 4px;
+}
+.image-picker-item span {
+  font-size: 11px; color: var(--text-muted); word-break: break-all;
+}
 .content-search-results {
   overflow-y: auto; padding: 6px;
 }
@@ -1503,7 +1547,7 @@ body {
   font-weight: 700;
 }
 .dk-code-comment {
-  color: #6b7280;
+  color: #94a3b8;
   font-style: italic;
 }
 .dk-code-lang {
@@ -2046,6 +2090,17 @@ body {
   color: var(--accent-blue);
   margin-bottom: 6px;
   letter-spacing: 1px;
+}
+
+.dk-q-bogi-grid {
+  display: grid;
+  gap: 6px 16px;
+  text-align: left;
+}
+.dk-q-bogi-tag {
+  font-weight: 700;
+  color: var(--accent-blue);
+  margin-right: 2px;
 }
 
 .dk-q-line {

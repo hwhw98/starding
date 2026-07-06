@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useData } from '../DataContext';
 import { ProblemCard, renderCodingTheory } from './CodingPage';
-import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, parseAnswerCheck, checkAnswerCheck, AnswerBlanks, autoCloseTags, INLINE_TAG_PATTERN } from '../utils/renderHelpers';
+import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, parseAnswerCheck, checkAnswerCheck, AnswerBlanks, autoCloseTags, INLINE_TAG_PATTERN, bogiLabel } from '../utils/renderHelpers';
 import SubscribeLockOverlay from '../components/SubscribeLockOverlay';
 
 const INLINE_SPLIT_RE = new RegExp(`(\\*\\*[^*]+\\*\\*|\`[^\`]+\`|${INLINE_TAG_PATTERN})`, 'g');
@@ -169,6 +169,18 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
       <div className="dk-quiz-question">{renderQuestion(question.question)}</div>
       {question.image && (
         <img src={question.image} alt="" className="dk-problem-img" />
+      )}
+      {question.bogi_items && question.bogi_items.length > 0 && (
+        <div className="dk-q-bogi">
+          <span className="dk-q-bogi-label">{'<보기>'}</span>
+          <div className="dk-q-bogi-grid" style={{ gridTemplateColumns: `repeat(${question.bogi_cols || 2}, 1fr)` }}>
+            {question.bogi_items.map((item, i) => (
+              <div key={i} className="dk-q-bogi-cell">
+                <span className="dk-q-bogi-tag">{bogiLabel(i)}.</span> {item}
+              </div>
+            ))}
+          </div>
+        </div>
       )}
       {question.tables && question.tables.map((tbl, ti) => {
         const colCount = tbl.headers.length || Math.max(...tbl.rows.map(r => r.length));

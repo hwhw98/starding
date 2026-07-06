@@ -78,6 +78,9 @@ export function DataProvider({ children }) {
           hint: row.hint || '',
           explanation: row.explanation || '',
           tables: row.tables || null,
+          image: row.image || null,
+          bogi_items: row.bogi_items || null,
+          bogi_cols: row.bogi_cols || null,
         }],
       })),
     };
@@ -159,7 +162,7 @@ export function DataProvider({ children }) {
         answer_check_mode: row.answer_check_mode || null,
         hint: row.hint || '',
         explanation: row.explanation || '',
-        image: `/images/hist_coding_quiz_${row.id}.png`,
+        image: row.image || null,
       });
     });
     const histCoding = {

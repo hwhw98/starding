@@ -3,9 +3,7 @@
 // INSERT 될 때 Supabase가 이 함수를 호출한다. (Database Webhooks 설정 필요, README 참고)
 
 const PLAN_LABELS: Record<string, string> = {
-  next_exam: "다음 시험(4,900)",
-  full_next: "다음시험(4,900)",
-  full_after: "다다음시험(7,500)",
+  full_next: "정처기Certy 이용권(4,500원)",
 };
 
 // referral_email 로 users 테이블에서 추천친구 계정을 찾아 페이백 이력까지 조회

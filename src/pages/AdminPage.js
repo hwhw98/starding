@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../config/supabaseClient';
-import { highlightKeywords, autoCloseTags, INLINE_TAG_PATTERN } from '../utils/renderHelpers';
+import { highlightKeywords, autoCloseTags, INLINE_TAG_PATTERN, bogiLabel } from '../utils/renderHelpers';
 import { ProblemCard } from './CodingPage';
 import AdminGlobalSearch from '../components/AdminGlobalSearch';
 import AdminActivityDashboard from '../components/AdminActivityDashboard';
@@ -1131,6 +1131,9 @@ function getEditFields(tab) {
     ],
     theory_quiz: [
       { key: 'question', label: '문제', type: 'textarea' },
+      { key: 'image', label: '이미지', type: 'image_picker', folder: 'theoryQuiz' },
+      { key: 'bogi_items', label: '보기', type: 'bogi_editor' },
+      { key: 'bogi_cols', type: 'hidden' },
       { key: 'answer', label: '답', type: 'textarea' },
       ...ANSWER_CHECK_FIELDS,
       { key: 'explanation', label: '해설', type: 'textarea' },
@@ -1165,6 +1168,7 @@ function getEditFields(tab) {
     ],
     hist_coding_quiz: [
       { key: 'question', label: '문제', type: 'textarea' },
+      { key: 'image', label: '이미지', type: 'image_picker', folder: 'hist' },
       { key: 'answer', label: '답', type: 'textarea' },
       ...ANSWER_CHECK_FIELDS,
       { key: 'explanation', label: '해설', type: 'textarea' },
@@ -1353,6 +1357,8 @@ function FormFields({ fields, data, setData, theoryList, sectionList, codingTheo
       {fields.map(f => {
         if (f.type === 'hidden') return null;
         if (f.type === 'answer_check') return <AnswerCheckField key={f.key} label={f.label} data={data} setData={setData} />;
+        if (f.type === 'image_picker') return <ImagePickerField key={f.key} label={f.label} fieldKey={f.key} folder={f.folder} data={data} setData={setData} />;
+        if (f.type === 'bogi_editor') return <BogiField key={f.key} label={f.label} data={data} setData={setData} />;
         return (
         <div key={f.key} className="admin-field">
           <label>{f.label}</label>
@@ -1442,6 +1448,103 @@ function FormFields({ fields, data, setData, theoryList, sectionList, codingTheo
         </div>
         );
       })}
+    </div>
+  );
+}
+
+// 이미지 선택: public/images/{folder} 안의 파일 목록(manifest.json)을 썸네일 그리드로 보여주고 고르면 연결.
+let imageManifestCache = null;
+function ImagePickerField({ label, fieldKey, folder, data, setData }) {
+  const [open, setOpen] = useState(false);
+  const [manifest, setManifest] = useState(imageManifestCache);
+
+  useEffect(() => {
+    if (open && !manifest) {
+      fetch('/images/manifest.json')
+        .then(r => r.json())
+        .then(m => { imageManifestCache = m; setManifest(m); })
+        .catch(() => setManifest({}));
+    }
+  }, [open, manifest]);
+
+  const files = (manifest && manifest[folder]) || [];
+  const current = data[fieldKey] || '';
+
+  return (
+    <div className="admin-field">
+      <label>{label}</label>
+      <div className="image-picker-current">
+        {current
+          ? <img src={current} alt="" className="image-picker-thumb-current" />
+          : <span className="field-hint">선택 안 됨</span>}
+        <button type="button" onClick={() => setOpen(true)}>이미지 선택</button>
+        {current && (
+          <button type="button" onClick={() => setData({ ...data, [fieldKey]: null })}>제거</button>
+        )}
+      </div>
+      {open && (
+        <div className="image-picker-overlay" onClick={() => setOpen(false)}>
+          <div className="image-picker-panel" onClick={e => e.stopPropagation()}>
+            <div className="image-picker-panel-header">
+              <span>{folder} 이미지 선택 ({files.length}개)</span>
+              <button type="button" className="content-search-close" onClick={() => setOpen(false)}>닫기</button>
+            </div>
+            <div className="image-picker-grid">
+              {files.map(fname => {
+                const path = `/images/${folder}/${fname}`;
+                return (
+                  <div key={fname}
+                    className={`image-picker-item ${current === path ? 'selected' : ''}`}
+                    onClick={() => { setData({ ...data, [fieldKey]: path }); setOpen(false); }}>
+                    <img src={path} alt={fname} />
+                    <span>{fname}</span>
+                  </div>
+                );
+              })}
+              {manifest && files.length === 0 && <div className="field-hint">이미지 없음</div>}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// <보기> 그리드: 항목을 행으로 추가/삭제 (ㄱ/ㄴ/ㄷ... 라벨은 순서대로 자동 부여).
+// 열 개수(bogi_cols)만 관리자가 지정 — 행 수는 항목 개수/열 개수로 자동 결정(CSS grid가 자동 줄바꿈).
+// 예: 4개에 열 2 → 2행 2열, 열 4 → 1행 4열, 열 1 → 4행 1열.
+function BogiField({ label, data, setData }) {
+  const [items, setItems] = useState(() => (Array.isArray(data.bogi_items) && data.bogi_items.length ? data.bogi_items : ['']));
+  const cols = data.bogi_cols || 2;
+
+  const commit = (nextItems, nextCols = cols) => {
+    setItems(nextItems);
+    const cleaned = nextItems.filter(v => v.trim());
+    setData({ ...data, bogi_items: cleaned.length ? cleaned : null, bogi_cols: nextCols });
+  };
+  const setItem = (i, v) => { const next = items.map((it, idx) => idx === i ? v : it); commit(next); };
+  const addItem = () => commit([...items, '']);
+  const removeItem = (i) => { const next = items.filter((_, idx) => idx !== i); commit(next.length ? next : ['']); };
+
+  return (
+    <div className="admin-field">
+      <label>{label}</label>
+      {items.map((it, i) => (
+        <div key={i} style={{ display: 'flex', gap: 6, marginBottom: 6, alignItems: 'center' }}>
+          <span style={{ width: 20, textAlign: 'center', color: 'var(--text-muted)' }}>{bogiLabel(i)}</span>
+          <input type="text" style={{ flex: 1 }} value={it}
+            onChange={e => setItem(i, e.target.value)} />
+          <button type="button" className="btn-sm btn-delete" onClick={() => removeItem(i)}
+            disabled={items.length === 1}>삭제</button>
+        </div>
+      ))}
+      <button type="button" className="btn-sm btn-activate" onClick={addItem}>+ 항목 추가</button>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8 }}>
+        <span className="field-hint">열 개수</span>
+        <input type="number" min={1} style={{ width: 60 }} value={cols}
+          onChange={e => commit(items, Math.max(1, parseInt(e.target.value) || 1))} />
+        <span className="field-hint">(행 수는 항목 개수에 맞춰 자동)</span>
+      </div>
     </div>
   );
 }
