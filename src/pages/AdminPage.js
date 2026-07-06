@@ -1450,9 +1450,14 @@ function FormFields({ fields, data, setData, theoryList, sectionList, codingTheo
 // 저장은 answer_check 에 JSON 배열([{header,check}])로, mode 는 answer_check_mode 로.
 function AnswerCheckField({ label, data, setData }) {
   const mode = data.answer_check_mode || 'multi';
-  const rows = parseAnswerCheckRows(data.answer_check);
+  // rows는 로컬 state로 관리 — data.answer_check(저장용 직렬화 값)에서 매 렌더마다 다시 만들면
+  // 아래 commit()이 내용 없는 빈 행을 지워버려서, 방금 추가한 빈 행이 바로 사라져버림.
+  // 최초 진입 시 1번만 기존 값으로 초기화하고, 이후엔 이 rows가 화면의 기준이 된다.
+  const [rows, setRows] = useState(() => parseAnswerCheckRows(data.answer_check));
+
   const commit = (nextRows, nextMode = mode) => {
-    // 내용이 하나도 없으면 빈 문자열로 저장(→ "답"칸으로 채점 폴백)
+    setRows(nextRows);
+    // 저장(직렬화)할 땐 내용이 하나도 없는 행만 제외 (화면 표시는 nextRows 그대로 유지)
     const cleaned = nextRows.filter(r => (r.header || '').trim() || (r.check || '').trim());
     const serialized = cleaned.length === 0 ? ''
       : (cleaned.length === 1 && !cleaned[0].header.trim())
