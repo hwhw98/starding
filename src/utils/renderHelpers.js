@@ -106,6 +106,7 @@ export const BOGI_LABEL_STYLES = {
   ABC: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N'],
 };
 export function bogiLabel(i, style = 'kr') {
+  if (style === 'none') return '';
   const labels = BOGI_LABEL_STYLES[style] || BOGI_LABEL_STYLES.kr;
   return labels[i] || String(i + 1);
 }

@@ -174,11 +174,14 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
         <div className="dk-q-bogi">
           <span className="dk-q-bogi-label">{'<보기>'}</span>
           <div className="dk-q-bogi-grid" style={{ gridTemplateColumns: `repeat(${question.bogi_cols || 2}, 1fr)` }}>
-            {question.bogi_items.map((item, i) => (
-              <div key={i} className="dk-q-bogi-cell">
-                <span className="dk-q-bogi-tag">{bogiLabel(i, question.bogi_label_style)}.</span> {item}
-              </div>
-            ))}
+            {question.bogi_items.map((item, i) => {
+              const tag = bogiLabel(i, question.bogi_label_style);
+              return (
+                <div key={i} className="dk-q-bogi-cell">
+                  {tag && <span className="dk-q-bogi-tag">{tag}.</span>} {item}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}

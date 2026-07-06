@@ -1522,6 +1522,7 @@ const BOGI_LABEL_STYLE_OPTIONS = [
   { value: 'ga', label: '가, 나, 다' },
   { value: 'abc', label: 'a, b, c' },
   { value: 'ABC', label: 'A, B, C' },
+  { value: 'none', label: '라벨 없음' },
 ];
 function BogiField({ label, data, setData }) {
   const [text, setText] = useState(() => (Array.isArray(data.bogi_items) ? data.bogi_items.join(', ') : ''));
@@ -1543,7 +1544,7 @@ function BogiField({ label, data, setData }) {
         value={text} onChange={e => commit(e.target.value)} />
       {previewItems.length > 0 && (
         <div className="field-hint">
-          {previewItems.map((it, i) => `${bogiLabel(i, style)}. ${it}`).join('  ')}
+          {previewItems.map((it, i) => (style === 'none' ? it : `${bogiLabel(i, style)}. ${it}`)).join('  ')}
         </div>
       )}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
