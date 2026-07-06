@@ -41,27 +41,69 @@ function expandAnswerPattern(entry) {
   return variants;
 }
 
+// answer_check 저장 형식:
+//   - JSON 배열 [{header, check}, ...] → 빈칸 여러개. header는 학습 페이지 입력칸 머리말(비우면 숨김).
+//   - 그냥 평문 문자열 → 빈칸 1개(레거시). header 없음.
+// 각 빈칸의 check 안에서 콤마=OR(다중)/AND단어(문장), & 와 (a|b|'') 패턴 지원.
 export function parseAnswerCheck(row) {
   const raw = row?.answer_check;
   if (typeof raw !== 'string' || !raw.trim()) return null;
   const mode = row?.answer_check_mode === 'sentence' ? 'sentence' : 'multi';
-  const entries = raw.split(/[,，、\n]+/).map(w => w.trim()).filter(Boolean);
+  let entries = null;
+  try {
+    const j = JSON.parse(raw);
+    if (Array.isArray(j)) {
+      entries = j.map(b => ({ header: String(b.header || '').trim(), check: String(b.check || '').trim() }))
+                 .filter(b => b.check);
+    }
+  } catch { /* JSON 아님 → 레거시 평문 */ }
+  if (!entries) entries = [{ header: '', check: raw.trim() }];
   if (!entries.length) return null;
-  const items = mode === 'multi' ? entries.flatMap(expandAnswerPattern) : entries;
-  return items.length ? { mode, items } : null;
+  const blanks = entries.map(({ header, check }) => {
+    const parts = check.split(/[,，、]+/).map(w => w.trim()).filter(Boolean);
+    return mode === 'sentence'
+      ? { header, words: parts }
+      : { header, variants: parts.flatMap(expandAnswerPattern) };
+  });
+  return { mode, blanks };
 }
 
 const normalizeLoose = (s) => (s || '').replace(/\s/g, '').toLowerCase();
 
-// mode 'sentence' → items 전부 포함(AND), 'multi' → items 중 하나와 정확히 일치(OR)
-export function checkAnswerCheck(userInput, parsed) {
-  if (!parsed) return false;
-  const u = normalizeLoose(userInput);
+// 빈칸 하나 채점: sentence=단어 전부 포함(AND), multi=변형 중 하나와 정확히 일치(OR)
+function gradeBlank(input, blank, mode) {
+  const u = normalizeLoose(input);
   if (!u) return false;
-  if (parsed.mode === 'sentence') {
-    return parsed.items.every(w => u.includes(normalizeLoose(w)));
-  }
-  return parsed.items.some(a => normalizeLoose(a) === u);
+  if (mode === 'sentence') return blank.words.every(w => u.includes(normalizeLoose(w)));
+  return blank.variants.some(v => normalizeLoose(v) === u);
+}
+
+// userInput: 빈칸이 여러개면 문자열 배열(빈칸별 입력), 하나면 문자열. 모든 빈칸이 맞아야 정답.
+export function checkAnswerCheck(userInput, parsed) {
+  if (!parsed || !parsed.blanks.length) return false;
+  const inputs = Array.isArray(userInput) ? userInput : [userInput];
+  return parsed.blanks.every((b, i) => gradeBlank(inputs[i] ?? '', b, parsed.mode));
+}
+
+// 학습 페이지에서 빈칸이 여러개(가/나 등)일 때 빈칸별 입력칸 렌더.
+// values: 문자열 배열(빈칸별 입력), onChange(nextArr) 로 갱신.
+export function AnswerBlanks({ blanks, values, onChange, inputClass = '' }) {
+  return (
+    <div className="dk-answer-blanks">
+      {blanks.map((b, i) => (
+        <div key={i} className="dk-answer-blank-row">
+          {b.header ? <span className="dk-answer-blank-label">{b.header}</span> : null}
+          <input
+            type="text"
+            className={`dk-answer-input ${inputClass}`}
+            value={values[i] || ''}
+            placeholder={b.header ? `${b.header} 정답` : '정답 입력'}
+            onChange={(e) => { const n = values.slice(); n[i] = e.target.value; onChange(n); }}
+          />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 // 이 앱의 콘텐츠 인라인 태그 전체 목록. 새 태그 추가 시 여기 하나만 늘리면

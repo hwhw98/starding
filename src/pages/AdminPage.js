@@ -1110,13 +1110,11 @@ function getColumns(tab) {
 }
 
 // 정답 채점용 필드 (관리자 화면 전용 — 학습 화면엔 노출 안 됨).
-// answer(정답칸)와 별개로, 실제 채점은 이 두 필드 기준으로 이뤄짐.
+// answer(정답칸, 표시용)와 별개로, 실제 채점은 answer_check(빈칸별 정답) 기준으로 이뤄짐.
+// answer_check_mode 는 answer_check 컴포넌트가 함께 관리하므로 hidden(payload에만 포함).
 const ANSWER_CHECK_FIELDS = [
-  { key: 'answer_check_mode', label: '정답 처리 방식', type: 'select', options: [
-    { value: 'multi', label: '다중 (OR - 콤마로 구분한 답 중 하나만 맞아도 정답)' },
-    { value: 'sentence', label: '문장 (AND - 콤마로 구분한 단어를 모두 포함해야 정답)' },
-  ] },
-  { key: 'answer_check', label: '정답 처리칸', type: 'textarea' },
+  { key: 'answer_check', label: '정답 처리', type: 'answer_check' },
+  { key: 'answer_check_mode', type: 'hidden' },
 ];
 
 function getEditFields(tab) {
@@ -1352,7 +1350,10 @@ function FormFields({ fields, data, setData, theoryList, sectionList, codingTheo
 
   return (
     <div className="admin-form-fields">
-      {fields.map(f => (
+      {fields.map(f => {
+        if (f.type === 'hidden') return null;
+        if (f.type === 'answer_check') return <AnswerCheckField key={f.key} label={f.label} data={data} setData={setData} />;
+        return (
         <div key={f.key} className="admin-field">
           <label>{f.label}</label>
           {f.type === 'text' && (
@@ -1372,16 +1373,7 @@ function FormFields({ fields, data, setData, theoryList, sectionList, codingTheo
               onChange={e => setData({ ...data, [f.key]: e.target.value })} />
           )}
           {f.type === 'textarea' && f.key === 'answer' && (
-            <div className="field-hint">이 칸은 사용자에게 보여주는 정답 표시용("정답칸")입니다. 실제 채점은 아래 "정답 처리 방식/정답 처리칸"을 우선 사용합니다.</div>
-          )}
-          {f.type === 'textarea' && f.key === 'answer_check' && (
-            <div className="field-hint">
-              콤마(,)로 구분해서 입력. 비워두면 "답" 칸으로 채점합니다.<br />
-              문장(AND): <code>20, 개월</code> → 두 단어를 모두 포함해야 정답.<br />
-              다중(OR): <code>20, 20개월</code> 처럼 답을 나열하면 그 중 하나와 정확히 일치해야 정답.
-              <code>&</code>(이어붙이기)와 <code>(a|b|c)</code>(그 중 하나, <code>''</code>는 빈 값) 패턴도 사용 가능 →
-              <code>20&(개월|월|'')</code> 는 <code>20개월</code>, <code>20월</code>, <code>20</code> 세 가지를 모두 정답으로 처리.
-            </div>
+            <div className="field-hint">이 칸은 사용자에게 보여주는 정답 표시용("정답칸")입니다. 실제 채점은 아래 "정답 처리"를 우선 사용합니다.</div>
           )}
           {f.type === 'code' && (
             <GrowTextarea minRows={8} className="field-code" value={data[f.key] || ''}
@@ -1448,9 +1440,70 @@ function FormFields({ fields, data, setData, theoryList, sectionList, codingTheo
             </select>
           )}
         </div>
-      ))}
+        );
+      })}
     </div>
   );
+}
+
+// 정답 처리칸: 빈칸(가/나 등)을 행으로 추가/삭제. 각 행 = 머리말(header, 선택) + 채점 내용(check).
+// 저장은 answer_check 에 JSON 배열([{header,check}])로, mode 는 answer_check_mode 로.
+function AnswerCheckField({ label, data, setData }) {
+  const mode = data.answer_check_mode || 'multi';
+  const rows = parseAnswerCheckRows(data.answer_check);
+  const commit = (nextRows, nextMode = mode) => {
+    // 내용이 하나도 없으면 빈 문자열로 저장(→ "답"칸으로 채점 폴백)
+    const cleaned = nextRows.filter(r => (r.header || '').trim() || (r.check || '').trim());
+    const serialized = cleaned.length === 0 ? ''
+      : (cleaned.length === 1 && !cleaned[0].header.trim())
+        ? cleaned[0].check.trim()                                   // 단일 빈칸·머리말 없음 → 평문(간결)
+        : JSON.stringify(cleaned.map(r => ({ header: r.header.trim(), check: r.check.trim() })));
+    setData({ ...data, answer_check: serialized, answer_check_mode: nextMode });
+  };
+  const setRow = (i, patch) => { const r = rows.map((row, idx) => idx === i ? { ...row, ...patch } : row); commit(r); };
+  const addRow = () => commit([...rows, { header: '', check: '' }]);
+  const removeRow = (i) => { const r = rows.filter((_, idx) => idx !== i); commit(r.length ? r : [{ header: '', check: '' }]); };
+
+  return (
+    <div className="admin-field">
+      <label>{label}</label>
+      <select value={mode} onChange={e => commit(rows, e.target.value)} style={{ marginBottom: 8 }}>
+        <option value="multi">다중 (OR - 한 칸 안 답 중 하나와 정확히 일치)</option>
+        <option value="sentence">문장 (AND - 한 칸 안 단어를 모두 포함)</option>
+      </select>
+      {rows.map((r, i) => (
+        <div key={i} style={{ display: 'flex', gap: 6, marginBottom: 6, alignItems: 'flex-start' }}>
+          <input type="text" style={{ width: 90 }} value={r.header}
+            placeholder="머리말(선택)" title="예: (가) — 비우면 학습 화면에서 숨김"
+            onChange={e => setRow(i, { header: e.target.value })} />
+          <input type="text" style={{ flex: 1 }} value={r.check}
+            placeholder={mode === 'sentence' ? '모두 포함할 단어 (콤마 구분)' : '정답 (콤마=OR, 예: 20&(개월|월))'}
+            onChange={e => setRow(i, { check: e.target.value })} />
+          <button type="button" className="btn-sm btn-delete" onClick={() => removeRow(i)}
+            disabled={rows.length === 1}>삭제</button>
+        </div>
+      ))}
+      <button type="button" className="btn-sm btn-activate" onClick={addRow}>+ 빈칸 추가</button>
+      <div className="field-hint">
+        비워두면 "답" 칸으로 채점. 빈칸을 여러 개 만들면 학습 화면에도 그만큼 입력칸이 생기고, <b>각 빈칸이 모두 맞아야 정답</b> (예: 머리말 <code>(가)</code>=결합도, <code>(나)</code>=응집도).<br />
+        한 칸 안에서 콤마(,)로 답 나열, <code>&</code>(이어붙이기)·<code>(a|b|'')</code>(택1, <code>''</code>빈값) 패턴 지원 → <code>20&(개월|월|'')</code> = 20개월/20월/20.
+      </div>
+    </div>
+  );
+}
+
+// answer_check 문자열(JSON 배열 또는 평문)을 편집용 [{header,check}] 배열로 변환. 항상 최소 1행.
+function parseAnswerCheckRows(raw) {
+  if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const j = JSON.parse(raw);
+      if (Array.isArray(j) && j.length) {
+        return j.map(b => ({ header: String(b.header || ''), check: String(b.check || '') }));
+      }
+    } catch { /* 평문 → 단일 빈칸 */ }
+    return [{ header: '', check: raw }];
+  }
+  return [{ header: '', check: '' }];
 }
 
 function SimpleForm({ tab, row, theoryList, sectionList, codingTheoryList, filterTheory, filterExam, onSave, onCancel, allRows, onNavigate }) {

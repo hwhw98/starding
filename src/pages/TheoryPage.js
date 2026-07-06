@@ -1,10 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useData } from '../DataContext';
 import { ProblemCard, renderCodingTheory } from './CodingPage';
-import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, parseAnswerCheck, checkAnswerCheck, autoCloseTags, INLINE_TAG_PATTERN } from '../utils/renderHelpers';
+import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, parseAnswerCheck, checkAnswerCheck, AnswerBlanks, autoCloseTags, INLINE_TAG_PATTERN } from '../utils/renderHelpers';
 import SubscribeLockOverlay from '../components/SubscribeLockOverlay';
 
 const INLINE_SPLIT_RE = new RegExp(`(\\*\\*[^*]+\\*\\*|\`[^\`]+\`|${INLINE_TAG_PATTERN})`, 'g');
+
+// 여러 빈칸(가/나 등) 저장/복원용: 저장된 JSON 문자열 배열을 count 길이로 복원
+function loadBlankInputs(saved, count) {
+  try { const a = JSON.parse(saved); if (Array.isArray(a)) return Array.from({ length: count }, (_, i) => a[i] || ''); } catch { /* 평문 */ }
+  return Array.from({ length: count }, () => '');
+}
 
 
 function QuizCard({ question, number, stateId, problemStates, onStateChange, userAnswers, saveUserAnswer }) {
@@ -18,6 +24,11 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
   const [isCorrect, setIsCorrect] = useState(null);
   const [showAnswer, setShowAnswer] = useState(false);
   //const [showExplanation, setShowExplanation] = useState(false);
+
+  const answerCheck = parseAnswerCheck(question);
+  const isMultiBlank = !!answerCheck && answerCheck.blanks.length > 1;
+  const [blankInputs, setBlankInputs] = useState(() =>
+    isMultiBlank ? loadBlankInputs((userAnswers && userAnswers[stateId]) || '', answerCheck.blanks.length) : []);
 
   const normalize = (s) => s.replace(/[\s,./→·:()]/g, '').toLowerCase();
 
@@ -117,12 +128,11 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
   };
 
   const multiWords = parseMultiAnswer(question.answer);
-  const answerCheck = parseAnswerCheck(question);
 
   const handleCheck = () => {
     if (isCorrect !== null) { setIsCorrect(null); return; }
     if (answerCheck) {
-      const correct = checkAnswerCheck(userAnswer, answerCheck);
+      const correct = checkAnswerCheck(isMultiBlank ? blankInputs : userAnswer, answerCheck);
       setIsCorrect(correct);
       onStateChange(stateId, correct ? 'correct' : 'wrong');
       return;
@@ -192,13 +202,19 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
         </div>
       )*/}
       <div className="dk-answer-row">
-        <textarea
-          className={`dk-answer-input ${isCorrect === true ? 'dk-input-ok' : ''} ${isCorrect === false ? 'dk-input-fail' : ''}`}
-          placeholder="정답을 입력하세요"
-          value={userAnswer}
-          onChange={(e) => { setUserAnswer(e.target.value); if (saveUserAnswer) saveUserAnswer(stateId, e.target.value); if (isCorrect !== null) setIsCorrect(null); }}
-          rows={1}
-        />
+        {isMultiBlank ? (
+          <AnswerBlanks blanks={answerCheck.blanks} values={blankInputs}
+            inputClass={isCorrect === true ? 'dk-input-ok' : isCorrect === false ? 'dk-input-fail' : ''}
+            onChange={(n) => { setBlankInputs(n); if (saveUserAnswer) saveUserAnswer(stateId, JSON.stringify(n)); if (isCorrect !== null) setIsCorrect(null); }} />
+        ) : (
+          <textarea
+            className={`dk-answer-input ${isCorrect === true ? 'dk-input-ok' : ''} ${isCorrect === false ? 'dk-input-fail' : ''}`}
+            placeholder="정답을 입력하세요"
+            value={userAnswer}
+            onChange={(e) => { setUserAnswer(e.target.value); if (saveUserAnswer) saveUserAnswer(stateId, e.target.value); if (isCorrect !== null) setIsCorrect(null); }}
+            rows={1}
+          />
+        )}
         <button className="dk-btn-show-answer" onClick={() => setShowAnswer(!showAnswer)}>
           {showAnswer ? '숨기기' : '정답'}
         </button>
@@ -223,9 +239,19 @@ function ConceptCard({ concept, number, problemStates, onStateChange, userAnswer
 
   const multiWords = parseMultiAnswer(concept.answer);
   const answerCheck = parseAnswerCheck(concept);
+  const isMultiBlank = !!answerCheck && answerCheck.blanks.length > 1;
+  const [blankInputs, setBlankInputs] = useState(() =>
+    isMultiBlank ? loadBlankInputs(userAnswers?.[stateId] || '', answerCheck.blanks.length) : []);
 
   const handleCheck = () => {
     if (isCorrect !== null) { setIsCorrect(null); return; }
+    if (answerCheck && isMultiBlank) {
+      const correct = checkAnswerCheck(blankInputs, answerCheck);
+      saveUserAnswer?.(stateId, JSON.stringify(blankInputs));
+      setIsCorrect(correct);
+      onStateChange?.(stateId, correct ? 'correct' : 'wrong');
+      return;
+    }
     const trimmed = userInput.trim();
     if (!trimmed) return;
     saveUserAnswer?.(stateId, trimmed);
@@ -249,9 +275,15 @@ function ConceptCard({ concept, number, problemStates, onStateChange, userAnswer
       </div>
       <div className="dk-quiz-question">{concept.question}</div>
       <div className="dk-answer-row">
-        <textarea className={`dk-answer-input ${isCorrect === true ? 'dk-input-ok' : isCorrect === false ? 'dk-input-fail' : ''}`}
-          placeholder="정답을 입력하세요"
-          value={userInput} onChange={e => { setUserInput(e.target.value); if (isCorrect !== null) setIsCorrect(null); }} />
+        {isMultiBlank ? (
+          <AnswerBlanks blanks={answerCheck.blanks} values={blankInputs}
+            inputClass={isCorrect === true ? 'dk-input-ok' : isCorrect === false ? 'dk-input-fail' : ''}
+            onChange={(n) => { setBlankInputs(n); if (saveUserAnswer) saveUserAnswer(stateId, JSON.stringify(n)); if (isCorrect !== null) setIsCorrect(null); }} />
+        ) : (
+          <textarea className={`dk-answer-input ${isCorrect === true ? 'dk-input-ok' : isCorrect === false ? 'dk-input-fail' : ''}`}
+            placeholder="정답을 입력하세요"
+            value={userInput} onChange={e => { setUserInput(e.target.value); if (isCorrect !== null) setIsCorrect(null); }} />
+        )}
         <button className="dk-btn-show-answer" onClick={() => setShowAnswer(!showAnswer)}>정답</button>
         <button className="dk-btn-check" onClick={handleCheck}>확인</button>
       </div>

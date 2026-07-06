@@ -2182,6 +2182,32 @@ body {
   color: var(--color-wrong);
 }
 
+/* 정답 처리 빈칸이 여러개(가/나 등)일 때 학습 화면 입력칸 */
+.dk-answer-blanks {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.dk-answer-blank-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.dk-answer-blank-label {
+  flex: 0 0 auto;
+  min-width: 34px;
+  font-weight: 600;
+  color: var(--accent);
+  font-size: 14px;
+}
+.dk-answer-blank-row .dk-answer-input {
+  flex: 1;
+  min-width: 0;
+}
+
 /* Buttons */
 .dk-btn-check {
   background:  rgb(21, 109, 118, 0.9);
