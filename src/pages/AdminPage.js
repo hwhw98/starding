@@ -1376,8 +1376,11 @@ function FormFields({ fields, data, setData, theoryList, sectionList, codingTheo
           )}
           {f.type === 'textarea' && f.key === 'answer_check' && (
             <div className="field-hint">
-              콤마(,)로 구분해서 입력. 다중(OR): <code>20, 20개월, 20월</code> → 셋 중 하나만 맞으면 정답.
-              문장(AND): <code>20, 개월</code> → 두 단어를 모두 포함해야 정답. 비워두면 "답" 칸으로 채점합니다.
+              콤마(,)로 구분해서 입력. 비워두면 "답" 칸으로 채점합니다.<br />
+              문장(AND): <code>20, 개월</code> → 두 단어를 모두 포함해야 정답.<br />
+              다중(OR): <code>20, 20개월</code> 처럼 답을 나열하면 그 중 하나와 정확히 일치해야 정답.
+              <code>&</code>(이어붙이기)와 <code>(a|b|c)</code>(그 중 하나, <code>''</code>는 빈 값) 패턴도 사용 가능 →
+              <code>20&(개월|월|'')</code> 는 <code>20개월</code>, <code>20월</code>, <code>20</code> 세 가지를 모두 정답으로 처리.
             </div>
           )}
           {f.type === 'code' && (
