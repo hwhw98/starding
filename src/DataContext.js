@@ -73,6 +73,8 @@ export function DataProvider({ children }) {
           id: 1,
           question: row.question,
           answer: row.answer,
+          answer_check: row.answer_check || null,
+          answer_check_mode: row.answer_check_mode || null,
           hint: row.hint || '',
           explanation: row.explanation || '',
           tables: row.tables || null,
@@ -127,6 +129,8 @@ export function DataProvider({ children }) {
         level: row.level || '',
         code: row.code,
         answer: row.answer,
+        answer_check: row.answer_check || null,
+        answer_check_mode: row.answer_check_mode || null,
         explanation: row.explanation || '',
       });
     });
@@ -151,6 +155,8 @@ export function DataProvider({ children }) {
         id: row.id,
         question: row.question,
         answer: row.answer,
+        answer_check: row.answer_check || null,
+        answer_check_mode: row.answer_check_mode || null,
         hint: row.hint || '',
         explanation: row.explanation || '',
         image: `/images/hist_coding_quiz_${row.id}.png`,
@@ -211,6 +217,8 @@ export function DataProvider({ children }) {
         id: row.id,
         question: row.question,
         answer: row.answer,
+        answer_check: row.answer_check || null,
+        answer_check_mode: row.answer_check_mode || null,
         hint: row.hint || '',
         explanation: row.explanation || '',
       });
