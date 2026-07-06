@@ -23,19 +23,31 @@ export function checkMultiAnswer(userInput, words) {
 // answer_check_mode: 'multi'(다중, OR) | 'sentence'(문장, AND)
 // answer_check: 콤마로 구분한 답/단어 목록. answer(정답칸, 표시용)과 별개 필드.
 
-// 다중(OR) 모드 전용 패턴 문법: "20&(개월|월|'')" → ["20개월", "20월", "20"]
-// & 는 이어붙이기(concat), (a|b|c) 는 그 중 하나 선택, ''(또는 "", 혹은 그냥 빈 값)는 빈 문자열 옵션.
+// 옵션 하나를 감싼 따옴표('...' 또는 "...")는 문법 기호로 보고 벗겨냄.
+// (공백 차이는 채점 시 normalizeLoose가 다 지우므로 따옴표는 "이 안이 옵션 전체"라는 표시 용도일 뿐)
+function unwrapOption(raw) {
+  const t = raw.trim();
+  if (t === "''" || t === '""') return '';
+  const m = t.match(/^'(.*)'$/) || t.match(/^"(.*)"$/);
+  return m ? m[1].trim() : t;
+}
+
+// 다중(OR) 모드 전용 패턴 문법: "애자일(방법론|기법)" → ["애자일", "애자일방법론", "애자일기법"]
+//                             "20(개월|월)" → ["20", "20개월", "20월"]
+//                             "애자일('1 기법'|'2 방법')" → 애자일 / 애자일1 기법 / 애자일2 방법 (공백 무시하고 비교됨)
+// (a|b|c) 는 문자열 어디에 있든 그 중 하나로 전개해 앞뒤 텍스트와 이어붙임 (앞에 & 안 붙여도 됨).
+// 옵션을 '...'나 "..."로 감싸면 그 안 내용 전체가 옵션 하나로 취급됨(따옴표 자체는 벗겨짐).
+// 괄호는 항상 "생략 가능"으로 취급 — 안에 뭘 적든 빈 값(그 부분 없이)도 자동으로 정답에 포함됨
+// (완전히 빈 칸 제출 자체는 gradeBlank의 별도 가드로 항상 오답 처리되니 안전함).
+// & 는 있어도 없어도 무시되는 구분자로 계속 지원(레거시 표기 호환).
 function expandAnswerPattern(entry) {
-  const segments = entry.split('&').map(s => s.trim()).filter(Boolean);
+  const tokens = entry.replace(/&/g, '').split(/(\([^()]*\))/g).filter(t => t !== '');
   let variants = [''];
-  segments.forEach(seg => {
-    const groupMatch = seg.match(/^\((.*)\)$/);
+  tokens.forEach(tok => {
+    const groupMatch = tok.match(/^\((.*)\)$/);
     const options = groupMatch
-      ? groupMatch[1].split('|').map(o => {
-          const t = o.trim();
-          return (t === "''" || t === '""') ? '' : t;
-        })
-      : [seg];
+      ? [...new Set(['', ...groupMatch[1].split('|').map(unwrapOption)])]
+      : [tok];
     variants = variants.flatMap(v => options.map(o => v + o));
   });
   return variants;

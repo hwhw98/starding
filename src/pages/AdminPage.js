@@ -1491,7 +1491,8 @@ function AnswerCheckField({ label, data, setData }) {
       <button type="button" className="btn-sm btn-activate" onClick={addRow}>+ 빈칸 추가</button>
       <div className="field-hint">
         비워두면 "답" 칸으로 채점. 빈칸을 여러 개 만들면 학습 화면에도 그만큼 입력칸이 생기고, <b>각 빈칸이 모두 맞아야 정답</b> (예: 머리말 <code>(가)</code>=결합도, <code>(나)</code>=응집도).<br />
-        한 칸 안에서 콤마(,)로 답 나열, <code>&</code>(이어붙이기)·<code>(a|b|'')</code>(택1, <code>''</code>빈값) 패턴 지원 → <code>20&(개월|월|'')</code> = 20개월/20월/20.
+        한 칸 안에서 콤마(,)로 답 나열, <code>(a|b|c)</code> 괄호로 그 중 하나 선택 가능 (앞뒤에 다른 글자 바로 붙여도 됨). <b>괄호는 항상 생략 가능</b>이라 <code>애자일(방법론|기법)</code> 하나로 애자일/애자일방법론/애자일기법 셋 다 정답 처리됩니다.<br />
+        옵션에 공백이 있으면 <code>'...'</code>로 감싸도 되고(따옴표는 채점 시 제거됨), 공백 자체는 채점할 때 무시되니 <code>'1 기법'</code>과 <code>1기법</code>은 똑같이 처리됩니다.
       </div>
     </div>
   );
