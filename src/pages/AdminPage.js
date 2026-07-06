@@ -456,8 +456,9 @@ function AdminPage({ onBack, userName, refetch }) {
                   }
                 }
                 const { error } = await supabase.from(tab).update(payload).eq('id', editRow.id);
-                if (error) showMsg('수정 실패: ' + error.message);
-                else { showMsg('수정 완료'); setEditRow(null); fetchRows(); refreshLists(); if (refetch) refetch(); }
+                if (error) { showMsg('수정 실패: ' + error.message); return false; }
+                showMsg('수정 완료'); setEditRow(null); fetchRows(); refreshLists(); if (refetch) refetch();
+                return true;
               }}
               onCancel={() => setEditRow(null)} />
           )}
@@ -531,7 +532,7 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
   const saveAll = async () => {
     const { error } = await supabase.from('theory_section')
       .update({ title, theory_id: theoryId, display_order: order }).eq('id', section.id);
-    if (error) { showMsg('섹션 저장 실패: ' + error.message); return; }
+    if (error) { showMsg('섹션 저장 실패: ' + error.message); return false; }
     let fail = 0;
     for (const item of contents) {
       const { id, created_at, updated_at, ...rest } = item;
@@ -540,6 +541,7 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
     }
     showMsg(fail ? `저장 완료 (${fail}개 실패)` : '전체 저장 완료');
     if (refetch) refetch();
+    return fail === 0;
   };
 
   const curIdx = allSections ? allSections.findIndex(s => s.id === section.id) : -1;
@@ -547,8 +549,8 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
   const nextSection = allSections && curIdx < allSections.length - 1 ? allSections[curIdx + 1] : null;
 
   const goNav = async (target) => {
-    await saveAll();
-    onNavigate(target);
+    const ok = await saveAll();
+    if (ok !== false) onNavigate(target);
   };
 
   const addContent = async () => {
@@ -934,13 +936,14 @@ function CodingTheoryEditor({ row, showMsg, onClose, allRows, onNavigate }) {
     const payload = { language, title, content, keywords: kw, display_order: order };
     if (isNew) {
       const { error } = await supabase.from('coding_theory').insert(payload);
-      if (error) showMsg('추가 실패: ' + error.message);
-      else { showMsg('추가 완료'); onClose(); }
-    } else {
-      const { error } = await supabase.from('coding_theory').update(payload).eq('id', row.id);
-      if (error) showMsg('저장 실패: ' + error.message);
-      else showMsg('저장 완료');
+      if (error) { showMsg('추가 실패: ' + error.message); return false; }
+      showMsg('추가 완료'); onClose();
+      return true;
     }
+    const { error } = await supabase.from('coding_theory').update(payload).eq('id', row.id);
+    if (error) { showMsg('저장 실패: ' + error.message); return false; }
+    showMsg('저장 완료');
+    return true;
   };
 
   const curIdx = allRows ? allRows.findIndex(r => r.id === row?.id) : -1;
@@ -948,8 +951,8 @@ function CodingTheoryEditor({ row, showMsg, onClose, allRows, onNavigate }) {
   const nextRow = allRows && curIdx < allRows.length - 1 ? allRows[curIdx + 1] : null;
 
   const goNav = async (target) => {
-    await save();
-    onNavigate(target);
+    const ok = await save();
+    if (ok !== false) onNavigate(target);
   };
 
   const toggleItem = (idx) => {
@@ -1134,6 +1137,7 @@ function getEditFields(tab) {
       { key: 'image', label: '이미지', type: 'image_picker', folder: 'theoryQuiz' },
       { key: 'bogi_items', label: '보기', type: 'bogi_editor' },
       { key: 'bogi_cols', type: 'hidden' },
+      { key: 'bogi_label_style', type: 'hidden' },
       { key: 'answer', label: '답', type: 'textarea' },
       ...ANSWER_CHECK_FIELDS,
       { key: 'explanation', label: '해설', type: 'textarea' },
@@ -1510,39 +1514,46 @@ function ImagePickerField({ label, fieldKey, folder, data, setData }) {
   );
 }
 
-// <보기> 그리드: 항목을 행으로 추가/삭제 (ㄱ/ㄴ/ㄷ... 라벨은 순서대로 자동 부여).
+// <보기> 항목: 쉼표(,)로 구분해 한 줄로 입력. 라벨 스타일(a,b,c / A,B,C / ㄱ,ㄴ,ㄷ / 가,나,다)은 관리자가 선택.
 // 열 개수(bogi_cols)만 관리자가 지정 — 행 수는 항목 개수/열 개수로 자동 결정(CSS grid가 자동 줄바꿈).
 // 예: 4개에 열 2 → 2행 2열, 열 4 → 1행 4열, 열 1 → 4행 1열.
+const BOGI_LABEL_STYLE_OPTIONS = [
+  { value: 'kr', label: 'ㄱ, ㄴ, ㄷ' },
+  { value: 'ga', label: '가, 나, 다' },
+  { value: 'abc', label: 'a, b, c' },
+  { value: 'ABC', label: 'A, B, C' },
+];
 function BogiField({ label, data, setData }) {
-  const [items, setItems] = useState(() => (Array.isArray(data.bogi_items) && data.bogi_items.length ? data.bogi_items : ['']));
+  const [text, setText] = useState(() => (Array.isArray(data.bogi_items) ? data.bogi_items.join(', ') : ''));
   const cols = data.bogi_cols || 2;
+  const style = data.bogi_label_style || 'kr';
 
-  const commit = (nextItems, nextCols = cols) => {
-    setItems(nextItems);
-    const cleaned = nextItems.filter(v => v.trim());
-    setData({ ...data, bogi_items: cleaned.length ? cleaned : null, bogi_cols: nextCols });
+  const commit = (nextText, nextCols = cols, nextStyle = style) => {
+    setText(nextText);
+    const items = nextText.split(',').map(v => v.trim()).filter(Boolean);
+    setData({ ...data, bogi_items: items.length ? items : null, bogi_cols: nextCols, bogi_label_style: nextStyle });
   };
-  const setItem = (i, v) => { const next = items.map((it, idx) => idx === i ? v : it); commit(next); };
-  const addItem = () => commit([...items, '']);
-  const removeItem = (i) => { const next = items.filter((_, idx) => idx !== i); commit(next.length ? next : ['']); };
+
+  const previewItems = text.split(',').map(v => v.trim()).filter(Boolean);
 
   return (
     <div className="admin-field">
       <label>{label}</label>
-      {items.map((it, i) => (
-        <div key={i} style={{ display: 'flex', gap: 6, marginBottom: 6, alignItems: 'center' }}>
-          <span style={{ width: 20, textAlign: 'center', color: 'var(--text-muted)' }}>{bogiLabel(i)}</span>
-          <input type="text" style={{ flex: 1 }} value={it}
-            onChange={e => setItem(i, e.target.value)} />
-          <button type="button" className="btn-sm btn-delete" onClick={() => removeItem(i)}
-            disabled={items.length === 1}>삭제</button>
+      <textarea rows={2} placeholder="쉼표(,)로 구분해서 입력 (예: 기밀성, 무결성, 가용성)"
+        value={text} onChange={e => commit(e.target.value)} />
+      {previewItems.length > 0 && (
+        <div className="field-hint">
+          {previewItems.map((it, i) => `${bogiLabel(i, style)}. ${it}`).join('  ')}
         </div>
-      ))}
-      <button type="button" className="btn-sm btn-activate" onClick={addItem}>+ 항목 추가</button>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8 }}>
+      )}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+        <span className="field-hint">라벨</span>
+        <select value={style} onChange={e => commit(text, cols, e.target.value)}>
+          {BOGI_LABEL_STYLE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
         <span className="field-hint">열 개수</span>
         <input type="number" min={1} style={{ width: 60 }} value={cols}
-          onChange={e => commit(items, Math.max(1, parseInt(e.target.value) || 1))} />
+          onChange={e => commit(text, Math.max(1, parseInt(e.target.value) || 1))} />
         <span className="field-hint">(행 수는 항목 개수에 맞춰 자동)</span>
       </div>
     </div>
@@ -1642,8 +1653,8 @@ function SimpleForm({ tab, row, theoryList, sectionList, codingTheoryList, filte
   const prevRow = curIdx > 0 ? allRows[curIdx - 1] : null;
   const nextRow = allRows && curIdx >= 0 && curIdx < allRows.length - 1 ? allRows[curIdx + 1] : null;
   const goNav = async (target) => {
-    await onSave(buildPayload());
-    if (onNavigate) onNavigate(target);
+    const ok = await onSave(buildPayload());
+    if (ok !== false && onNavigate) onNavigate(target);
   };
 
   const showProblemPreview = tab === 'coding_quiz' || tab === 'hist_coding_quiz';

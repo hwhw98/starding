@@ -98,10 +98,16 @@ export function checkAnswerCheck(userInput, parsed) {
 }
 
 // ── <보기> 그리드 ──
-// bogi_items(문자열 배열)에 ㄱ/ㄴ/ㄷ... 라벨을 순서대로 붙임. 관리자/학습 화면 공용.
-export const BOGI_LABELS = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
-export function bogiLabel(i) {
-  return BOGI_LABELS[i] || String(i + 1);
+// bogi_items(문자열 배열)에 라벨을 순서대로 붙임. 관리자가 bogi_label_style로 스타일 선택. 관리자/학습 화면 공용.
+export const BOGI_LABEL_STYLES = {
+  kr: ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'],
+  ga: ['가', '나', '다', '라', '마', '바', '사', '아', '자', '차', '카', '타', '파', '하'],
+  abc: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n'],
+  ABC: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N'],
+};
+export function bogiLabel(i, style = 'kr') {
+  const labels = BOGI_LABEL_STYLES[style] || BOGI_LABEL_STYLES.kr;
+  return labels[i] || String(i + 1);
 }
 
 // 학습 페이지에서 빈칸이 여러개(가/나 등)일 때 빈칸별 입력칸 렌더.

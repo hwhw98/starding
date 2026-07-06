@@ -81,6 +81,7 @@ export function DataProvider({ children }) {
           image: row.image || null,
           bogi_items: row.bogi_items || null,
           bogi_cols: row.bogi_cols || null,
+          bogi_label_style: row.bogi_label_style || null,
         }],
       })),
     };
