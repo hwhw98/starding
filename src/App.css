@@ -236,7 +236,7 @@ body {
 
 /* ── 관리자: 이미지 선택 ── */
 .image-picker-current {
-  display: flex; align-items: center; gap: 10px;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
 }
 .image-picker-thumb-current {
   width: 60px; height: 60px; object-fit: cover;

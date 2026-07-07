@@ -1456,11 +1456,63 @@ function FormFields({ fields, data, setData, theoryList, sectionList, codingTheo
   );
 }
 
+// File System Access API(Chrome/Edge 전용)로 public/images 폴더 핸들을 IndexedDB에 저장해 재사용.
+// 최초 1회만 폴더 선택 다이얼로그가 뜨고, 이후엔 저장된 핸들의 권한만 재확인한다.
+const FS_UPLOAD_SUPPORTED = typeof window !== 'undefined' && !!window.showDirectoryPicker;
+const FS_HANDLE_DB = 'admin-fs-handles';
+const FS_HANDLE_STORE = 'handles';
+const FS_HANDLE_KEY = 'public-images-dir';
+
+function openHandleDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(FS_HANDLE_DB, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(FS_HANDLE_STORE);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function getStoredImagesDirHandle() {
+  const db = await openHandleDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(FS_HANDLE_STORE, 'readonly');
+    const req = tx.objectStore(FS_HANDLE_STORE).get(FS_HANDLE_KEY);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function storeImagesDirHandle(handle) {
+  const db = await openHandleDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(FS_HANDLE_STORE, 'readwrite');
+    tx.objectStore(FS_HANDLE_STORE).put(handle, FS_HANDLE_KEY);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+// public/images 폴더(리포 소스 트리) 핸들을 얻는다. 저장된 핸들이 있으면 권한만 재확인, 없으면 새로 선택.
+async function ensureImagesDirHandle() {
+  const stored = await getStoredImagesDirHandle().catch(() => null);
+  if (stored) {
+    const perm = await stored.queryPermission({ mode: 'readwrite' });
+    if (perm === 'granted') return stored;
+    if (perm === 'prompt' && (await stored.requestPermission({ mode: 'readwrite' })) === 'granted') return stored;
+  }
+  const handle = await window.showDirectoryPicker({ id: 'public-images', mode: 'readwrite' });
+  await storeImagesDirHandle(handle);
+  return handle;
+}
+
 // 이미지 선택: public/images/{folder} 안의 파일 목록(manifest.json)을 썸네일 그리드로 보여주고 고르면 연결.
+// "업로드" 버튼은 File System Access API로 데스크탑 파일을 골라 곧바로 public/images/{folder}에 저장한다
+// (개발 서버 로컬 실행 중에만 의미 있음 — 배포된 사이트는 자체 파일시스템에 쓸 수 없어 Chrome/Edge 개발 환경 전용 기능).
 let imageManifestCache = null;
 function ImagePickerField({ label, fieldKey, folder, data, setData }) {
   const [open, setOpen] = useState(false);
   const [manifest, setManifest] = useState(imageManifestCache);
+  const [addedFiles, setAddedFiles] = useState([]);
+  const [uploading, setUploading] = useState(false);
+  const [uploadErr, setUploadErr] = useState('');
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     if (open && !manifest) {
@@ -1471,21 +1523,61 @@ function ImagePickerField({ label, fieldKey, folder, data, setData }) {
     }
   }, [open, manifest]);
 
-  const files = (manifest && manifest[folder]) || [];
+  const manifestFiles = (manifest && manifest[folder]) || [];
+  const files = [...manifestFiles, ...addedFiles.filter(f => !manifestFiles.includes(f))];
   const current = data[fieldKey] || '';
+
+  const handleUploadClick = () => {
+    if (!FS_UPLOAD_SUPPORTED) {
+      setUploadErr('이 브라우저는 업로드를 지원하지 않아요. Chrome/Edge를 사용하거나 파일을 직접 public/images 폴더에 넣어주세요.');
+      return;
+    }
+    setUploadErr('');
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploading(true);
+    setUploadErr('');
+    try {
+      const rootHandle = await ensureImagesDirHandle();
+      const folderHandle = await rootHandle.getDirectoryHandle(folder, { create: true });
+      const safeName = file.name.replace(/[^\w.\-가-힣]/g, '_');
+      const fname = `${Date.now()}_${safeName}`;
+      const fileHandle = await folderHandle.getFileHandle(fname, { create: true });
+      const writable = await fileHandle.createWritable();
+      await writable.write(file);
+      await writable.close();
+      setAddedFiles(prev => [...prev, fname]);
+      setData({ ...data, [fieldKey]: `/images/${folder}/${fname}` });
+      setOpen(false);
+    } catch (err) {
+      if (err?.name !== 'AbortError') setUploadErr('업로드 실패: ' + err.message);
+    } finally {
+      setUploading(false);
+    }
+  };
 
   return (
     <div className="admin-field">
       <label>{label}</label>
+      <input type="file" accept="image/*" ref={fileInputRef} style={{ display: 'none' }} onChange={handleFileChange} />
       <div className="image-picker-current">
         {current
           ? <img src={current} alt="" className="image-picker-thumb-current" />
           : <span className="field-hint">선택 안 됨</span>}
         <button type="button" onClick={() => setOpen(true)}>이미지 선택</button>
+        <button type="button" onClick={handleUploadClick} disabled={uploading}>
+          {uploading ? '업로드 중...' : '이미지 업로드'}
+        </button>
         {current && (
           <button type="button" onClick={() => setData({ ...data, [fieldKey]: null })}>제거</button>
         )}
       </div>
+      {uploadErr && <div className="field-hint" style={{ color: 'var(--danger, #d33)' }}>{uploadErr}</div>}
       {open && (
         <div className="image-picker-overlay" onClick={() => setOpen(false)}>
           <div className="image-picker-panel" onClick={e => e.stopPropagation()}>
