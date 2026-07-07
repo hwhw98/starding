@@ -150,7 +150,7 @@ export function ProblemCard({ problem, index, stateId, problemStates, onStateCha
         </div>
       )}
 
-      <div className="dk-answer-row">
+      <div className={`dk-answer-row ${isMultiBlank ? 'dk-answer-row-stacked' : ''}`}>
         {isMultiBlank ? (
           <AnswerBlanks blanks={answerCheck.blanks} values={blankInputs}
             inputClass={isCorrect === true ? 'dk-input-ok' : isCorrect === false ? 'dk-input-fail' : ''}
@@ -174,15 +174,17 @@ export function ProblemCard({ problem, index, stateId, problemStates, onStateCha
             rows={1}
           />
         )}
-        <button className="dk-btn-show-answer" onClick={() => setShowAnswer(!showAnswer)}>
-          {showAnswer ? '숨기기' : '정답'}
-        </button>
-        {problem.explanation && (
-          <button className="dk-btn-explanation" onClick={() => setShowExplanation(!showExplanation)}>
-            {showExplanation ? '숨기기' : '해설'}
+        <div className="dk-answer-actions">
+          <button className="dk-btn-show-answer" onClick={() => setShowAnswer(!showAnswer)}>
+            {showAnswer ? '숨기기' : '정답'}
           </button>
-        )}
-        <button className="dk-btn-check" onClick={handleCheck}>확인</button>
+          {problem.explanation && (
+            <button className="dk-btn-explanation" onClick={() => setShowExplanation(!showExplanation)}>
+              {showExplanation ? '숨기기' : '해설'}
+            </button>
+          )}
+          <button className="dk-btn-check" onClick={handleCheck}>확인</button>
+        </div>
       </div>
 
       {isCorrect === true && <div className="dk-result dk-result-ok">정답입니다!</div>}

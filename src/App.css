@@ -2234,6 +2234,23 @@ body {
   margin-bottom: 4px;
 }
 
+.dk-answer-actions {
+  display: flex;
+  gap: 8px;
+  flex: 0 0 auto;
+  align-self: flex-start;
+}
+
+/* 빈칸이 여러개(가/나 등)일 땐 입력칸 목록 아래에 버튼을 두어, 버튼이 입력칸 목록 높이만큼 길게 늘어나지 않게 함 */
+.dk-answer-row-stacked {
+  flex-direction: column;
+  align-items: stretch;
+}
+.dk-answer-row-stacked .dk-answer-actions {
+  justify-content: flex-end;
+  align-self: flex-end;
+}
+
 .dk-answer-input {
   flex: 1;
   padding: 7px 10px;
@@ -2774,7 +2791,8 @@ body {
     padding: 6px 8px;
     font-size: 13px;
   }
-  .dk-answer-row > button {
+  .dk-answer-row > button,
+  .dk-answer-actions > button {
     flex: 0 0 auto;
     padding: 6px 8px;
     font-size: 12px;

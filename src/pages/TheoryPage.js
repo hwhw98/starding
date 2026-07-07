@@ -262,7 +262,7 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
           <span className="dk-explanation-label">해설</span> {question.explanation || '해설 없음'}
         </div>
       )*/}
-      <div className="dk-answer-row">
+      <div className={`dk-answer-row ${isMultiBlank ? 'dk-answer-row-stacked' : ''}`}>
         {isMC ? null : isMultiBlank ? (
           <AnswerBlanks blanks={answerCheck.blanks} values={blankInputs}
             inputClass={isCorrect === true ? 'dk-input-ok' : isCorrect === false ? 'dk-input-fail' : ''}
@@ -276,13 +276,15 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
             rows={1}
           />
         )}
-        <button className="dk-btn-show-answer" onClick={() => setShowAnswer(!showAnswer)}>
-          {showAnswer ? '숨기기' : '정답'}
-        </button>
-        {/*<button className="dk-btn-explanation" onClick={() => setShowExplanation(!showExplanation)}>
-          {showExplanation ? '숨기기' : '해설'}
-        </button>*/}
-        <button className="dk-btn-check" onClick={handleCheck}>확인</button>
+        <div className="dk-answer-actions">
+          <button className="dk-btn-show-answer" onClick={() => setShowAnswer(!showAnswer)}>
+            {showAnswer ? '숨기기' : '정답'}
+          </button>
+          {/*<button className="dk-btn-explanation" onClick={() => setShowExplanation(!showExplanation)}>
+            {showExplanation ? '숨기기' : '해설'}
+          </button>*/}
+          <button className="dk-btn-check" onClick={handleCheck}>확인</button>
+        </div>
       </div>
       {isCorrect === true && <div className="dk-result dk-result-ok">정답입니다!</div>}
       {isCorrect === false && <div className="dk-result dk-result-fail">오답!</div>}
@@ -335,7 +337,7 @@ function ConceptCard({ concept, number, problemStates, onStateChange, userAnswer
         {currentState === 'wrong' && <span className="dk-badge dk-badge-fail">오답</span>}
       </div>
       <div className="dk-quiz-question">{concept.question}</div>
-      <div className="dk-answer-row">
+      <div className={`dk-answer-row ${isMultiBlank ? 'dk-answer-row-stacked' : ''}`}>
         {isMultiBlank ? (
           <AnswerBlanks blanks={answerCheck.blanks} values={blankInputs}
             inputClass={isCorrect === true ? 'dk-input-ok' : isCorrect === false ? 'dk-input-fail' : ''}
@@ -345,8 +347,10 @@ function ConceptCard({ concept, number, problemStates, onStateChange, userAnswer
             placeholder="정답을 입력하세요"
             value={userInput} onChange={e => { setUserInput(e.target.value); if (isCorrect !== null) setIsCorrect(null); }} />
         )}
-        <button className="dk-btn-show-answer" onClick={() => setShowAnswer(!showAnswer)}>정답</button>
-        <button className="dk-btn-check" onClick={handleCheck}>확인</button>
+        <div className="dk-answer-actions">
+          <button className="dk-btn-show-answer" onClick={() => setShowAnswer(!showAnswer)}>정답</button>
+          <button className="dk-btn-check" onClick={handleCheck}>확인</button>
+        </div>
       </div>
       {showAnswer && (
         <div className="dk-answer-reveal">

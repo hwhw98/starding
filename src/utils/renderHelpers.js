@@ -74,7 +74,7 @@ export function parseAnswerCheck(row) {
   const blanks = entries.map(({ header, check }) => {
     const parts = check.split(/[,，、]+/).map(w => w.trim()).filter(Boolean);
     return mode === 'sentence'
-      ? { header, words: parts }
+      ? { header, words: parts.map(expandAnswerPattern) }
       : { header, variants: parts.flatMap(expandAnswerPattern) };
   });
   return { mode, blanks };
@@ -82,11 +82,13 @@ export function parseAnswerCheck(row) {
 
 const normalizeLoose = (s) => (s || '').replace(/\s/g, '').toLowerCase();
 
-// 빈칸 하나 채점: sentence=단어 전부 포함(AND), multi=변형 중 하나와 정확히 일치(OR)
+// 빈칸 하나 채점: sentence=단어 그룹 전부 포함(AND, 그룹 내 변형 중 하나라도 포함되면 OK), multi=변형 중 하나와 정확히 일치(OR)
+// 그룹(a|b)은 항상 "생략 가능"이라 빈 문자열도 변형에 섞여 나오는데, sentence 모드는 부분포함(includes) 검사라
+// 빈 변형을 그대로 두면 그 단어가 있으나 마나 한 조건이 돼버림 → sentence 모드에서만 빈 변형은 제외.
 function gradeBlank(input, blank, mode) {
   const u = normalizeLoose(input);
   if (!u) return false;
-  if (mode === 'sentence') return blank.words.every(w => u.includes(normalizeLoose(w)));
+  if (mode === 'sentence') return blank.words.every(variants => variants.some(v => v && u.includes(normalizeLoose(v))));
   return blank.variants.some(v => normalizeLoose(v) === u);
 }
 
