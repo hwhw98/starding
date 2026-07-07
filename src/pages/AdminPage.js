@@ -1471,87 +1471,41 @@ function FormFields({ fields, data, setData, theoryList, sectionList, codingTheo
   );
 }
 
-// File System Access API(Chrome/Edge 전용)로 public/images 폴더 핸들을 IndexedDB에 저장해 재사용.
-// 최초 1회만 폴더 선택 다이얼로그가 뜨고, 이후엔 저장된 핸들의 권한만 재확인한다.
-const FS_UPLOAD_SUPPORTED = typeof window !== 'undefined' && !!window.showDirectoryPicker;
-const FS_HANDLE_DB = 'admin-fs-handles';
-const FS_HANDLE_STORE = 'handles';
-const FS_HANDLE_KEY = 'public-images-dir';
-
-function openHandleDB() {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(FS_HANDLE_DB, 1);
-    req.onupgradeneeded = () => req.result.createObjectStore(FS_HANDLE_STORE);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-async function getStoredImagesDirHandle() {
-  const db = await openHandleDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(FS_HANDLE_STORE, 'readonly');
-    const req = tx.objectStore(FS_HANDLE_STORE).get(FS_HANDLE_KEY);
-    req.onsuccess = () => resolve(req.result || null);
-    req.onerror = () => reject(req.error);
-  });
-}
-async function storeImagesDirHandle(handle) {
-  const db = await openHandleDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(FS_HANDLE_STORE, 'readwrite');
-    tx.objectStore(FS_HANDLE_STORE).put(handle, FS_HANDLE_KEY);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-}
-const sanitizeFileName = (name) => name.replace(/[^\w.\-가-힣]/g, '_');
-
-// fname이 이미 폴더 안에 있으면 true (덮어쓰기 확인용).
-async function fileExistsInDir(folderHandle, fname) {
-  try {
-    await folderHandle.getFileHandle(fname, { create: false });
-    return true;
-  } catch {
-    return false;
-  }
-}
-async function writeFileToImagesDir(rootHandle, folder, file, fname) {
-  const folderHandle = await rootHandle.getDirectoryHandle(folder, { create: true });
-  if (await fileExistsInDir(folderHandle, fname)) {
-    if (!window.confirm(`"${fname}" 파일이 이미 있어요. 덮어쓸까요?`)) {
-      throw new Error('CANCELLED');
-    }
-  }
-  const fileHandle = await folderHandle.getFileHandle(fname, { create: true });
-  const writable = await fileHandle.createWritable();
-  await writable.write(file);
-  await writable.close();
-  return fname;
-}
-
-// 이미지 선택: public/images/{folder} 안의 파일 목록(manifest.json)을 썸네일 그리드로 보여주고 고르면 연결.
-// "업로드" 버튼은 File System Access API로 데스크탑 파일을 골라 곧바로 public/images/{folder}에 저장한다
-// (개발 서버 로컬 실행 중에만 의미 있음 — 배포된 사이트는 자체 파일시스템에 쓸 수 없어 Chrome/Edge 개발 환경 전용 기능).
-let imageManifestCache = null;
-// 폴더별로 이번 페이지 세션(새로고침 전까지) 중 업로드한 파일명. manifest.json은 서버 재시작/재빌드 전엔
-// 갱신되지 않으므로, 다른 문제 편집 화면으로 넘어갔다 와도 방금 올린 이미지가 선택 목록에 보이도록
-// 컴포넌트 인스턴스가 아니라 모듈 스코프에 저장해 모든 ImagePickerField가 공유한다.
-const addedImagesCache = {};
+// 문제 이미지는 Supabase Storage(quiz-images 버킷)에 올린다. 브라우저 로컬 파일시스템에 전혀 의존하지
+// 않으므로 로컬 개발 서버든 배포된 Vercel 사이트든 관리자가 파일만 고르면 그 즉시 CDN에 반영되고,
+// DB의 image 칼럼에는 Storage의 공개 URL이 그대로 저장된다 (git commit/배포 불필요).
+// 버킷/정책은 최초 1회 recovery/add_quiz_images_storage_bucket.sql을 Supabase SQL Editor에서 실행해야 함.
+const IMAGE_BUCKET = 'quiz-images';
 // scripts/generateImageManifest.js의 FOLDERS와 동일한 목록 — 관리자가 문제 유형과 무관하게 원하는 폴더를 고를 수 있게 함.
 const IMAGE_FOLDER_OPTIONS = [
   { value: 'theoryQuiz', label: '이론 (theoryQuiz)' },
   { value: 'hist', label: '기출코딩 (hist)' },
 ];
+const sanitizeFileName = (name) => name.replace(/[^\w.\-가-힣]/g, '_');
+
+async function uploadQuizImage(folder, fname, file) {
+  const path = `${folder}/${fname}`;
+  let { error } = await supabase.storage.from(IMAGE_BUCKET).upload(path, file, { cacheControl: '3600', upsert: false });
+  if (error && /exists|duplicate/i.test(error.message)) {
+    if (!window.confirm(`"${fname}" 파일이 이미 있어요. 덮어쓸까요?`)) throw new Error('CANCELLED');
+    ({ error } = await supabase.storage.from(IMAGE_BUCKET).upload(path, file, { cacheControl: '3600', upsert: true }));
+  }
+  if (error) throw error;
+  return supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+// 이미지 선택: public/images/{folder} 안의 기존 정적 파일(manifest.json 기준) + Storage에 올라온 파일을
+// 합쳐서 썸네일 그리드로 보여주고 고르면 연결한다.
+let imageManifestCache = null;
 function ImagePickerField({ label, fieldKey, folder, data, setData }) {
   const [open, setOpen] = useState(false);
   const [manifest, setManifest] = useState(imageManifestCache);
   const [activeFolder, setActiveFolder] = useState(folder);
-  const [addedFiles, setAddedFiles] = useState(() => addedImagesCache[activeFolder] || []);
+  const [storageFiles, setStorageFiles] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [uploadErr, setUploadErr] = useState('');
   const [pendingFile, setPendingFile] = useState(null);
   const [pendingName, setPendingName] = useState('');
-  const [connectedFolderName, setConnectedFolderName] = useState(null);
   const fileInputRef = useRef(null);
 
   useEffect(() => {
@@ -1563,28 +1517,26 @@ function ImagePickerField({ label, fieldKey, folder, data, setData }) {
     }
   }, [open, manifest]);
 
-  // 어떤 폴더가 연결돼 있는지 화면에 보여줘서, 엉뚱한 폴더를 골랐을 때 업로드 전에 바로 알아챌 수 있게 함
-  // (handle.name은 최하위 폴더명만 나옴 — 브라우저 보안상 전체 경로는 알 수 없음. "images"가 아니면 잘못 고른 것).
   useEffect(() => {
-    getStoredImagesDirHandle().then(h => setConnectedFolderName(h ? h.name : null)).catch(() => setConnectedFolderName(null));
-  }, []);
-
-  const selectFolder = (f) => { setActiveFolder(f); setAddedFiles(addedImagesCache[f] || []); };
+    if (!open) return;
+    supabase.storage.from(IMAGE_BUCKET).list(activeFolder, { sortBy: { column: 'created_at', order: 'desc' } })
+      .then(({ data }) => setStorageFiles((data || []).map(f => f.name)))
+      .catch(() => setStorageFiles([]));
+  }, [open, activeFolder]);
 
   const manifestFiles = (manifest && manifest[activeFolder]) || [];
-  const files = [...manifestFiles, ...addedFiles.filter(f => !manifestFiles.includes(f))];
+  const entries = [
+    ...manifestFiles.map(fname => ({ fname, path: `/images/${activeFolder}/${fname}` })),
+    ...storageFiles.map(fname => ({
+      fname,
+      path: supabase.storage.from(IMAGE_BUCKET).getPublicUrl(`${activeFolder}/${fname}`).data.publicUrl,
+    })),
+  ];
   const current = data[fieldKey] || '';
 
-  const handleUploadClick = () => {
-    if (!FS_UPLOAD_SUPPORTED) {
-      setUploadErr('이 브라우저는 업로드를 지원하지 않아요. Chrome/Edge를 사용하거나 파일을 직접 public/images 폴더에 넣어주세요.');
-      return;
-    }
-    setUploadErr('');
-    fileInputRef.current?.click();
-  };
+  const handleUploadClick = () => { setUploadErr(''); fileInputRef.current?.click(); };
 
-  // 파일만 골라두고 아직 쓰지 않음 — 파일명을 확인/수정하고 "저장" 버튼을 직접 눌러야 실제로 기록된다.
+  // 파일만 골라두고 아직 올리지 않음 — 파일명을 확인/수정하고 "업로드" 버튼을 직접 눌러야 실제로 올라간다.
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -1594,50 +1546,22 @@ function ImagePickerField({ label, fieldKey, folder, data, setData }) {
     setPendingName(sanitizeFileName(file.name));
   };
 
-  // "이 폴더에 저장" 클릭 = 사용자 제스처. showDirectoryPicker/requestPermission은 반드시 이 안에서
-  // (다른 네이티브 다이얼로그 없이) 곧바로 호출해야 "Must be handling a user gesture" 오류가 안 난다.
   const handleConfirmSave = async () => {
     const fname = pendingName.trim();
     if (!fname) { setUploadErr('파일명을 입력해주세요.'); return; }
     setUploading(true);
     setUploadErr('');
     try {
-      const stored = await getStoredImagesDirHandle().catch(() => null);
-      let rootHandle = stored;
-      if (rootHandle) {
-        const perm = await rootHandle.queryPermission({ mode: 'readwrite' });
-        if (perm !== 'granted' && (await rootHandle.requestPermission({ mode: 'readwrite' })) !== 'granted') {
-          rootHandle = null;
-        }
-      }
-      if (!rootHandle) {
-        rootHandle = await window.showDirectoryPicker({ id: 'public-images', mode: 'readwrite' });
-        await storeImagesDirHandle(rootHandle);
-      }
-      setConnectedFolderName(rootHandle.name);
-      await writeFileToImagesDir(rootHandle, activeFolder, pendingFile, fname);
-      const nextForFolder = [...(addedImagesCache[activeFolder] || []), fname];
-      addedImagesCache[activeFolder] = nextForFolder;
-      setAddedFiles(nextForFolder);
-      setData({ ...data, [fieldKey]: `/images/${activeFolder}/${fname}` });
+      const url = await uploadQuizImage(activeFolder, fname, pendingFile);
+      setStorageFiles(prev => [fname, ...prev.filter(f => f !== fname)]);
+      setData({ ...data, [fieldKey]: url });
       setOpen(false);
       setPendingFile(null);
       setPendingName('');
     } catch (err) {
-      if (err?.message !== 'CANCELLED' && err?.name !== 'AbortError') setUploadErr('업로드 실패: ' + err.message);
+      if (err?.message !== 'CANCELLED') setUploadErr('업로드 실패: ' + err.message);
     } finally {
       setUploading(false);
-    }
-  };
-
-  const handleChangeFolder = async () => {
-    setUploadErr('');
-    try {
-      const handle = await window.showDirectoryPicker({ id: 'public-images', mode: 'readwrite' });
-      await storeImagesDirHandle(handle);
-      setConnectedFolderName(handle.name);
-    } catch (err) {
-      if (err?.name !== 'AbortError') setUploadErr('폴더 선택 실패: ' + err.message);
     }
   };
 
@@ -1649,7 +1573,7 @@ function ImagePickerField({ label, fieldKey, folder, data, setData }) {
         {current
           ? <img src={current} alt="" className="image-picker-thumb-current" />
           : <span className="field-hint">선택 안 됨</span>}
-        <select value={activeFolder} onChange={e => selectFolder(e.target.value)}>
+        <select value={activeFolder} onChange={e => setActiveFolder(e.target.value)}>
           {IMAGE_FOLDER_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
         <button type="button" onClick={() => setOpen(true)}>이미지 선택</button>
@@ -1660,19 +1584,12 @@ function ImagePickerField({ label, fieldKey, folder, data, setData }) {
           <button type="button" onClick={() => setData({ ...data, [fieldKey]: null })}>제거</button>
         )}
       </div>
-      {FS_UPLOAD_SUPPORTED && (
-        <div className="field-hint">
-          연결된 폴더: <b>{connectedFolderName || '없음'}</b>
-          {connectedFolderName && connectedFolderName !== 'images' && ' — "images" 폴더가 아니면 잘못 고른 폴더예요.'}
-          {' '}<button type="button" className="btn-sm" onClick={handleChangeFolder}>폴더 선택/변경</button>
-        </div>
-      )}
       {pendingFile && (
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 6, flexWrap: 'wrap' }}>
           <input type="text" style={{ flex: 1, minWidth: 160 }} value={pendingName}
             onChange={e => setPendingName(sanitizeFileName(e.target.value))} placeholder="저장할 파일명" />
           <button type="button" className="btn-activate" onClick={handleConfirmSave} disabled={uploading}>
-            {uploading ? '저장 중...' : '이 폴더에 저장'}
+            {uploading ? '업로드 중...' : '업로드'}
           </button>
           <button type="button" onClick={() => { setPendingFile(null); setPendingName(''); }} disabled={uploading}>취소</button>
         </div>
@@ -1682,22 +1599,19 @@ function ImagePickerField({ label, fieldKey, folder, data, setData }) {
         <div className="image-picker-overlay" onClick={() => setOpen(false)}>
           <div className="image-picker-panel" onClick={e => e.stopPropagation()}>
             <div className="image-picker-panel-header">
-              <span>{activeFolder} 이미지 선택 ({files.length}개)</span>
+              <span>{activeFolder} 이미지 선택 ({entries.length}개)</span>
               <button type="button" className="content-search-close" onClick={() => setOpen(false)}>닫기</button>
             </div>
             <div className="image-picker-grid">
-              {files.map(fname => {
-                const path = `/images/${activeFolder}/${fname}`;
-                return (
-                  <div key={fname}
-                    className={`image-picker-item ${current === path ? 'selected' : ''}`}
-                    onClick={() => { setData({ ...data, [fieldKey]: path }); setOpen(false); }}>
-                    <img src={path} alt={fname} />
-                    <span>{fname}</span>
-                  </div>
-                );
-              })}
-              {manifest && files.length === 0 && <div className="field-hint">이미지 없음</div>}
+              {entries.map(({ fname, path }) => (
+                <div key={fname}
+                  className={`image-picker-item ${current === path ? 'selected' : ''}`}
+                  onClick={() => { setData({ ...data, [fieldKey]: path }); setOpen(false); }}>
+                  <img src={path} alt={fname} />
+                  <span>{fname}</span>
+                </div>
+              ))}
+              {manifest && entries.length === 0 && <div className="field-hint">이미지 없음</div>}
             </div>
           </div>
         </div>
