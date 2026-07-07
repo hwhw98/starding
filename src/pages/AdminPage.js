@@ -1539,10 +1539,20 @@ async function writeFileToImagesDir(rootHandle, folder, file) {
 // "업로드" 버튼은 File System Access API로 데스크탑 파일을 골라 곧바로 public/images/{folder}에 저장한다
 // (개발 서버 로컬 실행 중에만 의미 있음 — 배포된 사이트는 자체 파일시스템에 쓸 수 없어 Chrome/Edge 개발 환경 전용 기능).
 let imageManifestCache = null;
+// 폴더별로 이번 페이지 세션(새로고침 전까지) 중 업로드한 파일명. manifest.json은 서버 재시작/재빌드 전엔
+// 갱신되지 않으므로, 다른 문제 편집 화면으로 넘어갔다 와도 방금 올린 이미지가 선택 목록에 보이도록
+// 컴포넌트 인스턴스가 아니라 모듈 스코프에 저장해 모든 ImagePickerField가 공유한다.
+const addedImagesCache = {};
+// scripts/generateImageManifest.js의 FOLDERS와 동일한 목록 — 관리자가 문제 유형과 무관하게 원하는 폴더를 고를 수 있게 함.
+const IMAGE_FOLDER_OPTIONS = [
+  { value: 'theoryQuiz', label: '이론 (theoryQuiz)' },
+  { value: 'hist', label: '기출코딩 (hist)' },
+];
 function ImagePickerField({ label, fieldKey, folder, data, setData }) {
   const [open, setOpen] = useState(false);
   const [manifest, setManifest] = useState(imageManifestCache);
-  const [addedFiles, setAddedFiles] = useState([]);
+  const [activeFolder, setActiveFolder] = useState(folder);
+  const [addedFiles, setAddedFiles] = useState(() => addedImagesCache[activeFolder] || []);
   const [uploading, setUploading] = useState(false);
   const [uploadErr, setUploadErr] = useState('');
   const [pendingFile, setPendingFile] = useState(null);
@@ -1557,14 +1567,18 @@ function ImagePickerField({ label, fieldKey, folder, data, setData }) {
     }
   }, [open, manifest]);
 
-  const manifestFiles = (manifest && manifest[folder]) || [];
+  const selectFolder = (f) => { setActiveFolder(f); setAddedFiles(addedImagesCache[f] || []); };
+
+  const manifestFiles = (manifest && manifest[activeFolder]) || [];
   const files = [...manifestFiles, ...addedFiles.filter(f => !manifestFiles.includes(f))];
   const current = data[fieldKey] || '';
 
   const finishUpload = async (rootHandle, file) => {
-    const fname = await writeFileToImagesDir(rootHandle, folder, file);
-    setAddedFiles(prev => [...prev, fname]);
-    setData({ ...data, [fieldKey]: `/images/${folder}/${fname}` });
+    const fname = await writeFileToImagesDir(rootHandle, activeFolder, file);
+    const nextForFolder = [...(addedImagesCache[activeFolder] || []), fname];
+    addedImagesCache[activeFolder] = nextForFolder;
+    setAddedFiles(nextForFolder);
+    setData({ ...data, [fieldKey]: `/images/${activeFolder}/${fname}` });
     setOpen(false);
     setPendingFile(null);
   };
@@ -1620,6 +1634,9 @@ function ImagePickerField({ label, fieldKey, folder, data, setData }) {
         {current
           ? <img src={current} alt="" className="image-picker-thumb-current" />
           : <span className="field-hint">선택 안 됨</span>}
+        <select value={activeFolder} onChange={e => selectFolder(e.target.value)}>
+          {IMAGE_FOLDER_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
         <button type="button" onClick={() => setOpen(true)}>이미지 선택</button>
         <button type="button" onClick={handleUploadClick} disabled={uploading}>
           {uploading ? '업로드 중...' : '이미지 업로드'}
@@ -1638,12 +1655,12 @@ function ImagePickerField({ label, fieldKey, folder, data, setData }) {
         <div className="image-picker-overlay" onClick={() => setOpen(false)}>
           <div className="image-picker-panel" onClick={e => e.stopPropagation()}>
             <div className="image-picker-panel-header">
-              <span>{folder} 이미지 선택 ({files.length}개)</span>
+              <span>{activeFolder} 이미지 선택 ({files.length}개)</span>
               <button type="button" className="content-search-close" onClick={() => setOpen(false)}>닫기</button>
             </div>
             <div className="image-picker-grid">
               {files.map(fname => {
-                const path = `/images/${folder}/${fname}`;
+                const path = `/images/${activeFolder}/${fname}`;
                 return (
                   <div key={fname}
                     className={`image-picker-item ${current === path ? 'selected' : ''}`}
