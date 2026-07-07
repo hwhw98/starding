@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useData } from '../DataContext';
 import { ProblemCard, renderCodingTheory } from './CodingPage';
-import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, parseAnswerCheck, checkAnswerCheck, AnswerBlanks, autoCloseTags, INLINE_TAG_PATTERN, bogiLabel } from '../utils/renderHelpers';
+import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, parseAnswerCheck, checkAnswerCheck, AnswerBlanks, autoCloseTags, INLINE_TAG_PATTERN, bogiLabel, choiceLabel } from '../utils/renderHelpers';
 import SubscribeLockOverlay from '../components/SubscribeLockOverlay';
 
 const INLINE_SPLIT_RE = new RegExp(`(\\*\\*[^*]+\\*\\*|\`[^\`]+\`|${INLINE_TAG_PATTERN})`, 'g');
@@ -29,6 +29,16 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
   const isMultiBlank = !!answerCheck && answerCheck.blanks.length > 1;
   const [blankInputs, setBlankInputs] = useState(() =>
     isMultiBlank ? loadBlankInputs((userAnswers && userAnswers[stateId]) || '', answerCheck.blanks.length) : []);
+
+  const isMC = question.question_type === 'multiple_choice' && Array.isArray(question.choices) && question.choices.length > 0;
+  const [selectedChoices, setSelectedChoices] = useState(() => {
+    if (!isMC) return new Set();
+    try {
+      const saved = userAnswers && userAnswers[stateId];
+      const arr = saved ? JSON.parse(saved) : [];
+      return Array.isArray(arr) ? new Set(arr) : new Set();
+    } catch { return new Set(); }
+  });
 
   const normalize = (s) => s.replace(/[\s,./→·:()]/g, '').toLowerCase();
 
@@ -131,6 +141,14 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
 
   const handleCheck = () => {
     if (isCorrect !== null) { setIsCorrect(null); return; }
+    if (isMC) {
+      if (selectedChoices.size === 0) return;
+      const correctSet = new Set(question.choices.map((c, i) => i).filter(i => question.choices[i].correct));
+      const correct = selectedChoices.size === correctSet.size && [...selectedChoices].every(i => correctSet.has(i));
+      setIsCorrect(correct);
+      onStateChange(stateId, correct ? 'correct' : 'wrong');
+      return;
+    }
     if (answerCheck) {
       const correct = checkAnswerCheck(isMultiBlank ? blankInputs : userAnswer, answerCheck);
       setIsCorrect(correct);
@@ -185,6 +203,32 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
           </div>
         </div>
       )}
+      {isMC && (
+        <div className="dk-mc-choices">
+          {question.choices.map((c, i) => {
+            const sel = selectedChoices.has(i);
+            let cls = 'dk-mc-choice';
+            if (sel) cls += ' dk-mc-selected';
+            if (isCorrect !== null) {
+              if (c.correct) cls += ' dk-mc-correct';
+              else if (sel) cls += ' dk-mc-wrong';
+            }
+            return (
+              <div key={i} className={cls}
+                onClick={() => {
+                  if (isCorrect !== null) return;
+                  const next = new Set(selectedChoices);
+                  if (next.has(i)) next.delete(i); else next.add(i);
+                  setSelectedChoices(next);
+                  if (saveUserAnswer) saveUserAnswer(stateId, JSON.stringify([...next]));
+                }}>
+                <span className="dk-mc-num">{choiceLabel(i)}</span>
+                <span className="dk-mc-text">{c.text}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
       {question.tables && question.tables.map((tbl, ti) => {
         const colCount = tbl.headers.length || Math.max(...tbl.rows.map(r => r.length));
         return (
@@ -207,7 +251,9 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
         <div className="dk-answer-reveal">
           <div className="dk-answer-label">정답</div>
           <div className="dk-answer-text">
-            {multiWords ? `포함 단어(모두 포함 시 정답): ${multiWords.join(', ')}` : question.answer}
+            {isMC
+              ? question.choices.map((c, i) => ({ ...c, num: choiceLabel(i) })).filter(c => c.correct).map(c => `${c.num} ${c.text}`).join(', ')
+              : multiWords ? `포함 단어(모두 포함 시 정답): ${multiWords.join(', ')}` : question.answer}
           </div>
         </div>
       )}
@@ -217,7 +263,7 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
         </div>
       )*/}
       <div className="dk-answer-row">
-        {isMultiBlank ? (
+        {isMC ? null : isMultiBlank ? (
           <AnswerBlanks blanks={answerCheck.blanks} values={blankInputs}
             inputClass={isCorrect === true ? 'dk-input-ok' : isCorrect === false ? 'dk-input-fail' : ''}
             onChange={(n) => { setBlankInputs(n); if (saveUserAnswer) saveUserAnswer(stateId, JSON.stringify(n)); if (isCorrect !== null) setIsCorrect(null); }} />

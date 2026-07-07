@@ -2192,6 +2192,41 @@ body {
   margin-bottom: 6px;
 }
 
+/* 객관식 선택지 */
+.dk-mc-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0;
+}
+.dk-mc-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  background: var(--bg-base);
+  transition: border-color 0.2s, background 0.2s;
+}
+.dk-mc-choice:hover { border-color: var(--accent); }
+.dk-mc-num { font-weight: 700; color: var(--text-secondary); }
+.dk-mc-selected {
+  border-color: var(--accent);
+  background: rgba(6, 182, 212, 0.08);
+}
+.dk-mc-correct {
+  border-color: var(--color-correct-solid);
+  background: rgba(34, 197, 94, 0.1);
+  color: var(--color-correct);
+}
+.dk-mc-wrong {
+  border-color: var(--color-wrong-solid);
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--color-wrong);
+}
+
 /* Answer row */
 .dk-answer-row {
   display: flex;

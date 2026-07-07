@@ -111,6 +111,12 @@ export function bogiLabel(i, style = 'kr') {
   return labels[i] || String(i + 1);
 }
 
+// 객관식 선택지 번호(①②③...). 관리자 선택지 편집기/학습 화면 공용.
+export const CIRCLE_NUMS = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
+export function choiceLabel(i) {
+  return CIRCLE_NUMS[i] || String(i + 1);
+}
+
 // 학습 페이지에서 빈칸이 여러개(가/나 등)일 때 빈칸별 입력칸 렌더.
 // values: 문자열 배열(빈칸별 입력), onChange(nextArr) 로 갱신.
 export function AnswerBlanks({ blanks, values, onChange, inputClass = '' }) {

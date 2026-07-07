@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../config/supabaseClient';
-import { highlightKeywords, autoCloseTags, INLINE_TAG_PATTERN, bogiLabel } from '../utils/renderHelpers';
+import { highlightKeywords, autoCloseTags, INLINE_TAG_PATTERN, bogiLabel, CIRCLE_NUMS } from '../utils/renderHelpers';
 import { ProblemCard } from './CodingPage';
 import AdminGlobalSearch from '../components/AdminGlobalSearch';
 import AdminActivityDashboard from '../components/AdminActivityDashboard';
@@ -1134,10 +1134,12 @@ function getEditFields(tab) {
     ],
     theory_quiz: [
       { key: 'question', label: '문제', type: 'textarea' },
+      { key: 'question_type', label: '문제유형', type: 'question_type_select' },
       { key: 'image', label: '이미지', type: 'image_picker', folder: 'theoryQuiz' },
       { key: 'bogi_items', label: '보기', type: 'bogi_editor' },
       { key: 'bogi_cols', type: 'hidden' },
       { key: 'bogi_label_style', type: 'hidden' },
+      { key: 'choices', label: '선택지', type: 'choices_editor' },
       { key: 'answer', label: '답', type: 'textarea' },
       ...ANSWER_CHECK_FIELDS,
       { key: 'explanation', label: '해설', type: 'textarea' },
@@ -1355,14 +1357,20 @@ function DuplicateButton({ row, onDuplicate }) {
 function FormFields({ fields, data, setData, theoryList, sectionList, codingTheoryList }) {
   const currentTheoryId = data.theory_id || '';
   const filteredSections = sectionList.filter(s => !currentTheoryId || s.theory_id === currentTheoryId);
+  // 객관식(question_type='multiple_choice')일 땐 선택지의 "정답" 체크가 채점 기준이 되므로
+  // 주관식 전용인 답/정답 처리 칸은 숨기고, 반대로 주관식일 땐 선택지 칸을 숨긴다.
+  const isMC = data.question_type === 'multiple_choice';
 
   return (
     <div className="admin-form-fields">
       {fields.map(f => {
         if (f.type === 'hidden') return null;
+        if (isMC && (f.key === 'answer' || f.type === 'answer_check')) return null;
+        if (!isMC && f.type === 'choices_editor') return null;
         if (f.type === 'answer_check') return <AnswerCheckField key={f.key} label={f.label} data={data} setData={setData} />;
         if (f.type === 'image_picker') return <ImagePickerField key={f.key} label={f.label} fieldKey={f.key} folder={f.folder} data={data} setData={setData} />;
         if (f.type === 'bogi_editor') return <BogiField key={f.key} label={f.label} data={data} setData={setData} />;
+        if (f.type === 'choices_editor') return <ChoicesField key={f.key} label={f.label} data={data} setData={setData} />;
         return (
         <div key={f.key} className="admin-field">
           <label>{f.label}</label>
@@ -1421,6 +1429,13 @@ function FormFields({ fields, data, setData, theoryList, sectionList, codingTheo
                 const opt = typeof o === 'object' ? o : { value: o, label: o };
                 return <option key={opt.value} value={opt.value}>{opt.label}</option>;
               })}
+            </select>
+          )}
+          {f.type === 'question_type_select' && (
+            <select value={data[f.key] || 'subjective'}
+              onChange={e => setData({ ...data, [f.key]: e.target.value })}>
+              <option value="subjective">주관식</option>
+              <option value="multiple_choice">객관식</option>
             </select>
           )}
           {f.type === 'exam_select' && (
@@ -1649,6 +1664,46 @@ function BogiField({ label, data, setData }) {
           onChange={e => commit(text, Math.max(1, parseInt(e.target.value) || 1))} />
         <span className="field-hint">(행 수는 항목 개수에 맞춰 자동)</span>
       </div>
+    </div>
+  );
+}
+
+// 객관식 선택지: 항목을 행으로 추가/삭제하고, 각 행의 "정답" 체크박스로 채점 기준을 정한다.
+// (복수 체크 가능 — 정답이 여러 개인 문제도 지원. 학습 화면은 choices[].correct 를 그대로 채점에 사용)
+function ChoicesField({ label, data, setData }) {
+  const [items, setItems] = useState(() =>
+    Array.isArray(data.choices) && data.choices.length
+      ? data.choices.map(c => ({ text: c.text || '', correct: !!c.correct }))
+      : [{ text: '', correct: false }, { text: '', correct: false }]
+  );
+
+  const commit = (next) => {
+    setItems(next);
+    const cleaned = next.filter(it => it.text.trim());
+    setData({ ...data, choices: cleaned.length ? cleaned.map(it => ({ text: it.text.trim(), correct: it.correct })) : null });
+  };
+  const setText = (i, v) => commit(items.map((it, idx) => idx === i ? { ...it, text: v } : it));
+  const toggleCorrect = (i) => commit(items.map((it, idx) => idx === i ? { ...it, correct: !it.correct } : it));
+  const addItem = () => commit([...items, { text: '', correct: false }]);
+  const removeItem = (i) => { const next = items.filter((_, idx) => idx !== i); commit(next.length ? next : [{ text: '', correct: false }]); };
+
+  return (
+    <div className="admin-field">
+      <label>{label}</label>
+      {items.map((it, i) => (
+        <div key={i} style={{ display: 'flex', gap: 6, marginBottom: 6, alignItems: 'center' }}>
+          <span style={{ width: 20, textAlign: 'center', color: 'var(--text-muted)' }}>{CIRCLE_NUMS[i] || i + 1}</span>
+          <input type="text" style={{ flex: 1 }} placeholder="선택지 내용" value={it.text}
+            onChange={e => setText(i, e.target.value)} />
+          <label style={{ display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
+            <input type="checkbox" checked={it.correct} onChange={() => toggleCorrect(i)} /> 정답
+          </label>
+          <button type="button" className="btn-sm btn-delete" onClick={() => removeItem(i)}
+            disabled={items.length <= 2}>삭제</button>
+        </div>
+      ))}
+      <button type="button" className="btn-sm btn-activate" onClick={addItem}>+ 선택지 추가</button>
+      <div className="field-hint">"정답" 체크한 선택지가 학습 화면 채점 기준이 됩니다 (여러 개 체크하면 복수 정답 문제).</div>
     </div>
   );
 }
