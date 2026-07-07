@@ -1504,30 +1504,24 @@ async function storeImagesDirHandle(handle) {
     tx.onerror = () => reject(tx.error);
   });
 }
-// 저장된 핸들의 권한이 이미 'granted'면 그대로 반환 (제스처 불필요 — queryPermission은 제스처 없이도 호출 가능).
-// 권한이 없거나 핸들이 없으면 null — 이 경우엔 반드시 새 클릭(제스처) 안에서 requestFreshImagesDirHandle을 호출해야 함.
-async function getGrantedImagesDirHandle() {
-  const stored = await getStoredImagesDirHandle().catch(() => null);
-  if (!stored) return null;
-  const perm = await stored.queryPermission({ mode: 'readwrite' });
-  return perm === 'granted' ? stored : null;
-}
-// showDirectoryPicker/requestPermission은 "현재 사용자 제스처를 처리 중"이어야 하므로,
-// 반드시 버튼 onClick 핸들러 안에서 다른 네이티브 다이얼로그(파일 선택 등) 없이 곧바로 호출해야 한다.
-async function requestFreshImagesDirHandle() {
-  const stored = await getStoredImagesDirHandle().catch(() => null);
-  if (stored) {
-    const perm = await stored.requestPermission({ mode: 'readwrite' });
-    if (perm === 'granted') return stored;
+const sanitizeFileName = (name) => name.replace(/[^\w.\-가-힣]/g, '_');
+
+// fname이 이미 폴더 안에 있으면 true (덮어쓰기 확인용).
+async function fileExistsInDir(folderHandle, fname) {
+  try {
+    await folderHandle.getFileHandle(fname, { create: false });
+    return true;
+  } catch {
+    return false;
   }
-  const handle = await window.showDirectoryPicker({ id: 'public-images', mode: 'readwrite' });
-  await storeImagesDirHandle(handle);
-  return handle;
 }
-async function writeFileToImagesDir(rootHandle, folder, file) {
+async function writeFileToImagesDir(rootHandle, folder, file, fname) {
   const folderHandle = await rootHandle.getDirectoryHandle(folder, { create: true });
-  const safeName = file.name.replace(/[^\w.\-가-힣]/g, '_');
-  const fname = `${Date.now()}_${safeName}`;
+  if (await fileExistsInDir(folderHandle, fname)) {
+    if (!window.confirm(`"${fname}" 파일이 이미 있어요. 덮어쓸까요?`)) {
+      throw new Error('CANCELLED');
+    }
+  }
   const fileHandle = await folderHandle.getFileHandle(fname, { create: true });
   const writable = await fileHandle.createWritable();
   await writable.write(file);
@@ -1556,6 +1550,8 @@ function ImagePickerField({ label, fieldKey, folder, data, setData }) {
   const [uploading, setUploading] = useState(false);
   const [uploadErr, setUploadErr] = useState('');
   const [pendingFile, setPendingFile] = useState(null);
+  const [pendingName, setPendingName] = useState('');
+  const [connectedFolderName, setConnectedFolderName] = useState(null);
   const fileInputRef = useRef(null);
 
   useEffect(() => {
@@ -1567,21 +1563,17 @@ function ImagePickerField({ label, fieldKey, folder, data, setData }) {
     }
   }, [open, manifest]);
 
+  // 어떤 폴더가 연결돼 있는지 화면에 보여줘서, 엉뚱한 폴더를 골랐을 때 업로드 전에 바로 알아챌 수 있게 함
+  // (handle.name은 최하위 폴더명만 나옴 — 브라우저 보안상 전체 경로는 알 수 없음. "images"가 아니면 잘못 고른 것).
+  useEffect(() => {
+    getStoredImagesDirHandle().then(h => setConnectedFolderName(h ? h.name : null)).catch(() => setConnectedFolderName(null));
+  }, []);
+
   const selectFolder = (f) => { setActiveFolder(f); setAddedFiles(addedImagesCache[f] || []); };
 
   const manifestFiles = (manifest && manifest[activeFolder]) || [];
   const files = [...manifestFiles, ...addedFiles.filter(f => !manifestFiles.includes(f))];
   const current = data[fieldKey] || '';
-
-  const finishUpload = async (rootHandle, file) => {
-    const fname = await writeFileToImagesDir(rootHandle, activeFolder, file);
-    const nextForFolder = [...(addedImagesCache[activeFolder] || []), fname];
-    addedImagesCache[activeFolder] = nextForFolder;
-    setAddedFiles(nextForFolder);
-    setData({ ...data, [fieldKey]: `/images/${activeFolder}/${fname}` });
-    setOpen(false);
-    setPendingFile(null);
-  };
 
   const handleUploadClick = () => {
     if (!FS_UPLOAD_SUPPORTED) {
@@ -1592,37 +1584,60 @@ function ImagePickerField({ label, fieldKey, folder, data, setData }) {
     fileInputRef.current?.click();
   };
 
-  // 파일 선택 다이얼로그가 방금 사용자 제스처를 소비했으므로, 여기서 곧바로 showDirectoryPicker를 부르면
-  // "Must be handling a user gesture" 오류가 난다. 이미 권한이 있는 경우에만 (제스처 없이) 바로 쓰고,
-  // 없으면 폴더 접근을 다시 요청할 수 있는 버튼을 보여준다 (그 버튼 클릭이 새 제스처가 됨).
-  const handleFileChange = async (e) => {
+  // 파일만 골라두고 아직 쓰지 않음 — 파일명을 확인/수정하고 "저장" 버튼을 직접 눌러야 실제로 기록된다.
+  const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
     setUploadErr('');
-    const granted = await getGrantedImagesDirHandle();
-    if (!granted) { setPendingFile(file); return; }
+    setPendingFile(file);
+    setPendingName(sanitizeFileName(file.name));
+  };
+
+  // "이 폴더에 저장" 클릭 = 사용자 제스처. showDirectoryPicker/requestPermission은 반드시 이 안에서
+  // (다른 네이티브 다이얼로그 없이) 곧바로 호출해야 "Must be handling a user gesture" 오류가 안 난다.
+  const handleConfirmSave = async () => {
+    const fname = pendingName.trim();
+    if (!fname) { setUploadErr('파일명을 입력해주세요.'); return; }
     setUploading(true);
+    setUploadErr('');
     try {
-      await finishUpload(granted, file);
+      const stored = await getStoredImagesDirHandle().catch(() => null);
+      let rootHandle = stored;
+      if (rootHandle) {
+        const perm = await rootHandle.queryPermission({ mode: 'readwrite' });
+        if (perm !== 'granted' && (await rootHandle.requestPermission({ mode: 'readwrite' })) !== 'granted') {
+          rootHandle = null;
+        }
+      }
+      if (!rootHandle) {
+        rootHandle = await window.showDirectoryPicker({ id: 'public-images', mode: 'readwrite' });
+        await storeImagesDirHandle(rootHandle);
+      }
+      setConnectedFolderName(rootHandle.name);
+      await writeFileToImagesDir(rootHandle, activeFolder, pendingFile, fname);
+      const nextForFolder = [...(addedImagesCache[activeFolder] || []), fname];
+      addedImagesCache[activeFolder] = nextForFolder;
+      setAddedFiles(nextForFolder);
+      setData({ ...data, [fieldKey]: `/images/${activeFolder}/${fname}` });
+      setOpen(false);
+      setPendingFile(null);
+      setPendingName('');
     } catch (err) {
-      if (err?.name !== 'AbortError') setUploadErr('업로드 실패: ' + err.message);
+      if (err?.message !== 'CANCELLED' && err?.name !== 'AbortError') setUploadErr('업로드 실패: ' + err.message);
     } finally {
       setUploading(false);
     }
   };
 
-  // pendingFile이 있을 때만 노출되는 버튼 — 이 클릭 자체가 showDirectoryPicker/requestPermission에 필요한 제스처.
-  const handleGrantFolderAccess = async () => {
-    setUploading(true);
+  const handleChangeFolder = async () => {
     setUploadErr('');
     try {
-      const rootHandle = await requestFreshImagesDirHandle();
-      await finishUpload(rootHandle, pendingFile);
+      const handle = await window.showDirectoryPicker({ id: 'public-images', mode: 'readwrite' });
+      await storeImagesDirHandle(handle);
+      setConnectedFolderName(handle.name);
     } catch (err) {
-      if (err?.name !== 'AbortError') setUploadErr('업로드 실패: ' + err.message);
-    } finally {
-      setUploading(false);
+      if (err?.name !== 'AbortError') setUploadErr('폴더 선택 실패: ' + err.message);
     }
   };
 
@@ -1644,12 +1659,24 @@ function ImagePickerField({ label, fieldKey, folder, data, setData }) {
         {current && (
           <button type="button" onClick={() => setData({ ...data, [fieldKey]: null })}>제거</button>
         )}
-        {pendingFile && (
-          <button type="button" className="btn-activate" onClick={handleGrantFolderAccess} disabled={uploading}>
-            {uploading ? '저장 중...' : `폴더 접근 허용하고 "${pendingFile.name}" 저장`}
-          </button>
-        )}
       </div>
+      {FS_UPLOAD_SUPPORTED && (
+        <div className="field-hint">
+          연결된 폴더: <b>{connectedFolderName || '없음'}</b>
+          {connectedFolderName && connectedFolderName !== 'images' && ' — "images" 폴더가 아니면 잘못 고른 폴더예요.'}
+          {' '}<button type="button" className="btn-sm" onClick={handleChangeFolder}>폴더 선택/변경</button>
+        </div>
+      )}
+      {pendingFile && (
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 6, flexWrap: 'wrap' }}>
+          <input type="text" style={{ flex: 1, minWidth: 160 }} value={pendingName}
+            onChange={e => setPendingName(sanitizeFileName(e.target.value))} placeholder="저장할 파일명" />
+          <button type="button" className="btn-activate" onClick={handleConfirmSave} disabled={uploading}>
+            {uploading ? '저장 중...' : '이 폴더에 저장'}
+          </button>
+          <button type="button" onClick={() => { setPendingFile(null); setPendingName(''); }} disabled={uploading}>취소</button>
+        </div>
+      )}
       {uploadErr && <div className="field-hint" style={{ color: 'var(--danger, #d33)' }}>{uploadErr}</div>}
       {open && (
         <div className="image-picker-overlay" onClick={() => setOpen(false)}>
