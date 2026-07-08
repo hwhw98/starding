@@ -32,16 +32,29 @@ function unwrapOption(raw) {
   return m ? m[1].trim() : t;
 }
 
-// 다중(OR) 모드 전용 패턴 문법: "애자일(방법론|기법)" → ["애자일", "애자일방법론", "애자일기법"]
-//                             "20(개월|월)" → ["20", "20개월", "20월"]
-//                             "애자일('1 기법'|'2 방법')" → 애자일 / 애자일1 기법 / 애자일2 방법 (공백 무시하고 비교됨)
-// (a|b|c) 는 문자열 어디에 있든 그 중 하나로 전개해 앞뒤 텍스트와 이어붙임 (앞에 & 안 붙여도 됨).
+// 괄호 밖에 있는(최상위) '|' 로 문자열을 나눔. 괄호 안 '|'는 그대로 두고 통과시킴(깊이 추적).
+// "발견|추출" → ["발견", "추출"] (괄호로 안 감싸도 각 조각이 그대로 OR 대안이 됨, 생략 불가 — 반드시 하나는 있어야 함)
+function splitTopLevelAlternatives(entry) {
+  const segments = [];
+  let depth = 0, cur = '';
+  for (const ch of entry) {
+    if (ch === '(') depth++;
+    else if (ch === ')') depth--;
+    if (ch === '|' && depth === 0) { segments.push(cur); cur = ''; }
+    else cur += ch;
+  }
+  segments.push(cur);
+  return segments;
+}
+
+// 괄호 그룹((a|b|c))만 전개. "애자일(방법론|기법)" → ["애자일", "애자일방법론", "애자일기법"]
+//                        "20(개월|월)" → ["20", "20개월", "20월"]
+//                        "애자일('1 기법'|'2 방법')" → 애자일 / 애자일1 기법 / 애자일2 방법 (공백 무시하고 비교됨)
 // 옵션을 '...'나 "..."로 감싸면 그 안 내용 전체가 옵션 하나로 취급됨(따옴표 자체는 벗겨짐).
 // 괄호는 항상 "생략 가능"으로 취급 — 안에 뭘 적든 빈 값(그 부분 없이)도 자동으로 정답에 포함됨
 // (완전히 빈 칸 제출 자체는 gradeBlank의 별도 가드로 항상 오답 처리되니 안전함).
-// & 는 있어도 없어도 무시되는 구분자로 계속 지원(레거시 표기 호환).
-function expandAnswerPattern(entry) {
-  const tokens = entry.replace(/&/g, '').split(/(\([^()]*\))/g).filter(t => t !== '');
+function expandGroupPattern(entry) {
+  const tokens = entry.split(/(\([^()]*\))/g).filter(t => t !== '');
   let variants = [''];
   tokens.forEach(tok => {
     const groupMatch = tok.match(/^\((.*)\)$/);
@@ -51,6 +64,12 @@ function expandAnswerPattern(entry) {
     variants = variants.flatMap(v => options.map(o => v + o));
   });
   return variants;
+}
+
+// 다중(OR) 모드 전용 패턴 문법: 위 두 문법(최상위 '|', 괄호 그룹)을 합쳐서 전개.
+// & 는 있어도 없어도 무시되는 구분자로 계속 지원(레거시 표기 호환).
+function expandAnswerPattern(entry) {
+  return splitTopLevelAlternatives(entry.replace(/&/g, '')).flatMap(expandGroupPattern);
 }
 
 // answer_check 저장 형식:

@@ -1752,7 +1752,7 @@ function AnswerCheckField({ label, data, setData }) {
       <button type="button" className="btn-sm btn-activate" onClick={addRow}>+ 빈칸 추가</button>
       <div className="field-hint">
         비워두면 "답" 칸으로 채점. 빈칸을 여러 개 만들면 학습 화면에도 그만큼 입력칸이 생기고, <b>각 빈칸이 모두 맞아야 정답</b> (예: 머리말 <code>(가)</code>=결합도, <code>(나)</code>=응집도).<br />
-        한 칸 안에서 콤마(,)로 답(문장 모드는 단어) 나열, <code>(a|b|c)</code> 괄호로 그 중 하나 선택 가능 (앞뒤에 다른 글자 바로 붙여도 됨, 두 모드 모두 지원). <b>괄호는 항상 생략 가능</b>이라 <code>애자일(방법론|기법)</code> 하나로 애자일/애자일방법론/애자일기법 셋 다 정답 처리됩니다 (단, 문장 모드에서 단어 전체를 괄호로만 쓰면 <code>(발견|추출)</code>처럼 그 중 하나는 반드시 포함되어야 함 — 통째로 생략되진 않습니다).<br />
+        한 칸 안에서 콤마(,)로 답(문장 모드는 단어) 나열, <code>(a|b|c)</code> 괄호로 그 중 하나 선택 가능 (앞뒤에 다른 글자 바로 붙여도 됨, 두 모드 모두 지원). <b>괄호는 항상 생략 가능</b>이라 <code>애자일(방법론|기법)</code> 하나로 애자일/애자일방법론/애자일기법 셋 다 정답 처리됩니다. 괄호 없이 <code>a|b|c</code>처럼 파이프만 써도 되는데 이땐 생략은 안 되고 <b>반드시 그 중 하나는 있어야 함</b> (예: <code>목표 복구 시간|RTO|Recovery Time Objective</code>, 문장 모드에서 <code>발견|추출</code>).<br />
         옵션에 공백이 있으면 <code>'...'</code>로 감싸도 되고(따옴표는 채점 시 제거됨), 공백 자체는 채점할 때 무시되니 <code>'1 기법'</code>과 <code>1기법</code>은 똑같이 처리됩니다.
       </div>
     </div>
