@@ -20,7 +20,7 @@ export function checkMultiAnswer(userInput, words) {
 }
 
 // ── 정답 처리칸 (관리자 전용 채점 필드) ──
-// answer_check_mode: 'multi'(다중, OR) | 'sentence'(문장, AND)
+// answer_check_mode: 'multi'(다중, OR) | 'sentence'(문장, AND-포함) | 'set'(세트, 순서무관 정확일치)
 // answer_check: 콤마로 구분한 답/단어 목록. answer(정답칸, 표시용)과 별개 필드.
 
 // 옵션 하나를 감싼 따옴표('...' 또는 "...")는 문법 기호로 보고 벗겨냄.
@@ -79,7 +79,8 @@ function expandAnswerPattern(entry) {
 export function parseAnswerCheck(row) {
   const raw = row?.answer_check;
   if (typeof raw !== 'string' || !raw.trim()) return null;
-  const mode = row?.answer_check_mode === 'sentence' ? 'sentence' : 'multi';
+  const modeRaw = row?.answer_check_mode;
+  const mode = modeRaw === 'sentence' ? 'sentence' : modeRaw === 'set' ? 'set' : 'multi';
   let entries = null;
   try {
     const j = JSON.parse(raw);
@@ -92,22 +93,35 @@ export function parseAnswerCheck(row) {
   if (!entries.length) return null;
   const blanks = entries.map(({ header, check }) => {
     const parts = check.split(/[,，、]+/).map(w => w.trim()).filter(Boolean);
-    return mode === 'sentence'
-      ? { header, words: parts.map(expandAnswerPattern) }
-      : { header, variants: parts.flatMap(expandAnswerPattern) };
+    return mode === 'multi'
+      ? { header, variants: parts.flatMap(expandAnswerPattern) }
+      : { header, words: parts.map(expandAnswerPattern) };
   });
   return { mode, blanks };
 }
 
 const normalizeLoose = (s) => (s || '').replace(/\s/g, '').toLowerCase();
 
-// 빈칸 하나 채점: sentence=단어 그룹 전부 포함(AND, 그룹 내 변형 중 하나라도 포함되면 OK), multi=변형 중 하나와 정확히 일치(OR)
-// 그룹(a|b)은 항상 "생략 가능"이라 빈 문자열도 변형에 섞여 나오는데, sentence 모드는 부분포함(includes) 검사라
-// 빈 변형을 그대로 두면 그 단어가 있으나 마나 한 조건이 돼버림 → sentence 모드에서만 빈 변형은 제외.
+// 빈칸 하나 채점: sentence=단어 그룹 전부 포함(AND, 그룹 내 변형 중 하나라도 포함되면 OK),
+// multi=변형 중 하나와 정확히 일치(OR), set=콤마로 나눈 항목 개수·구성이 순서 무관하게 정확히 일치
+// (그룹 개수와 사용자 입력 항목 개수가 같아야 하고, 각 항목이 서로 다른 그룹에 1:1로 매칭돼야 함 — 항목 추가/누락 시 오답).
+// 그룹(a|b)은 항상 "생략 가능"이라 빈 문자열도 변형에 섞여 나오는데, sentence/set 모드는 그 빈 변형을 그대로 두면
+// 조건이 있으나 마나 해지므로(sentence: 포함 검사 무력화, set: 빈 문자열 매칭 시도) 두 모드 모두 빈 변형은 제외.
 function gradeBlank(input, blank, mode) {
   const u = normalizeLoose(input);
   if (!u) return false;
   if (mode === 'sentence') return blank.words.every(variants => variants.some(v => v && u.includes(normalizeLoose(v))));
+  if (mode === 'set') {
+    const userTokens = String(input).split(/[,，、]+/).map(normalizeLoose).filter(Boolean);
+    if (userTokens.length !== blank.words.length) return false;
+    const remaining = userTokens.slice();
+    return blank.words.every(variants => {
+      const idx = remaining.findIndex(t => variants.some(v => v && normalizeLoose(v) === t));
+      if (idx === -1) return false;
+      remaining.splice(idx, 1);
+      return true;
+    });
+  }
   return blank.variants.some(v => normalizeLoose(v) === u);
 }
 
