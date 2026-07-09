@@ -226,7 +226,7 @@ body {
 .content-search-icon { display: flex; align-items: center; color: var(--text-muted); }
 .content-search-input {
   flex: 1; border: none; background: none; outline: none;
-  font-size: 15px; color: var(--text-primary); font-family: var(--font-ui);
+  font-size: 16px; color: var(--text-primary); font-family: var(--font-ui);
 }
 .content-search-close {
   background: none; border: none; color: var(--text-muted); cursor: pointer;
@@ -1231,6 +1231,7 @@ body {
   max-width: 860px;
   width: 100%;
   margin: 0 auto;
+  overflow-wrap: break-word;
 }
 
 .dk-page-header {
@@ -2258,7 +2259,7 @@ body {
   padding: 7px 10px;
   border: 1.5px solid var(--border);
   border-radius: 8px;
-  font-size: 15px;
+  font-size: 16px;
   font-family: var(--font-mono);
   transition: border-color 0.2s, background 0.2s;
   background: var(--bg-base);
@@ -2479,10 +2480,21 @@ body {
   cursor: pointer;
   border-radius: 6px;
   transition: opacity 0.15s;
+  min-width: 92px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .cr-run-btn:hover { opacity: 0.9; }
-.cr-run-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.cr-run-btn:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+  background: var(--bg-active);
+  color: var(--text-muted);
+}
 
 .cr-editor-wrap {
   position: relative;
@@ -2499,7 +2511,7 @@ body {
   color: var(--text-secondary);
   border: none;
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: 16px;
   line-height: var(--line-height-code);
   resize: none;
   outline: none;
@@ -2624,7 +2636,7 @@ body {
   background: var(--bg-surface);
   color: var(--text-secondary);
   border: none;
-  font-size: 13px;
+  font-size: 16px;
   line-height: 1.7;
   resize: none;
   outline: none;
@@ -2791,7 +2803,7 @@ body {
     flex: 1 1 auto;
     min-width: 0;
     padding: 6px 8px;
-    font-size: 13px;
+    font-size: 16px;
   }
   .dk-answer-row > button,
   .dk-answer-actions > button {
