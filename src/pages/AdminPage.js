@@ -1737,6 +1737,7 @@ function AnswerCheckField({ label, data, setData }) {
         <option value="multi">다중 (OR - 한 칸 안 답 중 하나와 정확히 일치)</option>
         <option value="sentence">문장 (AND - 한 칸 안 단어를 모두 포함)</option>
         <option value="set">세트 (순서 무관 - 콤마로 나눈 항목이 정확히 일치, 추가/누락 시 오답)</option>
+        <option value="sequence">순서 (AND - 콤마로 나눈 항목이 개수·순서까지 정확히 일치)</option>
       </select>
       {rows.map((r, i) => (
         <div key={i} style={{ display: 'flex', gap: 6, marginBottom: 6, alignItems: 'flex-start' }}>
@@ -1747,6 +1748,7 @@ function AnswerCheckField({ label, data, setData }) {
             placeholder={
               mode === 'sentence' ? '모두 포함할 단어 (콤마 구분, 예: 20&(개월|월))'
               : mode === 'set' ? '항목들 (콤마 구분, 순서 무관 · 예: a, b, c)'
+              : mode === 'sequence' ? '항목들 (콤마 구분, 순서까지 일치 · 예: a, b, c)'
               : '정답 (콤마=OR, 예: 20&(개월|월))'
             }
             onChange={e => setRow(i, { check: e.target.value })} />
@@ -1757,8 +1759,9 @@ function AnswerCheckField({ label, data, setData }) {
       <button type="button" className="btn-sm btn-activate" onClick={addRow}>+ 빈칸 추가</button>
       <div className="field-hint">
         비워두면 "답" 칸으로 채점. 빈칸을 여러 개 만들면 학습 화면에도 그만큼 입력칸이 생기고, <b>각 빈칸이 모두 맞아야 정답</b> (예: 머리말 <code>(가)</code>=결합도, <code>(나)</code>=응집도).<br />
-        한 칸 안에서 콤마(,)로 답(문장/세트 모드는 단어·항목) 나열, <code>(a|b|c)</code> 괄호로 그 중 하나 선택 가능 (앞뒤에 다른 글자 바로 붙여도 됨, 세 모드 모두 지원). <b>괄호는 항상 생략 가능</b>이라 <code>애자일(방법론|기법)</code> 하나로 애자일/애자일방법론/애자일기법 셋 다 정답 처리됩니다. 괄호 없이 <code>a|b|c</code>처럼 파이프만 써도 되는데 이땐 생략은 안 되고 <b>반드시 그 중 하나는 있어야 함</b> (예: <code>목표 복구 시간|RTO|Recovery Time Objective</code>, 문장 모드에서 <code>발견|추출</code>).<br />
+        한 칸 안에서 콤마(,)로 답(문장/세트/순서 모드는 단어·항목) 나열, <code>(a|b|c)</code> 괄호로 그 중 하나 선택 가능 (앞뒤에 다른 글자 바로 붙여도 됨, 네 모드 모두 지원). <b>괄호는 항상 생략 가능</b>이라 <code>애자일(방법론|기법)</code> 하나로 애자일/애자일방법론/애자일기법 셋 다 정답 처리됩니다. 괄호 없이 <code>a|b|c</code>처럼 파이프만 써도 되는데 이땐 생략은 안 되고 <b>반드시 그 중 하나는 있어야 함</b> (예: <code>목표 복구 시간|RTO|Recovery Time Objective</code>, 문장 모드에서 <code>발견|추출</code>).<br />
         <b>세트 모드</b>는 사용자가 입력한 항목을 콤마로 나눠서, 여기 등록한 항목들과 <b>개수·구성이 정확히 같아야</b> 정답 (순서는 안 따짐). 예: <code>a, b, c</code>로 등록하면 <code>b, a, c</code>도 정답이지만, 항목이 하나라도 빠지거나(<code>a, b</code>) 더 있으면(<code>a, b, c, d</code>) 오답 처리됩니다.<br />
+        <b>순서 모드</b>는 세트 모드와 같은데 <b>순서까지 그대로 일치</b>해야 정답. <code>a, b, c</code>로 등록하면 <code>a, b, c</code>만 정답이고 <code>b, a, c</code>(순서 다름), <code>a, b</code>(누락), <code>a, b, c, d</code>(추가) 모두 오답 처리됩니다. 공백 차이는 세트 모드와 동일하게 무시됩니다.<br />
         옵션에 공백이 있으면 <code>'...'</code>로 감싸도 되고(따옴표는 채점 시 제거됨), 공백 자체는 채점할 때 무시되니 <code>'1 기법'</code>과 <code>1기법</code>은 똑같이 처리됩니다.
       </div>
     </div>
