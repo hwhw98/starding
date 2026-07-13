@@ -834,6 +834,21 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
                   ) : (
                     <div className="dk-theory-body dk-theory-text">연결된 개념 설명이 없습니다.</div>
                   )}
+                  <div className="dk-problems-grid">
+                    {unit.problems.filter(p => isStarred(`cp-${unit.id}-${p.id}`)).map((p, idx) => {
+                      const stateId = `cp-${unit.id}-${p.id}`;
+                      return (
+                        <div key={stateId} className="dk-quiz-card-wrapper">
+                          <ProblemCard problem={p} index={idx} language={unit.language}
+                            stateId={stateId} problemStates={problemStates} onStateChange={onStateChange}
+                            userAnswers={userAnswers} saveUserAnswer={saveUserAnswer} />
+                          {unstarProblem && (
+                            <button className="dk-btn-unstar" onClick={() => unstarProblem(stateId)}>★ 오답 해제</button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               );
             })}
@@ -871,17 +886,6 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
     const theorySorted = [...wrongTheory].sort((a, b) => b.conceptCount - a.conceptCount);
 
     const wrongCoding = [];
-    codingData.units.forEach(unit => {
-      unit.problems.forEach(p => {
-        const stateId = `cp-${unit.id}-${p.id}`;
-        if (isStarred(stateId)) {
-          wrongCoding.push({ problem: p, stateId, language: unit.language, unitId: unit.id, unitTitle: unit.title });
-        }
-      });
-    });
-    const codingCountMap = {};
-    wrongCoding.forEach(({ unitId }) => { if (unitId !== undefined) codingCountMap[unitId] = (codingCountMap[unitId] || 0) + 1; });
-    wrongCoding.forEach(item => { item.unitCount = item.unitId !== undefined ? (codingCountMap[item.unitId] || 0) : 0; });
     histCoding.chapters.forEach(ch => {
       const stateId = `hc-${ch.id}-1`;
       if (isStarred(stateId)) {
@@ -986,16 +990,6 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
             <div className="dk-problems-grid">
               {codingDisplay.map((item, idx) => (
                 <div key={item.stateId} className="dk-quiz-card-wrapper">
-                  {item.unitTitle && (
-                    <span className="dk-cat-badge" style={{ background: '#3b82f620', color: '#3b82f6', borderColor: '#3b82f640' }}>
-                      {item.unitTitle}
-                    </span>
-                  )}
-                  {item.unitCount > 1 && (
-                    <span className="dk-concept-label">
-                      <span className="dk-concept-count">{item.unitCount}</span>
-                    </span>
-                  )}
                   <ProblemCard problem={item.problem} index={idx} language={item.language}
                     stateId={item.stateId} problemStates={problemStates} onStateChange={onStateChange}
                     userAnswers={userAnswers} saveUserAnswer={saveUserAnswer} />

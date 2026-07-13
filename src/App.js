@@ -677,7 +677,7 @@ function App() {
                     const chId = parseInt(stateId.split('-')[1]);
                     const u = quizUnitMap[chId];
                     if (u) theoryCountMap[u] = (theoryCountMap[u] || 0) + 1;
-                  } else if (stateId.startsWith('cp-')) {
+                  } else if (stateId.startsWith('cp-') && subTab === 'wrong-concepts') {
                     const uid = parseInt(stateId.split('-')[1]);
                     codingCountMap[uid] = (codingCountMap[uid] || 0) + 1;
                   }
