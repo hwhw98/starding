@@ -352,9 +352,12 @@ function App() {
   const unitWrong = unitProblems.filter(p => problemStates[p.id] === 'wrong').length;
   const unitPct = unitTotal > 0 ? Math.round((unitSolved / unitTotal) * 100) : 0;
 
-  // 오답(past) 탭은 이론/코딩을 합치지 않고 따로 집계
+  // 오답(past) 탭은 이론/코딩을 합치지 않고 따로 집계하며,
+  // 코딩은 활성 서브탭에 실제 보이는 문제 풀(개념=cp-, 기출학습=hc-)만 집계한다.
   const pastTheoryProblems = category === 'past' ? theoryProblemList.filter(p => starredProblems.has(p.id)) : [];
-  const pastCodingProblems = category === 'past' ? codingProblemList.filter(p => starredProblems.has(p.id)) : [];
+  const pastCodingProblems = category === 'past'
+    ? codingProblemList.filter(p => starredProblems.has(p.id) && (subTab === 'wrong-concepts' ? p.id.startsWith('cp-') : p.id.startsWith('hc-')))
+    : [];
   const pastTheoryWrong = pastTheoryProblems.filter(p => problemStates[p.id] === 'wrong').length;
   const pastCodingWrong = pastCodingProblems.filter(p => problemStates[p.id] === 'wrong').length;
 
@@ -670,6 +673,8 @@ function App() {
               {isWrongNotesLocked ? (
                 <div className="toc-lock-hint">오답노트는 구독자만 이용할 수 있습니다</div>
               ) : (() => {
+                const isConceptTab = subTab === 'wrong-concepts';
+                const CODING_LANG_LABEL = { c: 'C', java: 'Java', python: 'Python' };
                 const theoryCountMap = {};
                 const codingCountMap = {};
                 starredProblems.forEach(stateId => {
@@ -677,19 +682,23 @@ function App() {
                     const chId = parseInt(stateId.split('-')[1]);
                     const u = quizUnitMap[chId];
                     if (u) theoryCountMap[u] = (theoryCountMap[u] || 0) + 1;
-                  } else if (stateId.startsWith('cp-') && subTab === 'wrong-concepts') {
+                  } else if (isConceptTab && stateId.startsWith('cp-')) {
                     const uid = parseInt(stateId.split('-')[1]);
                     codingCountMap[uid] = (codingCountMap[uid] || 0) + 1;
+                  } else if (!isConceptTab && stateId.startsWith('hc-')) {
+                    const chId = parseInt(stateId.split('-')[1]);
+                    const ch = histCoding.chapters.find(c => c.id === chId);
+                    const lang = ch ? (ch.language || 'c') : 'c';
+                    codingCountMap[lang] = (codingCountMap[lang] || 0) + 1;
                   }
                 });
                 const theoryList = Object.entries(theoryCountMap)
                   .map(([u, count]) => ({ unitNum: parseInt(u), count })).sort((a, b) => b.count - a.count);
                 const codingList = Object.entries(codingCountMap)
-                  .map(([uid, count]) => ({ unitId: parseInt(uid), count })).sort((a, b) => b.count - a.count);
+                  .map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count);
                 if (theoryList.length === 0 && codingList.length === 0) {
                   return <div className="toc-lock-hint">오답으로 표시된 문제가 없습니다</div>;
                 }
-                const isConceptTab = subTab === 'wrong-concepts';
                 return (
                   <>
                     {theoryList.length > 0 && (
@@ -708,14 +717,16 @@ function App() {
                     {codingList.length > 0 && (
                       <div className="toc-section">
                         <div className="sidebar-label">코딩</div>
-                        {codingList.map(({ unitId, count }) => {
-                          const unit = codingData.units.find(u => u.id === unitId);
-                          if (!unit) return null;
+                        {codingList.map(({ key, count }) => {
+                          const label = isConceptTab
+                            ? codingData.units.find(u => u.id === parseInt(key))?.title
+                            : CODING_LANG_LABEL[key];
+                          if (!label) return null;
                           return (
-                            <button key={unitId} className="toc-subtopic"
-                              onClick={() => scrollTo(isConceptTab ? `wrong-concept-c-${unitId}` : 'wrong-problems-coding')}
+                            <button key={key} className="toc-subtopic"
+                              onClick={() => scrollTo(isConceptTab ? `wrong-concept-c-${key}` : 'wrong-problems-coding')}
                               style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                              <span className="toc-subtopic-label">{unit.title}</span>
+                              <span className="toc-subtopic-label">{label}</span>
                               <span className="toc-quiz-count tqc-cool">{count}</span>
                             </button>
                           );
@@ -862,11 +873,13 @@ function App() {
                 }
               } else { groups = [{ problems: fp, label: '기출 문제' }]; }
             } else if (category === 'past') {
-              // 이론/코딩 오답은 각각 따로 집계 (문제현황도 합치지 않고 분리)
+              // 이론/코딩 오답은 각각 따로 집계하며, 코딩은 현재 서브탭에 실제 표시되는
+              // 문제 풀(개념=cp-, 기출학습=hc-)만 반영한다 (문제현황도 화면과 일치하도록 분리)
               const allPast = isWrongNotesLocked ? [] : [...theoryProblemList, ...codingProblemList].filter(p => starredProblems.has(p.id));
+              const isConceptTab = subTab === 'wrong-concepts';
               groups = [
                 { problems: allPast.filter(p => p.id.startsWith('tq-')), label: '이론 오답 현황' },
-                { problems: allPast.filter(p => p.id.startsWith('cp-') || p.id.startsWith('hc-')), label: '코딩 오답 현황' },
+                { problems: allPast.filter(p => isConceptTab ? p.id.startsWith('cp-') : p.id.startsWith('hc-')), label: '코딩 오답 현황' },
               ];
             } else { return null; }
 
