@@ -3,6 +3,7 @@ import { useData } from '../DataContext';
 import { ProblemCard, renderCodingTheory } from './CodingPage';
 import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, parseAnswerCheck, checkAnswerCheck, AnswerBlanks, autoCloseTags, INLINE_TAG_PATTERN, bogiLabel, choiceLabel } from '../utils/renderHelpers';
 import SubscribeLockOverlay from '../components/SubscribeLockOverlay';
+import { CORE_HIST_CODING_PICKS } from '../config/corePicks';
 
 const INLINE_SPLIT_RE = new RegExp(`(\\*\\*[^*]+\\*\\*|\`[^\`]+\`|${INLINE_TAG_PATTERN})`, 'g');
 
@@ -1001,6 +1002,48 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
             </div>
           </section>
         )}
+      </div>
+    );
+  }
+
+  if (mode === 'core') {
+    if (isWrongNotesLocked) {
+      return (
+        <div className="dk-content-flow">
+          <div className="dk-page-header">
+            <h1 className="dk-page-title">핵심 반복 함정</h1>
+            <p className="dk-page-desc">기출 오답 중 같은 함정이 반복되는 문제만 모았습니다</p>
+          </div>
+          <SubscribeLockOverlay message="오답노트는 구독자만 이용할 수 있습니다." onSubscribeClick={onSubscribeClick} />
+        </div>
+      );
+    }
+
+    const corePicks = CORE_HIST_CODING_PICKS
+      .map(pick => {
+        const ch = histCoding.chapters.find(c => c.questions[0]?.id === pick.id);
+        return ch ? { ...pick, ch } : null;
+      })
+      .filter(Boolean);
+
+    return (
+      <div className="dk-content-flow">
+        <div className="dk-page-header">
+          <h1 className="dk-page-title">핵심 반복 함정</h1>
+          <p className="dk-page-desc">다형성·동적 바인딩 등 같은 함정이 반복되는 {corePicks.length}문제만 모아서 다시 풀어보세요</p>
+        </div>
+        <section className="dk-quiz-inline">
+          <div className="dk-problems-grid">
+            {corePicks.map(({ id, reason, ch }, idx) => (
+              <div key={id} className="dk-quiz-card-wrapper">
+                <p className="dk-problem-instruction" style={{ color: 'var(--accent)', fontWeight: 600 }}>{reason}</p>
+                <ProblemCard problem={ch.questions[0]} index={idx} language={ch.language}
+                  stateId={`hc-${ch.id}-1`} problemStates={problemStates} onStateChange={onStateChange}
+                  userAnswers={userAnswers} saveUserAnswer={saveUserAnswer} />
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
     );
   }

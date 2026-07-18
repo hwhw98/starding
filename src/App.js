@@ -14,6 +14,7 @@ import { supabase } from './config/supabaseClient';
 import { useStudySync } from './config/useStudySync';
 import { useSubscription } from './config/useSubscription';
 import { useActivityTracking } from './config/useActivityTracking';
+import { CORE_HIST_CODING_PICKS, CORE_HIST_CODING_IDS } from './config/corePicks';
 
 const CONTACT_KAKAO_URL = 'https://open.kakao.com/o/s2QljSBi';
 
@@ -59,6 +60,9 @@ function App() {
   const data = useData();
   const { codingData, codingTheory, histCoding, unitNames, quizUnitMap, getUnitQuizCount, theoryData } = data;
   const { theoryProblemList, codingProblemList } = buildProblemLists(data);
+  const coreChapterIds = new Set(
+    histCoding.chapters.filter(ch => CORE_HIST_CODING_IDS.includes(ch.questions[0]?.id)).map(ch => ch.id)
+  );
 
   const [session, setSession] = useState(null);
   const [userProfile, setUserProfile] = useState(null);
@@ -354,9 +358,11 @@ function App() {
 
   // 오답(past) 탭은 이론/코딩을 합치지 않고 따로 집계하며,
   // 코딩은 활성 서브탭에 실제 보이는 문제 풀(개념=cp-, 기출학습=hc-)만 집계한다.
-  const pastTheoryProblems = category === 'past' ? theoryProblemList.filter(p => starredProblems.has(p.id)) : [];
+  const pastTheoryProblems = category === 'past' && subTab !== 'core' ? theoryProblemList.filter(p => starredProblems.has(p.id)) : [];
   const pastCodingProblems = category === 'past'
-    ? codingProblemList.filter(p => starredProblems.has(p.id) && (subTab === 'wrong-concepts' ? p.id.startsWith('cp-') : p.id.startsWith('hc-')))
+    ? (subTab === 'core'
+        ? codingProblemList.filter(p => p.id.startsWith('hc-') && coreChapterIds.has(p.chId))
+        : codingProblemList.filter(p => starredProblems.has(p.id) && (subTab === 'wrong-concepts' ? p.id.startsWith('cp-') : p.id.startsWith('hc-'))))
     : [];
   const pastTheoryWrong = pastTheoryProblems.filter(p => problemStates[p.id] === 'wrong').length;
   const pastCodingWrong = pastCodingProblems.filter(p => problemStates[p.id] === 'wrong').length;
@@ -507,6 +513,8 @@ function App() {
                 onClick={() => setSubTab('wrong-concepts')}>개념</button>
               <button className={`sub-tab-line ${subTab === 'wrong-problems' ? 'active' : ''}`}
                 onClick={() => setSubTab('wrong-problems')}>기출학습</button>
+              <button className={`sub-tab-line ${subTab === 'core' ? 'active' : ''}`}
+                onClick={() => setSubTab('core')}>핵심</button>
             </div>
           )}
         </div>
@@ -670,7 +678,25 @@ function App() {
 
           {category === 'past' && (
             <div className="toc-list">
-              {isWrongNotesLocked ? (
+              {subTab === 'core' ? (
+                isWrongNotesLocked ? (
+                  <div className="toc-lock-hint">오답노트는 구독자만 이용할 수 있습니다</div>
+                ) : (
+                  <div className="toc-section">
+                    <div className="sidebar-label">반복 함정 12선</div>
+                    {CORE_HIST_CODING_PICKS.map(({ id }) => {
+                      const ch = histCoding.chapters.find(c => c.questions[0]?.id === id);
+                      if (!ch) return null;
+                      return (
+                        <button key={id} className="toc-subtopic"
+                          onClick={() => scrollTo(`problem-hc-${ch.id}-1`)}>
+                          <span className="toc-subtopic-label">{ch.exam} · #{id}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )
+              ) : isWrongNotesLocked ? (
                 <div className="toc-lock-hint">오답노트는 구독자만 이용할 수 있습니다</div>
               ) : (() => {
                 const isConceptTab = subTab === 'wrong-concepts';
@@ -873,14 +899,19 @@ function App() {
                 }
               } else { groups = [{ problems: fp, label: '기출 문제' }]; }
             } else if (category === 'past') {
-              // 이론/코딩 오답은 각각 따로 집계하며, 코딩은 현재 서브탭에 실제 표시되는
-              // 문제 풀(개념=cp-, 기출학습=hc-)만 반영한다 (문제현황도 화면과 일치하도록 분리)
-              const allPast = isWrongNotesLocked ? [] : [...theoryProblemList, ...codingProblemList].filter(p => starredProblems.has(p.id));
-              const isConceptTab = subTab === 'wrong-concepts';
-              groups = [
-                { problems: allPast.filter(p => p.id.startsWith('tq-')), label: '이론 오답 현황' },
-                { problems: allPast.filter(p => isConceptTab ? p.id.startsWith('cp-') : p.id.startsWith('hc-')), label: '코딩 오답 현황' },
-              ];
+              if (subTab === 'core') {
+                const coreProblems = isWrongNotesLocked ? [] : codingProblemList.filter(p => p.id.startsWith('hc-') && coreChapterIds.has(p.chId));
+                groups = [{ problems: coreProblems, label: '핵심 반복 함정 현황' }];
+              } else {
+                // 이론/코딩 오답은 각각 따로 집계하며, 코딩은 현재 서브탭에 실제 표시되는
+                // 문제 풀(개념=cp-, 기출학습=hc-)만 반영한다 (문제현황도 화면과 일치하도록 분리)
+                const allPast = isWrongNotesLocked ? [] : [...theoryProblemList, ...codingProblemList].filter(p => starredProblems.has(p.id));
+                const isConceptTab = subTab === 'wrong-concepts';
+                groups = [
+                  { problems: allPast.filter(p => p.id.startsWith('tq-')), label: '이론 오답 현황' },
+                  { problems: allPast.filter(p => isConceptTab ? p.id.startsWith('cp-') : p.id.startsWith('hc-')), label: '코딩 오답 현황' },
+                ];
+              }
             } else { return null; }
 
             const applyLockFilter = (problems) => {
