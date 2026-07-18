@@ -1330,6 +1330,59 @@ body {
   background: rgba(248, 113, 113, 0.12);
 }
 
+.cheat-legend {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+  font-size: 12px;
+  color: var(--text-muted);
+  align-items: center;
+}
+
+.cheat-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.cheat-item {
+  padding: 11px 0;
+  border-bottom: 1px dashed var(--border);
+}
+.cheat-item:last-child { border-bottom: none; }
+
+.cheat-term {
+  font-weight: 700;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.cheat-desc {
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  line-height: 1.65;
+  margin-top: 4px;
+}
+
+.cheat-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 8px;
+  margin-left: 7px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.cheat-tag.fixed {
+  color: var(--color-wrong);
+  background: rgba(248, 113, 113, 0.14);
+}
+.cheat-tag.added {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
 .toc-locked {
   opacity: 0.5;
   cursor: not-allowed !important;

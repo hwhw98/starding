@@ -4,6 +4,7 @@ import { ProblemCard, renderCodingTheory } from './CodingPage';
 import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, parseAnswerCheck, checkAnswerCheck, AnswerBlanks, autoCloseTags, INLINE_TAG_PATTERN, bogiLabel, choiceLabel } from '../utils/renderHelpers';
 import SubscribeLockOverlay from '../components/SubscribeLockOverlay';
 import { CORE_HIST_CODING_PICKS } from '../config/corePicks';
+import { EXAM_CHEATSHEET } from '../config/examCheatSheet';
 
 const INLINE_SPLIT_RE = new RegExp(`(\\*\\*[^*]+\\*\\*|\`[^\`]+\`|${INLINE_TAG_PATTERN})`, 'g');
 
@@ -1044,6 +1045,35 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
             ))}
           </div>
         </section>
+      </div>
+    );
+  }
+
+  if (mode === 'cheatsheet') {
+    return (
+      <div className="dk-content-flow">
+        <div className="dk-page-header">
+          <h1 className="dk-page-title">개념정리</h1>
+          <p className="dk-page-desc">시험 전날 훑어보는 핵심 개념 요약. 오답 데이터와 무관한 고정 콘텐츠입니다.</p>
+        </div>
+        <div className="cheat-legend">
+          <span><span className="cheat-tag fixed">정정</span> 오타·용어를 바로잡은 항목</span>
+          <span><span className="cheat-tag added">보충</span> 원문에 없거나 물음표로 남아있던 걸 채운 항목</span>
+        </div>
+        {EXAM_CHEATSHEET.map(sec => (
+          <section key={sec.id} id={`cheat-${sec.id}`} className="dk-section">
+            <h3 className="dk-section-title">{sec.title}</h3>
+            <div className="cheat-list">
+              {sec.items.map((item, idx) => (
+                <div key={idx} className="cheat-item">
+                  <span className="cheat-term">{item.term}</span>
+                  {item.tag && <span className={`cheat-tag ${item.tag}`}>{item.tag === 'fixed' ? '정정' : '보충'}</span>}
+                  {item.desc && <div className="cheat-desc">{item.desc}</div>}
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
       </div>
     );
   }

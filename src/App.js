@@ -15,6 +15,7 @@ import { useStudySync } from './config/useStudySync';
 import { useSubscription } from './config/useSubscription';
 import { useActivityTracking } from './config/useActivityTracking';
 import { CORE_HIST_CODING_PICKS, CORE_HIST_CODING_IDS } from './config/corePicks';
+import { EXAM_CHEATSHEET } from './config/examCheatSheet';
 
 const CONTACT_KAKAO_URL = 'https://open.kakao.com/o/s2QljSBi';
 
@@ -358,8 +359,8 @@ function App() {
 
   // 오답(past) 탭은 이론/코딩을 합치지 않고 따로 집계하며,
   // 코딩은 활성 서브탭에 실제 보이는 문제 풀(개념=cp-, 기출학습=hc-)만 집계한다.
-  const pastTheoryProblems = category === 'past' && subTab !== 'core' ? theoryProblemList.filter(p => starredProblems.has(p.id)) : [];
-  const pastCodingProblems = category === 'past'
+  const pastTheoryProblems = category === 'past' && subTab !== 'core' && subTab !== 'cheatsheet' ? theoryProblemList.filter(p => starredProblems.has(p.id)) : [];
+  const pastCodingProblems = category === 'past' && subTab !== 'cheatsheet'
     ? (subTab === 'core'
         ? codingProblemList.filter(p => p.id.startsWith('hc-') && coreChapterIds.has(p.chId))
         : codingProblemList.filter(p => starredProblems.has(p.id) && (subTab === 'wrong-concepts' ? p.id.startsWith('cp-') : p.id.startsWith('hc-'))))
@@ -515,6 +516,8 @@ function App() {
                 onClick={() => setSubTab('wrong-problems')}>기출학습</button>
               <button className={`sub-tab-line ${subTab === 'core' ? 'active' : ''}`}
                 onClick={() => setSubTab('core')}>핵심</button>
+              <button className={`sub-tab-line ${subTab === 'cheatsheet' ? 'active' : ''}`}
+                onClick={() => setSubTab('cheatsheet')}>개념정리</button>
             </div>
           )}
         </div>
@@ -678,7 +681,17 @@ function App() {
 
           {category === 'past' && (
             <div className="toc-list">
-              {subTab === 'core' ? (
+              {subTab === 'cheatsheet' ? (
+                <div className="toc-section">
+                  <div className="sidebar-label">목차</div>
+                  {EXAM_CHEATSHEET.map(sec => (
+                    <button key={sec.id} className="toc-subtopic"
+                      onClick={() => scrollTo(`cheat-${sec.id}`)}>
+                      <span className="toc-subtopic-label">{sec.title}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : subTab === 'core' ? (
                 isWrongNotesLocked ? (
                   <div className="toc-lock-hint">오답노트는 구독자만 이용할 수 있습니다</div>
                 ) : (
@@ -825,7 +838,7 @@ function App() {
         {rightPanelOpen && <div className="rp-backdrop" onClick={() => setRightPanelOpen(false)} />}
         <aside className={`right-panel ${rightPanelOpen ? 'rp-open' : ''}`} style={{ width: rightPanelWidth }}>
           <button className="rp-close-btn" onClick={() => setRightPanelOpen(false)} aria-label="닫기">✕</button>
-          {!(category === 'theory' && subTab === 'learn') && (
+          {!(category === 'theory' && subTab === 'learn') && !(category === 'past' && subTab === 'cheatsheet') && (
           <div className="rp-stats-card">
             {category === 'past' ? (
               <div className="rp-stats-split">
@@ -899,7 +912,9 @@ function App() {
                 }
               } else { groups = [{ problems: fp, label: '기출 문제' }]; }
             } else if (category === 'past') {
-              if (subTab === 'core') {
+              if (subTab === 'cheatsheet') {
+                return null;
+              } else if (subTab === 'core') {
                 const coreProblems = isWrongNotesLocked ? [] : codingProblemList.filter(p => p.id.startsWith('hc-') && coreChapterIds.has(p.chId));
                 groups = [{ problems: coreProblems, label: '핵심 반복 함정 현황' }];
               } else {
