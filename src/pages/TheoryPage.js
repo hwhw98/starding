@@ -5,6 +5,7 @@ import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, parseAnswerCheck
 import SubscribeLockOverlay from '../components/SubscribeLockOverlay';
 import { EXAM_CHEATSHEET } from '../config/examCheatSheet';
 import { SQL_CONCEPT_EXTRAS } from '../config/sqlConceptExtras';
+import { CONCEPT_QUIZ_TABLES } from '../config/conceptQuizTables';
 
 const INLINE_SPLIT_RE = new RegExp(`(\\*\\*[^*]+\\*\\*|\`[^\`]+\`|${INLINE_TAG_PATTERN})`, 'g');
 
@@ -342,23 +343,21 @@ function ConceptCard({ concept, number, problemStates, onStateChange, userAnswer
         {!noCheckButton && currentState === 'wrong' && <span className="dk-badge dk-badge-fail">오답</span>}
       </div>
       <div className="dk-quiz-question">{concept.question}</div>
+      {(SQL_CONCEPT_EXTRAS[concept.id]?.tables || CONCEPT_QUIZ_TABLES[concept.id] || []).map((t, ti) => (
+        <table key={ti} className="dk-q-table">
+          <caption className="dk-q-table-caption">{t.name}</caption>
+          <thead><tr>{t.headers.map((h, hi) => <th key={hi}>{h}</th>)}</tr></thead>
+          <tbody>
+            {t.rows.map((row, ri) => (
+              <tr key={ri}>{row.map((cell, ci) => <td key={ci}>{cell}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      ))}
       {noCheckButton && SQL_CONCEPT_EXTRAS[concept.id] && (
-        <>
-          {SQL_CONCEPT_EXTRAS[concept.id].tables.map((t, ti) => (
-            <table key={ti} className="dk-q-table">
-              <caption className="dk-q-table-caption">{t.name}</caption>
-              <thead><tr>{t.headers.map((h, hi) => <th key={hi}>{h}</th>)}</tr></thead>
-              <tbody>
-                {t.rows.map((row, ri) => (
-                  <tr key={ri}>{row.map((cell, ci) => <td key={ci}>{cell}</td>)}</tr>
-                ))}
-              </tbody>
-            </table>
-          ))}
-          <div className="dk-code-box">
-            <CodeBlock codeBody={SQL_CONCEPT_EXTRAS[concept.id].code} language="sql" showComments />
-          </div>
-        </>
+        <div className="dk-code-box">
+          <CodeBlock codeBody={SQL_CONCEPT_EXTRAS[concept.id].code} language="sql" showComments />
+        </div>
       )}
       <div className={`dk-answer-row ${isMultiBlank ? 'dk-answer-row-stacked' : ''}`}>
         {isMultiBlank ? (
