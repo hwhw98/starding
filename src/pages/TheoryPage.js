@@ -296,7 +296,7 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
 }
 
 // SQL 응용(08) 섹션에 넣은 연습문제 48개(id 773~820, 연속) — 자동채점 없이 정답만 보여주는 방식으로 표시
-const SQL_CONCEPT_QUIZ_IDS = { has: (id) => id >= 773 && id <= 820 };
+const SQL_CONCEPT_QUIZ_IDS = { has: (id) => (id >= 773 && id <= 820) || (id >= 825 && id <= 828) };
 
 function ConceptCard({ concept, number, problemStates, onStateChange, userAnswers, saveUserAnswer }) {
   const stateId = `cq-${concept.id}`;

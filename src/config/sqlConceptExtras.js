@@ -31,8 +31,8 @@ export const SQL_CONCEPT_EXTRAS = {
   800: { tables: [], code: "CREATE TABLE 학생 (\n  학번 INT ( A ),\n  이름 VARCHAR(10)\n);" },
   801: { tables: [], code: "CREATE TABLE 학생 (\n  학번 INT,\n  이름 VARCHAR(10) ( A )\n);" },
   802: { tables: [], code: "CREATE TABLE 학생 (\n  학번 INT,\n  이메일 VARCHAR(30) ( A )\n);" },
-  803: { tables: [], code: "CREATE TABLE 학생 (\n  학번 INT,\n  학과코드 INT,\n  FOREIGN KEY (학과코드) REFERENCES 학과(학과코드) ON DELETE ( A )\n);" },
-  804: { tables: [], code: "( A ) 학생 SET 나이 = 25 WHERE 학번 = 1;" },
+  803: { tables: [], code: "DROP TABLE 회원 ( A );" },
+  804: { tables: [], code: "( A ) 학생 ( B ) 나이 = 25 WHERE 학번 = 1;" },
   805: { tables: [], code: "( A ) ( B ) 학생 WHERE 학번 = 4;" },
   806: { tables: [{"name": "학생", "headers": ["이름"], "rows": [["김민수"], ["이지은"], ["김태희"]]}], code: "SELECT * FROM 학생 WHERE 이름 LIKE '김( A )';" },
   807: { tables: [{"name": "학생", "headers": ["학과"], "rows": [["컴퓨터공학"], ["전자공학"], ["컴퓨터공학"]]}], code: "SELECT ( A ) 학과 FROM 학생;" },
@@ -49,4 +49,5 @@ export const SQL_CONCEPT_EXTRAS = {
   818: { tables: [], code: "SELECT * FROM 학생 s ( A ) OUTER JOIN 등록 e ON s.학번 = e.학번;" },
   819: { tables: [], code: "SELECT * FROM 학생 ( A ) JOIN 등록;" },
   820: { tables: [], code: "SELECT A.이름, B.이름\nFROM 사원 A, 사원 B\nWHERE A.상사사번 = B.사번;" },
+  828: { tables: [], code: "( A ) ( B ) VIP회원 AS\nSELECT * FROM 회원 WHERE 등급 = 'VIP';" },
 };
