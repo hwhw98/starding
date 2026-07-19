@@ -5,6 +5,7 @@ import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, parseAnswerCheck
 import SubscribeLockOverlay from '../components/SubscribeLockOverlay';
 import { CORE_HIST_CODING_PICKS } from '../config/corePicks';
 import { EXAM_CHEATSHEET } from '../config/examCheatSheet';
+import { SQL_PRACTICE } from '../config/sqlPractice';
 
 const INLINE_SPLIT_RE = new RegExp(`(\\*\\*[^*]+\\*\\*|\`[^\`]+\`|${INLINE_TAG_PATTERN})`, 'g');
 
@@ -383,6 +384,77 @@ function TheoryPreviewInfo() {
       <div className="dk-preview-info-row"><span className="dk-preview-info-label">출제별 정리</span><span className="dk-preview-info-text">기출 데이터를 기준으로 자주 나오는 부분을 표시했습니다.</span></div>
       <div className="dk-preview-info-row"><span className="dk-preview-info-label">기출 핵심 개념</span><span className="dk-preview-info-text">기출문제에 실제로 등장한 개념 위주로 뽑아 정리했습니다.</span></div>
       <div className="dk-preview-info-row"><span className="dk-preview-info-label">기출 워딩 그대로 정리</span><span className="dk-preview-info-text">시험에 나온 문장과 표현을 그대로 옮겨 정리했습니다.</span></div>
+    </div>
+  );
+}
+
+function SqlPracticeCard({ problem, index }) {
+  const [selected, setSelected] = useState(null);
+  const [checked, setChecked] = useState(false);
+  const isCorrect = checked && selected === problem.answerIndex;
+
+  return (
+    <div className={`dk-problem-card sql-practice-card ${isCorrect ? 'dk-solved' : ''}`}>
+      <div className="sql-practice-num">Q{index + 1}</div>
+      {problem.tables.map((t, ti) => (
+        <div key={ti} className="sql-practice-table-wrap">
+          <div className="sql-practice-table-name">{t.name}</div>
+          <table className="sql-practice-table">
+            <thead><tr>{t.columns.map((c, ci) => <th key={ci}>{c}</th>)}</tr></thead>
+            <tbody>
+              {t.rows.map((r, ri) => (
+                <tr key={ri}>{r.map((v, vi) => <td key={vi}>{String(v)}</td>)}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ))}
+      {problem.query && <pre className="sql-practice-query">{problem.query}</pre>}
+      <p className="sql-practice-question">{problem.question}</p>
+      <div className="sql-practice-options">
+        {problem.options.map((opt, oi) => {
+          let cls = 'sql-opt-btn';
+          if (selected === oi) cls += ' selected';
+          if (checked) {
+            if (oi === problem.answerIndex) cls += ' opt-correct';
+            else if (oi === selected) cls += ' opt-wrong';
+          }
+          return (
+            <button key={oi} className={cls} disabled={checked} onClick={() => setSelected(oi)}>
+              <span className="sql-opt-label">{String.fromCharCode(65 + oi)}</span>
+              {opt}
+            </button>
+          );
+        })}
+      </div>
+      <div className="sql-practice-actions">
+        {!checked ? (
+          <button className="dk-btn-check" disabled={selected === null} onClick={() => setChecked(true)}>확인</button>
+        ) : (
+          <button className="dk-btn-show-answer" onClick={() => { setSelected(null); setChecked(false); }}>다시 풀기</button>
+        )}
+      </div>
+      {checked && (
+        <div className={`dk-result ${isCorrect ? 'dk-result-ok' : 'dk-result-fail'}`}>
+          <b>{isCorrect ? '정답입니다!' : '오답!'}</b> {problem.explanation}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SqlPracticeSection() {
+  return (
+    <div className="sql-practice-wrap">
+      {SQL_PRACTICE.map(sub => (
+        <div key={sub.id} id={`cheat-sql-${sub.id}`} className="sql-practice-subtitle-block">
+          <h4 className="sql-practice-subtitle">{sub.title}</h4>
+          <p className="sql-practice-concept">{sub.concept}</p>
+          <div className="dk-problems-grid">
+            {sub.problems.map((p, idx) => <SqlPracticeCard key={idx} problem={p} index={idx} />)}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -1072,6 +1144,7 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
                 </div>
               ))}
             </div>
+            {sec.id === 'sql' && <SqlPracticeSection />}
           </section>
         ))}
       </div>

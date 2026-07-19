@@ -90,27 +90,8 @@ export function ProblemCard({ problem, index, stateId, problemStates, onStateCha
   const currentState = problemStates[stateId] || 'none';
   const hasExplanation = problem.explanation && problem.explanation.trim() !== '--';
 
-  const questionText = problem.question || '';
-  const codeText = problem.code || '';
-  // 기출: question에서 지시문(~쓰시오/~오.)과 코드 분리
-  let instruction = '';
-  let codeBody = codeText;
-  if (!codeText && questionText) {
-    const lines = questionText.split('\n');
-    const codeStartIdx = lines.findIndex(l => /^#|^import |^public |^class |^abstract |^int |^void |^char |^float |^double |^long |^def |^from |^struct |^static |^\{|^package /.test(l.trim()));
-    if (codeStartIdx > 0) {
-      instruction = lines.slice(0, codeStartIdx).join(' ').trim();
-      codeBody = lines.slice(codeStartIdx).join('\n');
-    } else {
-      const instrMatch = questionText.match(/^(.+?[시오]\.|.+?[시오]\s)/s);
-      if (instrMatch) {
-        instruction = instrMatch[1].trim();
-        codeBody = questionText.slice(instrMatch[0].length).trim();
-      } else {
-        codeBody = questionText;
-      }
-    }
-  }
+  const instruction = problem.instruction || '';
+  const codeBody = problem.code || problem.question || '';
 
   return (
     <div id={`problem-${stateId}`} className={`dk-problem-card ${isCorrect === true ? 'dk-solved' : ''}`}>

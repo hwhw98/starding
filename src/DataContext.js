@@ -159,6 +159,8 @@ export function DataProvider({ children }) {
       }
       histMap[row.chapter_id].questions.push({
         id: row.id,
+        instruction: row.instruction || '',
+        code: row.code || '',
         question: row.question,
         answer: row.answer,
         answer_check: row.answer_check || null,

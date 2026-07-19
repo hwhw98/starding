@@ -143,6 +143,19 @@ export default function SubscribePage({ onBack, userProfile }) {
       </header>
 
       <div className="subscribe-body">
+        <section className="subscribe-card subscribe-result-card">
+          <div className="subscribe-result-badge">실기 합격 후기</div>
+          <h3 className="subscribe-result-title">2026년 2회 실기 <span>80점 합격</span></h3>
+          <ul className="subscribe-result-list">
+            <li>개념정리에서 다룬 내용이 시험에 그대로 나와서, 이틀도 채 공부 안 하고 합격</li>
+            <li>유일하게 못 맞춘 건 정규화(정규형) 문제 하나뿐</li>
+          </ul>
+          <p className="subscribe-result-goal">
+            이번 회차 기준 준비 기간 목표 — <strong>전공자 3일 · 비전공자 10일</strong>
+          </p>
+          <p className="subscribe-result-note">회차 난이도에 따라 준비 기간은 달라질 수 있어요</p>
+        </section>
+
         <section className="subscribe-card subscribe-event-card">
           <div className="subscribe-event-badge">EVENT</div>
           <h3 className="subscribe-event-title">최대 <span>{totalPayback.toLocaleString()}원</span> 혜택!</h3>

@@ -16,6 +16,7 @@ import { useSubscription } from './config/useSubscription';
 import { useActivityTracking } from './config/useActivityTracking';
 import { CORE_HIST_CODING_PICKS, CORE_HIST_CODING_IDS } from './config/corePicks';
 import { EXAM_CHEATSHEET } from './config/examCheatSheet';
+import { SQL_PRACTICE } from './config/sqlPractice';
 
 const CONTACT_KAKAO_URL = 'https://open.kakao.com/o/s2QljSBi';
 
@@ -685,10 +686,18 @@ function App() {
                 <div className="toc-section">
                   <div className="sidebar-label">목차</div>
                   {EXAM_CHEATSHEET.map(sec => (
-                    <button key={sec.id} className="toc-subtopic"
-                      onClick={() => scrollTo(`cheat-${sec.id}`)}>
-                      <span className="toc-subtopic-label">{sec.title}</span>
-                    </button>
+                    <React.Fragment key={sec.id}>
+                      <button className="toc-subtopic"
+                        onClick={() => scrollTo(`cheat-${sec.id}`)}>
+                        <span className="toc-subtopic-label">{sec.title}</span>
+                      </button>
+                      {sec.id === 'sql' && SQL_PRACTICE.map(sub => (
+                        <button key={sub.id} className="toc-subtopic toc-subtopic-nested"
+                          onClick={() => scrollTo(`cheat-sql-${sub.id}`)}>
+                          <span className="toc-subtopic-label">↳ {sub.title}</span>
+                        </button>
+                      ))}
+                    </React.Fragment>
                   ))}
                 </div>
               ) : subTab === 'core' ? (

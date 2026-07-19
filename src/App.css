@@ -873,6 +873,11 @@ body {
   font-weight: 600;
 }
 
+.toc-subtopic-nested {
+  padding-left: 22px;
+  font-size: 12px;
+}
+
 .toc-subtopic-label {
   flex: 1;
   overflow: hidden;
@@ -1362,6 +1367,7 @@ body {
   font-size: 13.5px;
   line-height: 1.65;
   margin-top: 4px;
+  white-space: pre-line;
 }
 
 .cheat-tag {
@@ -1382,6 +1388,134 @@ body {
   color: var(--accent);
   background: var(--accent-soft);
 }
+
+/* ---------- SQL practice (개념정리 > SQL) ---------- */
+.sql-practice-wrap {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.sql-practice-subtitle-block { display: flex; flex-direction: column; gap: 12px; }
+.sql-practice-subtitle {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+}
+.sql-practice-concept {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.6;
+  margin: -6px 0 4px;
+}
+
+.sql-practice-num {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+.sql-practice-table-wrap { margin-bottom: 10px; overflow-x: auto; }
+.sql-practice-table-name {
+  font-size: 11px;
+  color: var(--text-dim);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.sql-practice-table {
+  border-collapse: collapse;
+  font-size: 12.5px;
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+}
+.sql-practice-table th, .sql-practice-table td {
+  border: 1px solid var(--border);
+  padding: 4px 10px;
+  text-align: left;
+  white-space: nowrap;
+}
+.sql-practice-table th {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.sql-practice-query {
+  background: var(--bg-deep);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--accent-light-blue);
+  white-space: pre-wrap;
+  overflow-x: auto;
+  margin: 0 0 10px;
+}
+
+.sql-practice-question {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+
+.sql-practice-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.sql-opt-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.sql-opt-btn:hover:not(:disabled) { border-color: var(--accent); }
+.sql-opt-btn:disabled { cursor: not-allowed; }
+.sql-opt-btn.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+.sql-opt-btn.opt-correct {
+  border-color: var(--color-correct-solid);
+  background: rgba(34, 197, 94, 0.12);
+  color: var(--color-correct);
+}
+.sql-opt-btn.opt-wrong {
+  border-color: var(--color-wrong-solid);
+  background: rgba(239, 68, 68, 0.12);
+  color: var(--color-wrong);
+}
+.sql-opt-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--bg-base);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.sql-practice-actions { display: flex; }
 
 .toc-locked {
   opacity: 0.5;

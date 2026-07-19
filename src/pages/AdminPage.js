@@ -318,7 +318,8 @@ function AdminPage({ onBack, userName, refetch }) {
 
   // 기출코딩·이론퀴즈: 비어있는(미완성) 문제를 위로 올려 채우기 쉽게
   const isBlank = (v) => v === null || v === undefined || String(v).trim() === '';
-  const blankScore = (r) => ['question', 'answer', 'explanation'].reduce((n, k) => n + (isBlank(r[k]) ? 1 : 0), 0);
+  const blankFields = tab === 'hist_coding_quiz' ? ['instruction', 'code', 'answer', 'explanation'] : ['question', 'answer', 'explanation'];
+  const blankScore = (r) => blankFields.reduce((n, k) => n + (isBlank(r[k]) ? 1 : 0), 0);
   const displayRows = (tab === 'theory_quiz' || tab === 'hist_coding_quiz')
     ? [...filtered].sort((a, b) => blankScore(b) - blankScore(a) || (a.id - b.id))
     : filtered;
@@ -1104,7 +1105,7 @@ function getColumns(tab) {
     concept_quiz: ['id', 'section_id', 'question', 'answer', 'explanation', 'is_active'],
     coding_theory: ['id', 'language', 'title', 'display_order', 'is_active'],
     coding_quiz: ['id', 'coding_theory_id', 'unit_title', 'language', 'level', 'code', 'answer', 'explanation', 'is_active'],
-    hist_coding_quiz: ['id', 'coding_theory_id', 'exam', 'language', 'question', 'answer', 'explanation', 'is_active'],
+    hist_coding_quiz: ['id', 'coding_theory_id', 'exam', 'language', 'instruction', 'code', 'answer', 'explanation', 'is_active'],
     subscribe_requests: ['id', 'name', 'email', 'depositor_name', 'plan', 'referrer_code', 'status', 'referral_paid', 'created_at'],
     exam_schedule: ['id', 'cert', 'exam_year', 'exam_round', 'exam_date', 'is_active'],
     users: ['id', 'name', 'email', 'is_admin', 'is_subscribed', 'points', 'referral_code', 'referred_payback_used', 'referred_payback_used_at', 'created_at'],
@@ -1173,7 +1174,8 @@ function getEditFields(tab) {
       { key: 'explanation', label: '해설', type: 'textarea' },
     ],
     hist_coding_quiz: [
-      { key: 'question', label: '문제', type: 'textarea' },
+      { key: 'instruction', label: '지시문 (예: 다음 코드의 출력 결과를 쓰시오.)', type: 'textarea' },
+      { key: 'code', label: '코드', type: 'code' },
       { key: 'image', label: '이미지', type: 'image_picker', folder: 'hist' },
       { key: 'answer', label: '답', type: 'textarea' },
       ...ANSWER_CHECK_FIELDS,
@@ -1827,6 +1829,7 @@ function SimpleForm({ tab, row, theoryList, sectionList, codingTheoryList, filte
             <div className="dk-problems-grid">
               <ProblemCard
                 problem={{
+                  instruction: data.instruction || '',
                   question: data.question || '',
                   code: data.code || '',
                   answer: data.answer || '',
