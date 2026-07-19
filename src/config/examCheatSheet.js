@@ -254,23 +254,6 @@ export const EXAM_CHEATSHEET = [
     ],
   },
   {
-    id: 'sql',
-    title: 'SQL 문법 — 이론 단원 중 실제 기출 3위(43문제)인데 여태 하나도 없던 구멍',
-    items: [
-      { term: 'SELECT 기본 구조·순서', desc: 'SELECT 컬럼 FROM 테이블 WHERE 조건 GROUP BY 컬럼 HAVING 그룹조건 ORDER BY 컬럼 [ASC|DESC]\nWHERE는 그룹으로 묶기 "전" 행 단위 조건, HAVING은 그룹으로 묶은 "후" 조건 — 이 둘을 헷갈리면 안 됨', tag: 'added' },
-      { term: 'ORDER BY', desc: '정렬. 아무것도 안 쓰면 기본 ASC(오름차순), 내림차순은 DESC. 컬럼을 여러 개 나열하면 앞 컬럼로 먼저 정렬하고 같은 값일 때만 뒤 컬럼으로 정렬', tag: 'added' },
-      { term: "LIKE와 와일드카드(%, _)", desc: "%는 0개 이상의 아무 문자, _는 정확히 한 글자.\n예: WHERE 이름 LIKE '김%' → 김으로 시작하는 이름 / '%김%' → 김이 들어간 이름 / '_김' → 두 글자인데 마지막이 김\n\n실제 기출 응용형: 패턴 자체가 컬럼값으로 들어있는 테이블(T2.RULE='s%','%t%')을 A.NAME LIKE B.RULE 식으로 조인해서 매칭 개수를 세는 문제도 나왔음", tag: 'added' },
-      { term: 'CHECK 제약조건', desc: '컬럼에 들어갈 수 있는 값의 조건을 지정. 조건을 만족 못 하면 삽입·수정 자체가 거부됨. 예: CHECK (나이 >= 0)', tag: 'added' },
-      { term: '셀프 조인(Self Join)', desc: '같은 테이블을 별칭(alias) 두 개로 두고 자기 자신과 조인. 한 테이블 안에 계층 관계(직원-상사 등)가 들어있을 때 사용.\n예: 사원(사번, 이름, 상사사번) 테이블에서\nSELECT A.이름 AS 사원, B.이름 AS 상사\nFROM 사원 A, 사원 B\nWHERE A.상사사번 = B.사번;\n→ "내 상사사번 = 상대방의 사번"으로 같은 테이블을 두 번 참조해서 매칭', tag: 'added' },
-      { term: 'JOIN 종류', desc: 'INNER JOIN(양쪽에 다 있는 것만) / LEFT·RIGHT OUTER JOIN(기준 쪽엔 다 나오고 없으면 NULL) / FULL OUTER JOIN(양쪽 다 포함) / CROSS JOIN(모든 조합, 카티션 프로덕트)', tag: 'added' },
-      { term: 'GROUP BY / HAVING', desc: 'GROUP BY로 그룹을 묶고, HAVING으로 그룹화된 결과에 조건을 건다(그룹화 전 행 조건은 WHERE)', tag: 'added' },
-      { term: 'DISTINCT', desc: '중복된 행 제거' },
-      { term: '서브쿼리(중첩 질의)', desc: '쿼리 안에 또 쿼리. 서브쿼리 결과가 한 행이면 =, 여러 행이면 IN 등을 씀', tag: 'added' },
-      { term: '실제 기출 예제 ① — INNER JOIN 빈칸', desc: 'SELECT ... FROM 학생정보 a JOIN 학과정보 b ( A ) a.학과 = b.( B )\n정답: A=ON, B=학과 (JOIN 뒤 ON으로 연결 조건을 명시)', tag: 'added' },
-      { term: '실제 기출 예제 ② — CROSS JOIN + LIKE', desc: 'T1(CODE,NAME): (3258,smith) (4324,allen) (5432,scott)\nT2(NO,RULE): (12,\'s%\') (32,\'%t%\')\nSELECT COUNT(*) FROM T1 A CROSS JOIN T2 B WHERE A.NAME LIKE B.RULE;\n\n→ 3개×2패턴=6번 비교. s%(s로 시작)에 걸리는 건 smith,scott(2개), %t%(t가 들어감)에 걸리는 건 smith,scott(2개) → 정답 4', tag: 'added' },
-    ],
-  },
-  {
     id: 'normalization',
     title: '정규화',
     items: [

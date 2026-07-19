@@ -873,11 +873,6 @@ body {
   font-weight: 600;
 }
 
-.toc-subtopic-nested {
-  padding-left: 22px;
-  font-size: 12px;
-}
-
 .toc-subtopic-label {
   flex: 1;
   overflow: hidden;
@@ -1387,29 +1382,6 @@ body {
 .cheat-tag.added {
   color: var(--accent);
   background: var(--accent-soft);
-}
-
-/* ---------- SQL practice (개념정리 > SQL) ---------- */
-.sql-practice-wrap {
-  margin-top: 20px;
-  padding-top: 20px;
-  border-top: 1px dashed var(--border);
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-}
-.sql-practice-subtitle-block { display: flex; flex-direction: column; gap: 12px; }
-.sql-practice-subtitle {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin: 0;
-}
-.sql-practice-concept {
-  font-size: 12.5px;
-  color: var(--text-muted);
-  line-height: 1.6;
-  margin: -6px 0 4px;
 }
 
 .toc-locked {
@@ -2066,6 +2038,7 @@ body {
   color: var(--text-primary);
   margin-bottom: 12px;
   line-height: 1.6;
+  white-space: pre-wrap;
 }
 
 .dk-q-body {

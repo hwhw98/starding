@@ -5,7 +5,6 @@ import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, parseAnswerCheck
 import SubscribeLockOverlay from '../components/SubscribeLockOverlay';
 import { CORE_HIST_CODING_PICKS } from '../config/corePicks';
 import { EXAM_CHEATSHEET } from '../config/examCheatSheet';
-import { SQL_PRACTICE } from '../config/sqlPractice';
 
 const INLINE_SPLIT_RE = new RegExp(`(\\*\\*[^*]+\\*\\*|\`[^\`]+\`|${INLINE_TAG_PATTERN})`, 'g');
 
@@ -384,26 +383,6 @@ function TheoryPreviewInfo() {
       <div className="dk-preview-info-row"><span className="dk-preview-info-label">출제별 정리</span><span className="dk-preview-info-text">기출 데이터를 기준으로 자주 나오는 부분을 표시했습니다.</span></div>
       <div className="dk-preview-info-row"><span className="dk-preview-info-label">기출 핵심 개념</span><span className="dk-preview-info-text">기출문제에 실제로 등장한 개념 위주로 뽑아 정리했습니다.</span></div>
       <div className="dk-preview-info-row"><span className="dk-preview-info-label">기출 워딩 그대로 정리</span><span className="dk-preview-info-text">시험에 나온 문장과 표현을 그대로 옮겨 정리했습니다.</span></div>
-    </div>
-  );
-}
-
-function SqlPracticeSection({ problemStates, onStateChange, userAnswers, saveUserAnswer }) {
-  return (
-    <div className="sql-practice-wrap">
-      {SQL_PRACTICE.map(sub => (
-        <div key={sub.id} id={`cheat-sql-${sub.id}`} className="sql-practice-subtitle-block">
-          <h4 className="sql-practice-subtitle">{sub.title}</h4>
-          <p className="sql-practice-concept">{sub.concept}</p>
-          <div className="dk-problems-grid">
-            {sub.problems.map((p, idx) => (
-              <ProblemCard key={idx} problem={p} index={idx} language="sql"
-                stateId={`sql-${sub.id}-${idx}`} problemStates={problemStates} onStateChange={onStateChange}
-                userAnswers={userAnswers} saveUserAnswer={saveUserAnswer} />
-            ))}
-          </div>
-        </div>
-      ))}
     </div>
   );
 }
@@ -1093,10 +1072,6 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
                 </div>
               ))}
             </div>
-            {sec.id === 'sql' && (
-              <SqlPracticeSection problemStates={problemStates} onStateChange={onStateChange}
-                userAnswers={userAnswers} saveUserAnswer={saveUserAnswer} />
-            )}
           </section>
         ))}
       </div>
