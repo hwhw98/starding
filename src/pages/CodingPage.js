@@ -13,7 +13,7 @@ function splitLineComment(line, language) {
   return candidates.length ? Math.min(...candidates) : -1;
 }
 
-function CodeBlock({ codeBody, language, showComments }) {
+export function CodeBlock({ codeBody, language, showComments }) {
   const lines = codeBody.split('\n');
   const visibleLines = [];
   lines.forEach((line) => {

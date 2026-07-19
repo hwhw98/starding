@@ -2,42 +2,6 @@
 // tag: 'fixed' = 원문 오타/용어 교정, 'added' = 원문에 없거나 물음표로 남아있던 내용을 채움
 export const EXAM_CHEATSHEET = [
   {
-    id: 'bit',
-    title: '비트 연산',
-    items: [
-      { term: '& (AND)', desc: '두 비트가 모두 1일 때만 1' },
-      { term: '| (OR)', desc: '둘 중 하나라도 1이면 1' },
-      { term: '^ (XOR)', desc: '두 비트가 서로 다르면 1' },
-      { term: '<< n', desc: '왼쪽으로 n칸 이동 = ×2ⁿ' },
-      { term: '>> n', desc: '오른쪽으로 n칸 이동 = ÷2ⁿ(몫)' },
-    ],
-  },
-  {
-    id: 'lang-basics',
-    title: '연산자 · 자료형 잡기술',
-    items: [
-      { term: 'n % 0 / n / 0', desc: '"0"이 아니라 런타임 에러. C는 실행 중단(SIGFPE), Java는 ArithmeticException, Python은 ZeroDivisionError.', tag: 'added' },
-      { term: '// vs / (Python)', desc: '//는 몫(정수), /는 실수 나눗셈' },
-      { term: '~a (비트 NOT)', desc: '~a = -(a+1) → a=5일 때 ~a = -6' },
-      { term: '불리언 리터럴', desc: 'Java/C는 true/false(소문자), Python은 True/False(대문자)' },
-      { term: 'Python 문자열 포매팅', desc: '.format(), f-string, % 세 방식 모두 "R AND {}".format("STR") / f"R AND {\'STR\'}" / "R AND %s" % "STR" → 결과는 동일하게 "R AND STR"' },
-      { term: 'Python print(a, b)', desc: '인자를 콤마로 넘기면 사이에 공백이 자동으로 한 칸 들어감 (예: 1 2)' },
-      { term: 'Python 튜플', desc: '한 번 만들면 원소를 바꿀 수 없음(불변)' },
-    ],
-  },
-  {
-    id: 'access-modifier',
-    title: '접근제어자 · 상속',
-    items: [
-      { term: '접근제어자 강도(좁음→넓음)', desc: 'private < default(생략) < protected < public', tag: 'added' },
-      { term: 'private', desc: '같은 클래스 내부에서만 접근 가능. 자식 클래스도 직접 접근 불가(상속은 되지만 이름으로 못 씀 — getter/setter를 거쳐야 함)', tag: 'added' },
-      { term: 'default(접근제어자 생략)', desc: '같은 패키지 안에서만 접근 가능', tag: 'added' },
-      { term: 'protected', desc: '같은 패키지 + "다른 패키지에 있는 자식 클래스"에서도 접근 가능. 상속 관계면 패키지가 달라도 자식이 접근할 수 있다는 게 핵심 — 부모-자식 접근 문제에서 가장 헷갈리는 지점', tag: 'added' },
-      { term: 'public', desc: '어디서든 접근 가능' },
-      { term: '예제 — 자식이 부모 멤버에 접근', desc: 'class Parent {\n  private int a = 1;\n  protected int b = 2;\n  public int c = 3;\n}\nclass Child extends Parent {\n  void show() {\n    // a는 접근 불가(컴파일 에러) — private\n    System.out.println(b); // OK — protected\n    System.out.println(c); // OK — public\n  }\n}', tag: 'added' },
-    ],
-  },
-  {
     id: 'os-basics',
     title: 'OS 기초',
     items: [

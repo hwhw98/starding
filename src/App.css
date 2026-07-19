@@ -2102,6 +2102,15 @@ body {
   font-size: 14px;
 }
 
+.dk-q-table-caption {
+  caption-side: top;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-dim);
+  padding-bottom: 4px;
+}
+
 .dk-q-table th {
   background: rgba(6, 182, 212, 0.15);
   color: var(--accent);

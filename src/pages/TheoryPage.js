@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useData } from '../DataContext';
-import { ProblemCard, renderCodingTheory } from './CodingPage';
+import { ProblemCard, CodeBlock, renderCodingTheory } from './CodingPage';
 import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, parseAnswerCheck, checkAnswerCheck, AnswerBlanks, autoCloseTags, INLINE_TAG_PATTERN, bogiLabel, choiceLabel } from '../utils/renderHelpers';
 import SubscribeLockOverlay from '../components/SubscribeLockOverlay';
-import { CORE_HIST_CODING_PICKS } from '../config/corePicks';
 import { EXAM_CHEATSHEET } from '../config/examCheatSheet';
+import { SQL_CONCEPT_EXTRAS } from '../config/sqlConceptExtras';
 
 const INLINE_SPLIT_RE = new RegExp(`(\\*\\*[^*]+\\*\\*|\`[^\`]+\`|${INLINE_TAG_PATTERN})`, 'g');
 
@@ -294,13 +294,16 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
   );
 }
 
+// SQL 응용(08) 섹션에 넣은 연습문제 48개(id 773~820, 연속) — 자동채점 없이 정답만 보여주는 방식으로 표시
+const SQL_CONCEPT_QUIZ_IDS = { has: (id) => id >= 773 && id <= 820 };
+
 function ConceptCard({ concept, number, problemStates, onStateChange, userAnswers, saveUserAnswer }) {
   const stateId = `cq-${concept.id}`;
   const [userInput, setUserInput] = useState(userAnswers?.[stateId] || '');
   const [isCorrect, setIsCorrect] = useState(null);
   const [showAnswer, setShowAnswer] = useState(false);
-  //const [showExplanation, setShowExplanation] = useState(false);
   const currentState = problemStates?.[stateId];
+  const noCheckButton = SQL_CONCEPT_QUIZ_IDS.has(concept.id);
 
   const multiWords = parseMultiAnswer(concept.answer);
   const answerCheck = parseAnswerCheck(concept);
@@ -335,23 +338,41 @@ function ConceptCard({ concept, number, problemStates, onStateChange, userAnswer
     <div className={`dk-quiz-card ${currentState === 'correct' ? 'dk-solved' : ''}`} id={`problem-${stateId}`}>
       <div className="dk-quiz-header">
         <span className="dk-quiz-num" style={{ color: '#a855f7' }}>C{number}</span>
-        {currentState === 'correct' && <span className="dk-badge dk-badge-ok">정답</span>}
-        {currentState === 'wrong' && <span className="dk-badge dk-badge-fail">오답</span>}
+        {!noCheckButton && currentState === 'correct' && <span className="dk-badge dk-badge-ok">정답</span>}
+        {!noCheckButton && currentState === 'wrong' && <span className="dk-badge dk-badge-fail">오답</span>}
       </div>
       <div className="dk-quiz-question">{concept.question}</div>
+      {noCheckButton && SQL_CONCEPT_EXTRAS[concept.id] && (
+        <>
+          {SQL_CONCEPT_EXTRAS[concept.id].tables.map((t, ti) => (
+            <table key={ti} className="dk-q-table">
+              <caption className="dk-q-table-caption">{t.name}</caption>
+              <thead><tr>{t.headers.map((h, hi) => <th key={hi}>{h}</th>)}</tr></thead>
+              <tbody>
+                {t.rows.map((row, ri) => (
+                  <tr key={ri}>{row.map((cell, ci) => <td key={ci}>{cell}</td>)}</tr>
+                ))}
+              </tbody>
+            </table>
+          ))}
+          <div className="dk-code-box">
+            <CodeBlock codeBody={SQL_CONCEPT_EXTRAS[concept.id].code} language="sql" showComments />
+          </div>
+        </>
+      )}
       <div className={`dk-answer-row ${isMultiBlank ? 'dk-answer-row-stacked' : ''}`}>
         {isMultiBlank ? (
           <AnswerBlanks blanks={answerCheck.blanks} values={blankInputs}
-            inputClass={isCorrect === true ? 'dk-input-ok' : isCorrect === false ? 'dk-input-fail' : ''}
+            inputClass={!noCheckButton && isCorrect === true ? 'dk-input-ok' : !noCheckButton && isCorrect === false ? 'dk-input-fail' : ''}
             onChange={(n) => { setBlankInputs(n); if (saveUserAnswer) saveUserAnswer(stateId, JSON.stringify(n)); if (isCorrect !== null) setIsCorrect(null); }} />
         ) : (
-          <textarea className={`dk-answer-input ${isCorrect === true ? 'dk-input-ok' : isCorrect === false ? 'dk-input-fail' : ''}`}
+          <textarea className={`dk-answer-input ${!noCheckButton && isCorrect === true ? 'dk-input-ok' : !noCheckButton && isCorrect === false ? 'dk-input-fail' : ''}`}
             placeholder="정답을 입력하세요"
-            value={userInput} onChange={e => { setUserInput(e.target.value); if (isCorrect !== null) setIsCorrect(null); }} />
+            value={userInput} onChange={e => { setUserInput(e.target.value); saveUserAnswer?.(stateId, e.target.value); if (isCorrect !== null) setIsCorrect(null); }} />
         )}
         <div className="dk-answer-actions">
           <button className="dk-btn-show-answer" onClick={() => setShowAnswer(!showAnswer)}>정답</button>
-          <button className="dk-btn-check" onClick={handleCheck}>확인</button>
+          {!noCheckButton && <button className="dk-btn-check" onClick={handleCheck}>확인</button>}
         </div>
       </div>
       {showAnswer && (
@@ -362,15 +383,8 @@ function ConceptCard({ concept, number, problemStates, onStateChange, userAnswer
           </div>
         </div>
       )}
-      {/*concept.explanation && (
-        showExplanation ? (
-          <div className="dk-explanation-box"><span className="dk-explanation-label">해설</span>{concept.explanation}</div>
-        ) : showAnswer && (
-          <button className="dk-btn-explanation" onClick={() => setShowExplanation(true)}>해설</button>
-        )
-      )*/}
-      {isCorrect === true && <div className="dk-result dk-result-ok">정답입니다!</div>}
-      {isCorrect === false && <div className="dk-result dk-result-fail">오답!</div>}
+      {!noCheckButton && isCorrect === true && <div className="dk-result dk-result-ok">정답입니다!</div>}
+      {!noCheckButton && isCorrect === false && <div className="dk-result dk-result-fail">오답!</div>}
     </div>
   );
 }
@@ -1007,54 +1021,12 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
     );
   }
 
-  if (mode === 'core') {
-    if (isWrongNotesLocked) {
-      return (
-        <div className="dk-content-flow">
-          <div className="dk-page-header">
-            <h1 className="dk-page-title">핵심 반복 함정</h1>
-            <p className="dk-page-desc">기출 오답 중 같은 함정이 반복되는 문제만 모았습니다</p>
-          </div>
-          <SubscribeLockOverlay message="오답노트는 구독자만 이용할 수 있습니다." onSubscribeClick={onSubscribeClick} />
-        </div>
-      );
-    }
-
-    const corePicks = CORE_HIST_CODING_PICKS
-      .map(pick => {
-        const ch = histCoding.chapters.find(c => c.questions[0]?.id === pick.id);
-        return ch ? { ...pick, ch } : null;
-      })
-      .filter(Boolean);
-
-    return (
-      <div className="dk-content-flow">
-        <div className="dk-page-header">
-          <h1 className="dk-page-title">핵심 반복 함정</h1>
-          <p className="dk-page-desc">다형성·동적 바인딩 등 같은 함정이 반복되는 {corePicks.length}문제만 모아서 다시 풀어보세요</p>
-        </div>
-        <section className="dk-quiz-inline">
-          <div className="dk-problems-grid">
-            {corePicks.map(({ id, reason, ch }, idx) => (
-              <div key={id} className="dk-quiz-card-wrapper">
-                <p className="dk-problem-instruction" style={{ color: 'var(--accent)', fontWeight: 600 }}>{reason}</p>
-                <ProblemCard problem={ch.questions[0]} index={idx} language={ch.language}
-                  stateId={`hc-${ch.id}-1`} problemStates={problemStates} onStateChange={onStateChange}
-                  userAnswers={userAnswers} saveUserAnswer={saveUserAnswer} />
-              </div>
-            ))}
-          </div>
-        </section>
-      </div>
-    );
-  }
-
   if (mode === 'cheatsheet') {
     return (
       <div className="dk-content-flow">
         <div className="dk-page-header">
-          <h1 className="dk-page-title">개념정리</h1>
-          <p className="dk-page-desc">시험 전날 훑어보는 핵심 개념 요약. 오답 데이터와 무관한 고정 콘텐츠입니다.</p>
+          <h1 className="dk-page-title">벼락치기 26-02회</h1>
+          <p className="dk-page-desc">시험 전날 훑어보는 핵심 개념 요약. 오답 데이터와 무관한 회차별 고정 콘텐츠입니다. 매회 시험일자 2일전 업데이트될 예정입니다.</p>
         </div>
         <div className="cheat-legend">
           <span><span className="cheat-tag fixed">정정</span> 오타·용어를 바로잡은 항목</span>
