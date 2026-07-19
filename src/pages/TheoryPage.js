@@ -388,62 +388,7 @@ function TheoryPreviewInfo() {
   );
 }
 
-function SqlPracticeCard({ problem, index }) {
-  const [selected, setSelected] = useState(null);
-  const [checked, setChecked] = useState(false);
-  const isCorrect = checked && selected === problem.answerIndex;
-
-  return (
-    <div className={`dk-problem-card sql-practice-card ${isCorrect ? 'dk-solved' : ''}`}>
-      <div className="sql-practice-num">Q{index + 1}</div>
-      {problem.tables.map((t, ti) => (
-        <div key={ti} className="sql-practice-table-wrap">
-          <div className="sql-practice-table-name">{t.name}</div>
-          <table className="sql-practice-table">
-            <thead><tr>{t.columns.map((c, ci) => <th key={ci}>{c}</th>)}</tr></thead>
-            <tbody>
-              {t.rows.map((r, ri) => (
-                <tr key={ri}>{r.map((v, vi) => <td key={vi}>{String(v)}</td>)}</tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ))}
-      {problem.query && <pre className="sql-practice-query">{problem.query}</pre>}
-      <p className="sql-practice-question">{problem.question}</p>
-      <div className="sql-practice-options">
-        {problem.options.map((opt, oi) => {
-          let cls = 'sql-opt-btn';
-          if (selected === oi) cls += ' selected';
-          if (checked) {
-            if (oi === problem.answerIndex) cls += ' opt-correct';
-            else if (oi === selected) cls += ' opt-wrong';
-          }
-          return (
-            <button key={oi} className={cls} disabled={checked} onClick={() => setSelected(oi)}>
-              <span className="sql-opt-label">{String.fromCharCode(65 + oi)}</span>
-              {opt}
-            </button>
-          );
-        })}
-      </div>
-      <div className="sql-practice-actions">
-        {!checked ? (
-          <button className="dk-btn-check" disabled={selected === null} onClick={() => setChecked(true)}>확인</button>
-        ) : (
-          <button className="dk-btn-show-answer" onClick={() => { setSelected(null); setChecked(false); }}>다시 풀기</button>
-        )}
-      </div>
-      {checked && (
-        <div className={`dk-result ${isCorrect ? 'dk-result-ok' : 'dk-result-fail'}`}>
-          <b>{isCorrect ? '정답입니다!' : '오답!'}</b> {problem.explanation}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function SqlPracticeSection() {
+function SqlPracticeSection({ problemStates, onStateChange, userAnswers, saveUserAnswer }) {
   return (
     <div className="sql-practice-wrap">
       {SQL_PRACTICE.map(sub => (
@@ -451,7 +396,11 @@ function SqlPracticeSection() {
           <h4 className="sql-practice-subtitle">{sub.title}</h4>
           <p className="sql-practice-concept">{sub.concept}</p>
           <div className="dk-problems-grid">
-            {sub.problems.map((p, idx) => <SqlPracticeCard key={idx} problem={p} index={idx} />)}
+            {sub.problems.map((p, idx) => (
+              <ProblemCard key={idx} problem={p} index={idx} language="sql"
+                stateId={`sql-${sub.id}-${idx}`} problemStates={problemStates} onStateChange={onStateChange}
+                userAnswers={userAnswers} saveUserAnswer={saveUserAnswer} />
+            ))}
           </div>
         </div>
       ))}
@@ -1144,7 +1093,10 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
                 </div>
               ))}
             </div>
-            {sec.id === 'sql' && <SqlPracticeSection />}
+            {sec.id === 'sql' && (
+              <SqlPracticeSection problemStates={problemStates} onStateChange={onStateChange}
+                userAnswers={userAnswers} saveUserAnswer={saveUserAnswer} />
+            )}
           </section>
         ))}
       </div>

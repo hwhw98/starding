@@ -8,8 +8,9 @@ const INLINE_SPLIT_RE = new RegExp(`(${INLINE_TAG_PATTERN})`, 'g');
 function splitLineComment(line, language) {
   const cIdx = line.indexOf('//');
   const hashIdx = language === 'python' ? line.indexOf('#') : -1;
-  if (cIdx >= 0 && hashIdx >= 0) return Math.min(cIdx, hashIdx);
-  return cIdx >= 0 ? cIdx : hashIdx;
+  const dashIdx = language === 'sql' ? line.indexOf('--') : -1;
+  const candidates = [cIdx, hashIdx, dashIdx].filter(i => i >= 0);
+  return candidates.length ? Math.min(...candidates) : -1;
 }
 
 function CodeBlock({ codeBody, language, showComments }) {
