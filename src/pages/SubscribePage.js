@@ -147,7 +147,8 @@ export default function SubscribePage({ onBack, userProfile }) {
           <div className="subscribe-result-badge">실기 합격 후기</div>
           <h3 className="subscribe-result-title">2026년 2회 실기 <span>80점 합격</span></h3>
           <ul className="subscribe-result-list">
-            <li>개념정리에서 다룬 내용이 시험에 그대로 나와서, 이틀도 채 공부 안 하고 합격</li>
+            <li>정리 페이지에서 본 내용이 시험에 그대로 나와서, 이틀도 채 공부 안 하고 합격</li>
+            <li>코딩은 예제·기출문제만 2일 훑고 실전에서 그대로 통함</li>
             <li>유일하게 못 맞춘 건 정규화(정규형) 문제 하나뿐</li>
           </ul>
           <p className="subscribe-result-goal">

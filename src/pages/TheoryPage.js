@@ -1021,6 +1021,9 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
   }
 
   if (mode === 'cheatsheet') {
+    // 무료 회원은 '프로세스' 단원까지만 보여주고 이후는 잠금
+    const FREE_CHEAT_COUNT = EXAM_CHEATSHEET.findIndex(sec => sec.id === 'process') + 1;
+    const visibleSections = isSubscribed ? EXAM_CHEATSHEET : EXAM_CHEATSHEET.slice(0, FREE_CHEAT_COUNT);
     return (
       <div className="dk-content-flow">
         <div className="dk-page-header">
@@ -1031,7 +1034,7 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
           <span><span className="cheat-tag fixed">정정</span> 오타·용어를 바로잡은 항목</span>
           <span><span className="cheat-tag added">보충</span> 원문에 없거나 물음표로 남아있던 걸 채운 항목</span>
         </div>
-        {EXAM_CHEATSHEET.map(sec => (
+        {visibleSections.map(sec => (
           <section key={sec.id} id={`cheat-${sec.id}`} className="dk-section">
             <h3 className="dk-section-title">{sec.title}</h3>
             <div className="cheat-list">
@@ -1045,6 +1048,13 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
             </div>
           </section>
         ))}
+        {!isSubscribed && (
+          <SubscribeLockOverlay
+            message="개념정리 전체 내용은 구독자만 이용할 수 있습니다."
+            note="OS 기초 ~ 프로세스까지 무료로 확인해보세요."
+            onSubscribeClick={onSubscribeClick}
+          />
+        )}
       </div>
     );
   }

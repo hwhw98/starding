@@ -106,7 +106,7 @@ export default function CodeRunner({ isSubscribed, userId, onSubscribeClick }) {
           ))}
         </div>
         <button className="cr-run-btn" onClick={run} disabled={running || limitReached || langLocked}>
-          {langLocked ? '구독 필요' : limitReached ? '오늘 실행 완료' : running ? '⏳' : '▶ 실행'}
+          {langLocked ? '구독 필요' : limitReached ? '오늘 실행 완료' : running ? <span className="cr-spinner" /> : '▶ 실행'}
         </button>
       </div>
 

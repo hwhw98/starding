@@ -81,6 +81,11 @@ function LoginPage() {
             구글 계정으로 5초 만에 <strong>시작하세요.</strong>
           </p>
 
+          <div className="login-goal-box">
+            <p className="login-goal">준비 기간 목표 — <strong>전공자 3일 · 비전공자 10일</strong></p>
+            <p className="login-goal-note">회차 난이도에 따라 준비 기간은 달라질 수 있어요</p>
+          </div>
+
           <button className="login-google" onClick={handleGoogleLogin} disabled={loading}>
             <svg viewBox="0 0 24 24" width="19" height="19">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" />
