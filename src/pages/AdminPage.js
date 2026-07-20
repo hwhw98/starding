@@ -19,6 +19,7 @@ const TABS = [
   { key: 'subscribe_requests', label: '구독 요청' },
   { key: 'exam_schedule', label: '시험 일정' },
   { key: 'users', label: '사용자' },
+  { key: 'user_feedback', label: '사용자 의견' },
   { key: 'activity', label: '활동 통계' },
 ];
 // 실제 supabase 테이블이 아니라 커스텀 대시보드인 탭 (fetchRows 우회 대상)
@@ -266,7 +267,7 @@ function AdminPage({ onBack, userName, refetch }) {
         const sectionIds = sectionList.filter(s => String(s.theory_id) === String(filterTheory)).map(s => s.id);
         query = query.in('section_id', sectionIds.length ? sectionIds : [-1]);
       }
-    } else if (tab === 'users' || tab === 'subscribe_requests') {
+    } else if (tab === 'users' || tab === 'subscribe_requests' || tab === 'user_feedback') {
       query = query.order('created_at', { ascending: false });
     } else {
       query = query.order('id');
@@ -1090,6 +1091,7 @@ function getColumns(tab) {
     subscribe_requests: ['id', 'name', 'email', 'depositor_name', 'plan', 'status', 'created_at'],
     exam_schedule: ['id', 'cert', 'exam_year', 'exam_round', 'exam_date', 'is_active'],
     users: ['id', 'name', 'email', 'phone', 'is_admin', 'is_subscribed', 'created_at'],
+    user_feedback: ['id', 'name', 'email', 'message', 'context', 'created_at'],
   };
   return cols[tab] || [];
 }
@@ -1181,6 +1183,10 @@ function getEditFields(tab) {
       { key: 'phone', label: '전화번호', type: 'text' },
       { key: 'is_admin', label: '관리자', type: 'checkbox' },
       { key: 'is_subscribed', label: '구독', type: 'checkbox' },
+    ],
+    user_feedback: [
+      { key: 'message', label: '내용', type: 'textarea' },
+      { key: 'context', label: '남길 당시 위치', type: 'text' },
     ],
   };
   return fields[tab] || [];

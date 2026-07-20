@@ -339,7 +339,7 @@ function ConceptCard({ concept, number, problemStates, onStateChange, userAnswer
   return (
     <div className={`dk-quiz-card ${currentState === 'correct' ? 'dk-solved' : ''}`} id={`problem-${stateId}`}>
       <div className="dk-quiz-header">
-        <span className="dk-quiz-num" style={{ color: '#a855f7' }}>C{number}</span>
+        <span className="dk-quiz-num" style={{ color: 'var(--accent-violet)' }}>C{number}</span>
         {!noCheckButton && currentState === 'correct' && <span className="dk-badge dk-badge-ok">정답</span>}
         {!noCheckButton && currentState === 'wrong' && <span className="dk-badge dk-badge-fail">오답</span>}
       </div>
@@ -639,8 +639,8 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
 
             return (
               <section key={unitNum} id={`theory-cat-${unitNum}`} className="dk-quiz-inline">
-                <h4 className="dk-quiz-inline-title" style={{ color: '#38bdf8' }}>
-                  <span className="dk-cat-dot" style={{ background: '#38bdf8' }}></span>
+                <h4 className="dk-quiz-inline-title" style={{ color: 'var(--accent-blue)' }}>
+                  <span className="dk-cat-dot" style={{ background: 'var(--accent-blue)' }}></span>
                   {name}
                   <span className="dk-unit-count">{unitChapters.length}</span>
                 </h4>
@@ -714,8 +714,8 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
             if (!chapters || chapters.length === 0) return null;
             return (
               <section key={unitNum} className="dk-quiz-inline">
-                <h4 className="dk-quiz-inline-title" style={{ color: '#38bdf8' }}>
-                  <span className="dk-cat-dot" style={{ background: '#38bdf8' }}></span>
+                <h4 className="dk-quiz-inline-title" style={{ color: 'var(--accent-blue)' }}>
+                  <span className="dk-cat-dot" style={{ background: 'var(--accent-blue)' }}></span>
                   {name}
                   <span className="dk-unit-count">{chapters.length}문제</span>
                 </h4>
@@ -793,8 +793,8 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
         </div>
         {sortedUnits.length > 0 && (
           <>
-            <h4 className="dk-quiz-inline-title" style={{ color: '#38bdf8' }}>
-              <span className="dk-cat-dot" style={{ background: '#38bdf8' }}></span>
+            <h4 className="dk-quiz-inline-title" style={{ color: 'var(--accent-blue)' }}>
+              <span className="dk-cat-dot" style={{ background: 'var(--accent-blue)' }}></span>
               이론
             </h4>
             {sortedUnits.map(({ unitNum, count }) => {
@@ -829,8 +829,8 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
         )}
         {sortedCodingUnits.length > 0 && (
           <>
-            <h4 className="dk-quiz-inline-title" style={{ color: '#3b82f6', marginTop: sortedUnits.length > 0 ? 32 : 0 }}>
-              <span className="dk-cat-dot" style={{ background: '#3b82f6' }}></span>
+            <h4 className="dk-quiz-inline-title" style={{ color: 'var(--accent-blue)', marginTop: sortedUnits.length > 0 ? 32 : 0 }}>
+              <span className="dk-cat-dot" style={{ background: 'var(--accent-blue)' }}></span>
               코딩
             </h4>
             {sortedCodingUnits.map(({ unitId, count }) => {
@@ -955,8 +955,8 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
 
         {wrongTheory.length > 0 && (
           <section id="wrong-problems-theory" className="dk-quiz-inline">
-            <h4 className="dk-quiz-inline-title" style={{ color: '#f59e0b' }}>
-              <span className="dk-cat-dot" style={{ background: '#f59e0b' }}></span>
+            <h4 className="dk-quiz-inline-title" style={{ color: 'var(--accent-amber)' }}>
+              <span className="dk-cat-dot" style={{ background: 'var(--accent-amber)' }}></span>
               이론 오답
               <span className="dk-unit-count">{wrongTheory.length}</span>
               <button className={`dk-random-btn ${isTheoryRandom ? 'active' : ''}`} onClick={toggleTheoryRandom} style={{ marginLeft: 'auto' }}>
@@ -970,7 +970,7 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
                 return (
                   <div key={item.stateId} className="dk-quiz-card-wrapper">
                     {uName && (
-                      <span className="dk-cat-badge" style={{ background: '#38bdf820', color: '#38bdf8', borderColor: '#38bdf840' }}>
+                      <span className="dk-cat-badge" style={{ background: 'color-mix(in oklch, var(--accent-blue) 12%, transparent)', color: 'var(--accent-blue)', borderColor: 'color-mix(in oklch, var(--accent-blue) 25%, transparent)' }}>
                         {uName}
                       </span>
                     )}
@@ -995,8 +995,8 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
 
         {wrongCoding.length > 0 && (
           <section id="wrong-problems-coding" className="dk-quiz-inline">
-            <h4 className="dk-quiz-inline-title" style={{ color: '#3b82f6' }}>
-              <span className="dk-cat-dot" style={{ background: '#3b82f6' }}></span>
+            <h4 className="dk-quiz-inline-title" style={{ color: 'var(--accent-blue)' }}>
+              <span className="dk-cat-dot" style={{ background: 'var(--accent-blue)' }}></span>
               코딩 오답
               <span className="dk-unit-count">{wrongCoding.length}</span>
               <button className={`dk-random-btn ${isCodingRandom ? 'active' : ''}`} onClick={toggleCodingRandom} style={{ marginLeft: 'auto' }}>
@@ -1191,7 +1191,7 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
             </div>
             {conceptQuizBySection && conceptQuizBySection[sec.id] && conceptQuizBySection[sec.id].length > 0 && (
               <div style={{ marginTop: 16 }}>
-                <div className="dk-inline-quiz-title" style={{ color: '#a855f7', fontSize: 14 }}>연습문제 <span className="dk-unit-count">{conceptQuizBySection[sec.id].length}</span></div>
+                <div className="dk-inline-quiz-title" style={{ color: 'var(--accent-violet)', fontSize: 14 }}>연습문제 <span className="dk-unit-count">{conceptQuizBySection[sec.id].length}</span></div>
                 <div className="dk-quiz-grid">
                   {conceptQuizBySection[sec.id].map((cq, ci) => (
                     <ConceptCard key={cq.id} concept={cq} number={ci + 1}

@@ -20,6 +20,13 @@ import { CODING_CORE_TYPES, HIST_TYPE_MAP } from './config/codingCoreTypes';
 
 const CONTACT_KAKAO_URL = 'https://open.kakao.com/o/s2QljSBi';
 
+const FEEDBACK_CATEGORY_LABELS = { coding: '코딩', theory: '이론', past: '오답/정리' };
+const FEEDBACK_SUBTAB_LABELS = {
+  learn: '개념', hist: '기출학습', quiz: '기출학습',
+  'wrong-concepts': '개념', 'wrong-problems': '기출학습',
+  'coding-core': '코딩핵심', cheatsheet: '벼락치기',
+};
+
 const codingGroups = [
   { label: '공통', ids: [], isCommon: true },
   { label: 'C', ids: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
@@ -87,6 +94,9 @@ function App() {
   const [rpContentHeight, setRpContentHeight] = useState(330);
   const [theme, setTheme] = useState(() => document.documentElement.getAttribute('data-theme') || 'dark');
   const [showProfile, setShowProfile] = useState(false);
+  const [feedbackText, setFeedbackText] = useState('');
+  const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
+  const [feedbackSent, setFeedbackSent] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const isResizing = useRef(false);
@@ -176,6 +186,35 @@ function App() {
     window.location.hash = '#admin';
   };
   const goStudy = () => { window.location.hash = ''; if (session) fetchProfile(session.user.id); };
+
+  const buildFeedbackContext = () => {
+    const parts = [FEEDBACK_CATEGORY_LABELS[category] || category, FEEDBACK_SUBTAB_LABELS[subTab] || subTab];
+    if (category === 'coding' && subTab === 'learn') parts.push(openCodingGroup);
+    const section = (theoryData?.units || []).flatMap(u => u.sections).find(s => s.id === selectedChapterId);
+    const codingChapter = (codingTheory?.chapters || []).find(c => c.id === selectedChapterId);
+    const title = section?.title || codingChapter?.title;
+    if (title) parts.push(title);
+    return parts.join(' > ');
+  };
+
+  const submitFeedback = async () => {
+    const message = feedbackText.trim();
+    if (!message || feedbackSubmitting || !userProfile?.id) return;
+    setFeedbackSubmitting(true);
+    const { error } = await supabase.from('user_feedback').insert({
+      user_id: userProfile.id,
+      name: userProfile.name,
+      email: userProfile.email,
+      message,
+      context: buildFeedbackContext(),
+    });
+    setFeedbackSubmitting(false);
+    if (!error) {
+      setFeedbackText('');
+      setFeedbackSent(true);
+      setTimeout(() => setFeedbackSent(false), 2000);
+    }
+  };
 
   const handleLogout = async () => {
     if (userProfile?.id) {
@@ -765,6 +804,19 @@ function App() {
             </div>
           )}
 
+        </div>
+
+        <div className="sidebar-feedback">
+          <textarea
+            className="sidebar-feedback-input"
+            placeholder="의견을 남겨주세요"
+            rows={2}
+            value={feedbackText}
+            onChange={(e) => setFeedbackText(e.target.value)}
+          />
+          <button className="sidebar-feedback-btn" onClick={submitFeedback} disabled={!feedbackText.trim() || feedbackSubmitting}>
+            {feedbackSubmitting ? '전송 중...' : feedbackSent ? '전송됨' : '전송'}
+          </button>
         </div>
         </>
         )}
