@@ -1601,8 +1601,8 @@ body {
   margin: 20px 0 12px;
   padding: 8px 12px;
   background: rgba(56, 189, 248, 0.08);
-  border-left: 3px solid #38bdf8;
-  border-radius: 0 6px 6px 0;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 6px;
 }
 
 .dk-theory-body > .dk-subtitle-box:first-child {
@@ -1910,7 +1910,6 @@ body {
 .dk-quiz-inline {
   background: linear-gradient(135deg, rgba(6, 182, 212, 0.06), rgba(59, 130, 246, 0.04));
   border: 1px solid rgba(6, 182, 212, 0.2);
-  border-left: 3px solid #06b6d4;
   border-radius: 12px;
   padding: 20px 24px;
   margin-bottom: 24px;
@@ -2097,9 +2096,9 @@ body {
 
 .dk-q-body {
   background: rgba(255, 255, 255, 0.04);
-  border-left: 3px solid var(--border);
+  border: 1px solid var(--border);
   padding: 10px 14px;
-  border-radius: 0 6px 6px 0;
+  border-radius: 6px;
   margin: 6px 0;
   line-height: var(--line-height-code);
 }
@@ -2968,7 +2967,7 @@ body {
 }
 [data-theme="light"] .dk-subtitle-box {
   background: var(--accent-soft);
-  border-left-color: var(--accent);
+  border-color: var(--accent);
 }
 [data-theme="light"] .dk-kw {
   color: var(--accent);

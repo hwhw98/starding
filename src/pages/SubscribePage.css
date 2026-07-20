@@ -408,6 +408,10 @@
   flex-direction: column;
   gap: 12px;
 }
+.subscribe-modal-field {
+  display: flex;
+  flex-direction: column;
+}
 .subscribe-modal-title {
   margin: 0;
   font-size: var(--fs-lg);

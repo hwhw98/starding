@@ -329,15 +329,17 @@ export default function SubscribePage({ onBack, userProfile }) {
                 <p className="subscribe-modal-desc">
                   {nextExam ? `${examLabel(nextExam)} 시험일까지` : '다음 시험일까지'} 전체 학습 무료로 이용하실 수 있어요.
                 </p>
-                <label className="subscribe-field-label" htmlFor="free-phone">연락처 (전화번호)</label>
-                <input
-                  id="free-phone"
-                  type="tel"
-                  className="subscribe-input"
-                  placeholder="010-1234-5678"
-                  value={freePhone}
-                  onChange={(e) => setFreePhone(e.target.value)}
-                />
+                <div className="subscribe-modal-field">
+                  <label className="subscribe-field-label" htmlFor="free-phone">연락처 (전화번호)</label>
+                  <input
+                    id="free-phone"
+                    type="tel"
+                    className="subscribe-input"
+                    placeholder="010-1234-5678"
+                    value={freePhone}
+                    onChange={(e) => setFreePhone(e.target.value)}
+                  />
+                </div>
                 <p className="subscribe-modal-notice">시험 합격 후 후기를 남겨주시면 커피 쿠폰을 보내드려요 ☕</p>
                 {freeError && <div className="subscribe-error">{freeError}</div>}
                 <div className="subscribe-modal-actions">
