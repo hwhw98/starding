@@ -4,6 +4,7 @@ import { ProblemCard, CodeBlock, renderCodingTheory } from './CodingPage';
 import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, parseAnswerCheck, checkAnswerCheck, AnswerBlanks, autoCloseTags, INLINE_TAG_PATTERN, bogiLabel, choiceLabel } from '../utils/renderHelpers';
 import SubscribeLockOverlay from '../components/SubscribeLockOverlay';
 import { EXAM_CHEATSHEET } from '../config/examCheatSheet';
+import { CODING_CORE_TYPES, HIST_TYPE_MAP } from '../config/codingCoreTypes';
 import { SQL_CONCEPT_EXTRAS } from '../config/sqlConceptExtras';
 import { CONCEPT_QUIZ_TABLES } from '../config/conceptQuizTables';
 
@@ -1020,19 +1021,87 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
     );
   }
 
+  if (mode === 'coding-core') {
+    if (isWrongNotesLocked) {
+      return (
+        <div className="dk-content-flow">
+          <div className="dk-page-header">
+            <h1 className="dk-page-title">코딩핵심</h1>
+            <p className="dk-page-desc">같은 유형에서 오답이 쌓이면 핵심 포인트와 대표 문제를 모아 보여줍니다.</p>
+          </div>
+          <SubscribeLockOverlay message="코딩핵심은 구독자만 이용할 수 있습니다." onSubscribeClick={onSubscribeClick} />
+        </div>
+      );
+    }
+
+    const WRONG_THRESHOLD = 2;
+    const typeWrongIds = {};
+    Object.entries(HIST_TYPE_MAP).forEach(([chId, typeId]) => {
+      const stateId = `hc-${chId}-1`;
+      if (isStarred(stateId)) {
+        (typeWrongIds[typeId] = typeWrongIds[typeId] || []).push(stateId);
+      }
+    });
+
+    const qualifying = CODING_CORE_TYPES
+      .map(t => ({ ...t, wrongIds: typeWrongIds[t.id] || [] }))
+      .filter(t => t.wrongIds.length >= WRONG_THRESHOLD)
+      .sort((a, b) => b.wrongIds.length - a.wrongIds.length);
+
+    if (qualifying.length === 0) {
+      return (
+        <div className="dk-content-flow">
+          <div className="dk-page-header">
+            <h1 className="dk-page-title">코딩핵심</h1>
+            <p className="dk-page-desc">코딩 기출문제를 유형별로 분류해두었어요. 같은 유형에서 오답이 {WRONG_THRESHOLD}개 이상 쌓이면 여기에 핵심 포인트와 대표 문제가 나타납니다.</p>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="dk-content-flow">
+        <div className="dk-page-header">
+          <h1 className="dk-page-title">코딩핵심</h1>
+          <p className="dk-page-desc">자주 틀리는 유형 {qualifying.length}개 — 핵심 포인트를 확인하고 대표 문제로 다시 풀어보세요</p>
+        </div>
+        {qualifying.map(t => (
+          <div key={t.id} id={`coding-core-${t.id}`} className="dk-section">
+            <h3 className="dk-section-title">
+              {t.label}
+              <span className="dk-unit-count">오답 {t.wrongIds.length}</span>
+            </h3>
+            <p className="cc-desc">{t.desc}</p>
+            <ul className="cc-pitfall-list">
+              {t.pitfalls.map((p, i) => <li key={i}>{p}</li>)}
+            </ul>
+            <div className="dk-quiz-card-wrapper">
+              <ProblemCard
+                problem={t.practice}
+                index={0}
+                language={t.practice.language}
+                stateId={`cc-${t.id}`}
+                problemStates={problemStates}
+                onStateChange={onStateChange}
+                userAnswers={userAnswers}
+                saveUserAnswer={saveUserAnswer}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   if (mode === 'cheatsheet') {
-    // 무료 회원은 '프로세스' 단원까지만 보여주고 이후는 잠금
-    const FREE_CHEAT_COUNT = EXAM_CHEATSHEET.findIndex(sec => sec.id === 'process') + 1;
-    const visibleSections = isSubscribed ? EXAM_CHEATSHEET : EXAM_CHEATSHEET.slice(0, FREE_CHEAT_COUNT);
+    // 지난 시험 회차 콘텐츠라 첫 단원(OS 기초)만 미리보기로 남겨두고, 나머지는
+    // 다음 시험 2일 전 새 회차 내용으로 갱신될 때까지 구독 여부와 무관하게 숨김
+    const visibleSections = EXAM_CHEATSHEET.slice(0, 1);
     return (
       <div className="dk-content-flow">
         <div className="dk-page-header">
           <h1 className="dk-page-title">벼락치기 26-02회</h1>
-          <p className="dk-page-desc">시험 전날 훑어보는 핵심 개념 요약. 오답 데이터와 무관한 회차별 고정 콘텐츠입니다. 매회 시험일자 2일전 업데이트될 예정입니다.</p>
-        </div>
-        <div className="cheat-legend">
-          <span><span className="cheat-tag fixed">정정</span> 오타·용어를 바로잡은 항목</span>
-          <span><span className="cheat-tag added">보충</span> 원문에 없거나 물음표로 남아있던 걸 채운 항목</span>
+          <p className="dk-page-desc">시험 전날 훑어보는 핵심 개념 요약. 10~15분이면 1회독 가능. 오답 데이터와 무관한 회차별 고정 콘텐츠입니다. 매회 시험일자 2일전 업데이트될 예정입니다.</p>
         </div>
         {visibleSections.map(sec => (
           <section key={sec.id} id={`cheat-${sec.id}`} className="dk-section">
@@ -1041,20 +1110,13 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
               {sec.items.map((item, idx) => (
                 <div key={idx} className="cheat-item">
                   <span className="cheat-term">{item.term}</span>
-                  {item.tag && <span className={`cheat-tag ${item.tag}`}>{item.tag === 'fixed' ? '정정' : '보충'}</span>}
                   {item.desc && <div className="cheat-desc">{item.desc}</div>}
                 </div>
               ))}
             </div>
           </section>
         ))}
-        {!isSubscribed && (
-          <SubscribeLockOverlay
-            message="개념정리 전체 내용은 구독자만 이용할 수 있습니다."
-            note="OS 기초 ~ 프로세스까지 무료로 확인해보세요."
-            onSubscribeClick={onSubscribeClick}
-          />
-        )}
+        <div className="cheat-update-notice">다음 시험 2일 전, 새 회차 벼락치기 내용으로 업데이트됩니다</div>
       </div>
     );
   }

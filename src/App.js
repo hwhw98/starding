@@ -16,6 +16,7 @@ import { useStudySync } from './config/useStudySync';
 import { useSubscription } from './config/useSubscription';
 import { useActivityTracking } from './config/useActivityTracking';
 import { EXAM_CHEATSHEET } from './config/examCheatSheet';
+import { CODING_CORE_TYPES, HIST_TYPE_MAP } from './config/codingCoreTypes';
 
 const CONTACT_KAKAO_URL = 'https://open.kakao.com/o/s2QljSBi';
 
@@ -514,8 +515,10 @@ function App() {
                 onClick={() => setSubTab('wrong-concepts')}>개념</button>
               <button className={`sub-tab-line ${subTab === 'wrong-problems' ? 'active' : ''}`}
                 onClick={() => setSubTab('wrong-problems')}>기출학습</button>
+              <button className={`sub-tab-line ${subTab === 'coding-core' ? 'active' : ''}`}
+                onClick={() => setSubTab('coding-core')}>코딩핵심</button>
               <button className={`sub-tab-line ${subTab === 'cheatsheet' ? 'active' : ''}`}
-                onClick={() => setSubTab('cheatsheet')}>개념정리</button>
+                onClick={() => setSubTab('cheatsheet')}>벼락치기</button>
             </div>
           )}
         </div>
@@ -682,18 +685,42 @@ function App() {
               {subTab === 'cheatsheet' ? (
                 <div className="toc-section">
                   <div className="sidebar-label">목차</div>
-                  {EXAM_CHEATSHEET.map((sec, idx) => {
-                    const freeCount = EXAM_CHEATSHEET.findIndex(s => s.id === 'process') + 1;
-                    const locked = !isSubscribed && idx >= freeCount;
-                    return (
-                      <button key={sec.id} className="toc-subtopic" disabled={locked}
-                        onClick={() => !locked && scrollTo(`cheat-${sec.id}`)}
-                        style={locked ? { opacity: 0.45, cursor: 'default' } : undefined}>
-                        <span className="toc-subtopic-label">{sec.title}{locked ? ' 🔒' : ''}</span>
-                      </button>
-                    );
-                  })}
+                  <button className="toc-subtopic" onClick={() => scrollTo(`cheat-${EXAM_CHEATSHEET[0].id}`)}>
+                    <span className="toc-subtopic-label">{EXAM_CHEATSHEET[0].title}</span>
+                  </button>
+                  <div className="toc-lock-hint">다음 시험 2일 전 업데이트</div>
                 </div>
+              ) : subTab === 'coding-core' ? (
+                isWrongNotesLocked ? (
+                  <div className="toc-lock-hint">코딩핵심은 구독자만 이용할 수 있습니다</div>
+                ) : (() => {
+                  const typeWrongCounts = {};
+                  Object.entries(HIST_TYPE_MAP).forEach(([chId, typeId]) => {
+                    if (starredProblems.has(`hc-${chId}-1`)) {
+                      typeWrongCounts[typeId] = (typeWrongCounts[typeId] || 0) + 1;
+                    }
+                  });
+                  const qualifying = CODING_CORE_TYPES
+                    .map(t => ({ id: t.id, label: t.label, count: typeWrongCounts[t.id] || 0 }))
+                    .filter(t => t.count >= 2)
+                    .sort((a, b) => b.count - a.count);
+                  if (qualifying.length === 0) {
+                    return <div className="toc-lock-hint">아직 2개 이상 틀린 유형이 없어요</div>;
+                  }
+                  return (
+                    <div className="toc-section">
+                      <div className="sidebar-label">자주 틀리는 유형</div>
+                      {qualifying.map(t => (
+                        <button key={t.id} className="toc-subtopic"
+                          onClick={() => scrollTo(`coding-core-${t.id}`)}
+                          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span className="toc-subtopic-label">{t.label}</span>
+                          <span className="toc-quiz-count tqc-cool">{t.count}</span>
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()
               ) : isWrongNotesLocked ? (
                 <div className="toc-lock-hint">오답노트는 구독자만 이용할 수 있습니다</div>
               ) : (() => {
