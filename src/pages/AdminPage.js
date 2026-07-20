@@ -48,6 +48,7 @@ function planLabel(plan) {
   if (plan === 'full_next') return '이용권(5,000)';
   if (plan === 'full_after') return '다다음시험(7,500) - 구버전';
   if (plan === 'coding') return '코딩연습(2,900) - 구버전';
+  if (plan === 'free_first50') return '선착순 무료(50명)';
   return plan || '-';
 }
 
@@ -1108,7 +1109,7 @@ function getColumns(tab) {
     hist_coding_quiz: ['id', 'coding_theory_id', 'exam', 'language', 'instruction', 'code', 'answer', 'explanation', 'is_active'],
     subscribe_requests: ['id', 'name', 'email', 'depositor_name', 'plan', 'referrer_code', 'status', 'referral_paid', 'created_at'],
     exam_schedule: ['id', 'cert', 'exam_year', 'exam_round', 'exam_date', 'is_active'],
-    users: ['id', 'name', 'email', 'is_admin', 'is_subscribed', 'points', 'referral_code', 'referred_payback_used', 'referred_payback_used_at', 'created_at'],
+    users: ['id', 'name', 'email', 'phone', 'is_admin', 'is_subscribed', 'points', 'referral_code', 'referred_payback_used', 'referred_payback_used_at', 'created_at'],
   };
   return cols[tab] || [];
 }
@@ -1198,6 +1199,7 @@ function getEditFields(tab) {
     users: [
       { key: 'name', label: '이름', type: 'text' },
       { key: 'email', label: '이메일', type: 'text' },
+      { key: 'phone', label: '전화번호', type: 'text' },
       { key: 'is_admin', label: '관리자', type: 'checkbox' },
       { key: 'is_subscribed', label: '구독', type: 'checkbox' },
       { key: 'points', label: '포인트', type: 'number' },

@@ -59,6 +59,9 @@
   .subscribe-result-card {
     grid-column: 1 / -1;
   }
+  .subscribe-free-card {
+    grid-column: 1 / -1;
+  }
 }
 
 .subscribe-result-card {
@@ -412,4 +415,65 @@
 @media (max-width: 520px) {
   .subscribe-body { padding: 20px 14px 50px; }
   .subscribe-price { font-size: 32px; }
+}
+
+.subscribe-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 100;
+}
+.subscribe-modal {
+  width: 100%;
+  max-width: 380px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  padding: var(--pad-card);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.subscribe-modal-title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+}
+.subscribe-modal-desc {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}
+.subscribe-modal-notice {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: var(--r-md);
+  padding: 10px 12px;
+  line-height: 1.5;
+}
+.subscribe-modal-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+.subscribe-modal-actions .subscribe-submit-btn {
+  flex: 2;
+  padding: 12px;
+}
+.subscribe-modal-cancel {
+  flex: 1;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 12px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
 }

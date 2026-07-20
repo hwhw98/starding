@@ -10,6 +10,13 @@ const BANK_INFO = {
 
 const BANK_TRANSFER_DISCOUNT = 500;
 const PLAN_PRICE = 5000;
+const FREE_EVENT_CAP = 50;
+
+// 시험일 당일까지는 접근 가능해야 하므로, 구독 종료일은 시험일 다음날로 잡음 (AdminPage.js와 동일 규칙)
+function dayAfter(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+}
 
 const CopyIcon = () => (
   <svg viewBox="0 -960 960 960" width="18" height="18" fill="currentColor" aria-hidden="true">
@@ -32,6 +39,15 @@ export default function SubscribePage({ onBack, userProfile }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [nextExam, setNextExam] = useState(null);
+
+  // 선착순 무료 구독 이벤트
+  const [freeCount, setFreeCount] = useState(null);
+  const [alreadyFree, setAlreadyFree] = useState(false);
+  const [showFreeModal, setShowFreeModal] = useState(false);
+  const [freePhone, setFreePhone] = useState('');
+  const [freeSubmitting, setFreeSubmitting] = useState(false);
+  const [freeError, setFreeError] = useState('');
+  const [freeDone, setFreeDone] = useState(false);
 
   // 유저 프로필이 로드되면 입금자명 기본값 채워주기
   useEffect(() => {
@@ -69,6 +85,23 @@ export default function SubscribePage({ onBack, userProfile }) {
       .then(({ data }) => setPaybackReceivedAt(data?.referred_payback_used_at || null));
   }, [userProfile?.id]);
 
+  useEffect(() => {
+    supabase.from('subscribe_requests')
+      .select('id', { count: 'exact', head: true })
+      .eq('plan', 'free_first50')
+      .then(({ count }) => setFreeCount(count ?? 0));
+  }, []);
+
+  useEffect(() => {
+    if (!userProfile?.id) return;
+    supabase.from('subscribe_requests')
+      .select('id')
+      .eq('user_id', userProfile.id)
+      .eq('plan', 'free_first50')
+      .maybeSingle()
+      .then(({ data }) => setAlreadyFree(!!data));
+  }, [userProfile?.id]);
+
   const plan = {
     id: 'full_next',
     price: PLAN_PRICE - BANK_TRANSFER_DISCOUNT,
@@ -92,6 +125,71 @@ export default function SubscribePage({ onBack, userProfile }) {
     } catch {
       // ignore
     }
+  };
+
+  const submitFree = async () => {
+    if (freeSubmitting) return;
+    const phone = freePhone.trim();
+    if (!/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(phone)) {
+      setFreeError('올바른 전화번호를 입력해주세요.');
+      return;
+    }
+    const examDate = nextExam?.exam_date;
+    if (!examDate) {
+      setFreeError('시험 일정을 불러오지 못했어요. 잠시 후 다시 시도해주세요.');
+      return;
+    }
+
+    setFreeSubmitting(true);
+    setFreeError('');
+
+    // 신청 직전 재확인 (동시 신청으로 인한 초과를 완전히 막진 못하지만 최대한 줄임)
+    const { count } = await supabase.from('subscribe_requests')
+      .select('id', { count: 'exact', head: true })
+      .eq('plan', 'free_first50');
+    if ((count ?? 0) >= FREE_EVENT_CAP) {
+      setFreeCount(count);
+      setFreeSubmitting(false);
+      setFreeError('선착순 50명 마감되었어요.');
+      return;
+    }
+
+    const { error: phoneError } = await supabase.from('users').update({ phone }).eq('id', userProfile.id);
+    if (phoneError) {
+      setFreeSubmitting(false);
+      setFreeError('신청에 실패했어요. 잠시 후 다시 시도해주세요.');
+      return;
+    }
+
+    const { error: reqError } = await supabase.from('subscribe_requests').insert({
+      user_id: userProfile.id,
+      name: userProfile.name,
+      email: userProfile.email,
+      plan: 'free_first50',
+      depositor_name: '무료이벤트',
+      status: 'confirmed',
+    });
+    if (reqError) {
+      setFreeSubmitting(false);
+      setFreeError('신청에 실패했어요. 잠시 후 다시 시도해주세요.');
+      return;
+    }
+
+    const { error: subError } = await supabase.from('users').update({
+      is_subscribed: true,
+      subscription_start: new Date().toISOString().slice(0, 10),
+      subscription_end: dayAfter(examDate),
+    }).eq('id', userProfile.id);
+
+    setFreeSubmitting(false);
+    if (subError) {
+      setFreeError('구독 활성화에 실패했어요. 관리자에게 문의해주세요.');
+      return;
+    }
+
+    setFreeCount(c => (c ?? 0) + 1);
+    setAlreadyFree(true);
+    setFreeDone(true);
   };
 
   const handleSubmit = async () => {
@@ -155,6 +253,29 @@ export default function SubscribePage({ onBack, userProfile }) {
             이번 회차 기준 준비 기간 목표 — <strong>전공자 3일 · 비전공자 10일</strong>
           </p>
           <p className="subscribe-result-note">회차 난이도에 따라 준비 기간은 달라질 수 있어요</p>
+        </section>
+
+        <section className="subscribe-card subscribe-event-card subscribe-free-card">
+          <div className="subscribe-event-badge">선착순 무료</div>
+          <h3 className="subscribe-event-title">
+            선착순 <span>{FREE_EVENT_CAP}명</span> 무료 구독
+          </h3>
+          <p className="subscribe-event-note" style={{ marginBottom: '10px' }}>
+            {nextExam ? `${examLabel(nextExam)} 시험일까지` : '다음 시험일까지'} 전체 이론·기출·코딩 학습을 무료로 이용하실 수 있어요.
+          </p>
+          <p className="subscribe-event-note">
+            {freeCount === null
+              ? '신청 현황 불러오는 중...'
+              : `지금까지 ${freeCount}/${FREE_EVENT_CAP}명 신청 · ${Math.max(0, FREE_EVENT_CAP - freeCount)}명 남음`}
+          </p>
+          <button
+            className="subscribe-submit-btn"
+            style={{ marginTop: '10px' }}
+            disabled={freeCount === null || alreadyFree || freeCount >= FREE_EVENT_CAP}
+            onClick={() => { setFreeError(''); setFreeDone(false); setShowFreeModal(true); }}
+          >
+            {alreadyFree ? '이미 신청했어요' : (freeCount !== null && freeCount >= FREE_EVENT_CAP) ? '마감되었습니다' : '무료로 구독 신청하기'}
+          </button>
         </section>
 
         <section className="subscribe-card subscribe-event-card">
@@ -270,6 +391,47 @@ export default function SubscribePage({ onBack, userProfile }) {
           )}
         </div>
       </div>
+
+      {showFreeModal && (
+        <div className="subscribe-modal-overlay" onClick={() => !freeSubmitting && setShowFreeModal(false)}>
+          <div className="subscribe-modal" onClick={(e) => e.stopPropagation()}>
+            {freeDone ? (
+              <>
+                <h3 className="subscribe-modal-title">신청 완료!</h3>
+                <p className="subscribe-modal-desc">
+                  {nextExam ? `${examLabel(nextExam)} 시험일까지` : '다음 시험일까지'} 무료로 이용하실 수 있어요.
+                </p>
+                <p className="subscribe-modal-notice">시험 합격 후 후기를 남겨주시면 커피 쿠폰을 보내드릴게요 ☕</p>
+                <button className="subscribe-submit-btn" onClick={() => setShowFreeModal(false)}>확인</button>
+              </>
+            ) : (
+              <>
+                <h3 className="subscribe-modal-title">무료 구독 신청</h3>
+                <p className="subscribe-modal-desc">
+                  {nextExam ? `${examLabel(nextExam)} 시험일까지` : '다음 시험일까지'} 전체 학습 무료로 이용하실 수 있어요.
+                </p>
+                <label className="subscribe-field-label" htmlFor="free-phone">연락처 (전화번호)</label>
+                <input
+                  id="free-phone"
+                  type="tel"
+                  className="subscribe-input"
+                  placeholder="010-1234-5678"
+                  value={freePhone}
+                  onChange={(e) => setFreePhone(e.target.value)}
+                />
+                <p className="subscribe-modal-notice">시험 합격 후 후기를 남겨주시면 커피 쿠폰을 보내드려요 ☕</p>
+                {freeError && <div className="subscribe-error">{freeError}</div>}
+                <div className="subscribe-modal-actions">
+                  <button className="subscribe-modal-cancel" onClick={() => setShowFreeModal(false)} disabled={freeSubmitting}>취소</button>
+                  <button className="subscribe-submit-btn" onClick={submitFree} disabled={freeSubmitting}>
+                    {freeSubmitting ? '신청 중...' : '신청하기'}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
