@@ -379,9 +379,7 @@ function App() {
   })();
 
   const unitTotal = unitProblems.length;
-  const unitSolved = unitProblems.filter(p => problemStates[p.id] && problemStates[p.id] !== 'none').length;
   const unitWrong = unitProblems.filter(p => problemStates[p.id] === 'wrong').length;
-  const unitPct = unitTotal > 0 ? Math.round((unitSolved / unitTotal) * 100) : 0;
 
   // 오답(past) 탭은 이론/코딩을 합치지 않고 따로 집계하며,
   // 코딩은 활성 서브탭에 실제 보이는 문제 풀(개념=cp-, 기출학습=hc-)만 집계한다.
@@ -579,6 +577,12 @@ function App() {
                                 </button>
                               );
                             })}
+                            {!isSubscribed && unit.sections.length > 0 &&
+                              isSectionLocked(unit.sections[unit.sections.length - 1].id, unit.sections.length - 1) && (
+                              <button className="toc-subtopic toc-subtopic-more" onClick={() => setShowSubscribe(true)}>
+                                <span className="toc-subtopic-label">···</span>
+                              </button>
+                            )}
                           </div>
                         )}
                       </div>
@@ -897,19 +901,14 @@ function App() {
                 </div>
               </div>
             ) : (
-              <>
-                <div className="rp-stats-left">
-                  <div className="rp-stats-label">{currentUnitLabel}</div>
-                  <div className="rp-stats-nums">
-                    <span className="rp-stats-wrong-label">오답 </span>
-                    <span className={unitWrong > 0 ? 'rp-stats-wrong' : 'rp-stats-total'}>{unitWrong}</span>
-                    <span className="rp-stats-total">/{unitTotal}</span>
-                  </div>
+              <div className="rp-stats-left">
+                <div className="rp-stats-label">{currentUnitLabel}</div>
+                <div className="rp-stats-nums">
+                  <span className="rp-stats-wrong-label">오답 </span>
+                  <span className={unitWrong > 0 ? 'rp-stats-wrong' : 'rp-stats-total'}>{unitWrong}</span>
+                  <span className="rp-stats-total">/{unitTotal}</span>
                 </div>
-                <div className="rp-ring" style={{ background: `conic-gradient(var(--accent) 0 ${unitPct}%, var(--border) ${unitPct}% 100%)` }}>
-                  <div className="rp-ring-inner">{unitPct}%</div>
-                </div>
-              </>
+              </div>
             )}
           </div>
           )}

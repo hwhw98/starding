@@ -1101,7 +1101,11 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
       <div className="dk-content-flow">
         <div className="dk-page-header">
           <h1 className="dk-page-title">벼락치기 26-02회</h1>
-          <p className="dk-page-desc">시험 전날 훑어보는 핵심 개념 요약. 10~15분이면 1회독 가능. 오답 데이터와 무관한 회차별 고정 콘텐츠입니다. 매회 시험일자 2일전 업데이트될 예정입니다.</p>
+          <p className="dk-page-desc">
+            시험 전날 훑어보는 핵심 개념 요약. 10~15분이면 1회독 가능.<br />
+            오답 데이터와 무관한 회차별 고정 콘텐츠입니다.<br />
+            매회 시험일자 2일전 업데이트될 예정입니다.
+          </p>
         </div>
         {visibleSections.map(sec => (
           <section key={sec.id} id={`cheat-${sec.id}`} className="dk-section">
@@ -1116,7 +1120,10 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
             </div>
           </section>
         ))}
-        <div className="cheat-update-notice">다음 시험 2일 전, 새 회차 벼락치기 내용으로 업데이트됩니다</div>
+        <div className="cheat-update-notice">
+          지난 벼락치기 정리는 조회불가합니다.<br />
+          다음 시험 2일 전, 새 회차 벼락치기 내용으로 업데이트됩니다
+        </div>
       </div>
     );
   }

@@ -204,8 +204,8 @@ export default function SubscribePage({ onBack, userProfile }) {
           <h3 className="subscribe-result-title">2026년 2회 실기 <span>80점 합격</span></h3>
           <ul className="subscribe-result-list">
             <li>정리 페이지에서 본 내용이 시험에 그대로 나와서, 이틀도 채 공부 안 하고 합격</li>
-            <li>코딩은 예제·기출문제만 2일 훑고 실전에서 그대로 통함</li>
-            <li>유일하게 못 맞춘 건 정규화(정규형) 문제 하나뿐</li>
+            <li>코딩은 예제·기출문제 2일 풀고 오답핵심 11문제 풂</li>
+            <li>이론은 벼락치기 전날부터 4회독 (소요시간 한시간) </li>
           </ul>
           <p className="subscribe-result-goal">
             이번 회차 기준 준비 기간 목표 — <strong>전공자 3일 · 비전공자 10일</strong>
@@ -224,14 +224,15 @@ export default function SubscribePage({ onBack, userProfile }) {
           <p className="subscribe-event-note">
             선착순 마감 임박 · 지금 신청하지 않으면 놓칠 수 있어요
           </p>
-          <button
-            className="subscribe-submit-btn"
-            style={{ marginTop: '10px' }}
-            disabled={freeCount === null || alreadyFree || freeCount >= FREE_EVENT_CAP}
-            onClick={() => { setFreeError(''); setFreeDone(false); setShowFreeModal(true); }}
-          >
-            {alreadyFree ? '이미 신청했어요' : (freeCount !== null && freeCount >= FREE_EVENT_CAP) ? '마감되었습니다' : '무료로 구독 신청하기'}
-          </button>
+          <div style={{ textAlign: 'center', marginTop: '10px' }}>
+            <button
+              className="subscribe-submit-btn"
+              disabled={freeCount === null || alreadyFree || freeCount >= FREE_EVENT_CAP}
+              onClick={() => { setFreeError(''); setFreeDone(false); setShowFreeModal(true); }}
+            >
+              {alreadyFree ? '이미 신청했어요' : (freeCount !== null && freeCount >= FREE_EVENT_CAP) ? '마감되었습니다' : '무료로 구독 신청하기'}
+            </button>
+          </div>
         </section>
 
         <div className="subscribe-main-col">
@@ -252,12 +253,13 @@ export default function SubscribePage({ onBack, userProfile }) {
             </div>
           </section>
 
+          <div className="subscribe-disabled-block">
           <section className="subscribe-card">
             <h3 className="subscribe-card-title">결제 방법</h3>
             <div className="subscribe-pay-methods">
               <div className="subscribe-pay-method active">계좌이체</div>
             </div>
-            
+
 
             <div className="subscribe-bank-box">
               <div className="subscribe-bank-row">
@@ -291,6 +293,7 @@ export default function SubscribePage({ onBack, userProfile }) {
                 value={depositorName}
                 onChange={(e) => setDepositorName(e.target.value)}
                 style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #ccc', boxSizing: 'border-box' }}
+                disabled
               />
             </div>
 
@@ -304,10 +307,11 @@ export default function SubscribePage({ onBack, userProfile }) {
           {submitted ? (
             <div className="subscribe-submitted">입금 확인 요청이 접수되었어요. 확인 후 구독이 활성화됩니다.</div>
           ) : (
-            <button className="subscribe-submit-btn" onClick={handleSubmit} disabled={submitting}>
-              {submitting ? '처리중...' : `${plan.price.toLocaleString()}원 입금 완료, 확인 요청`}
+            <button className="subscribe-submit-btn" onClick={handleSubmit} disabled>
+              {`${plan.price.toLocaleString()}원 입금 완료, 확인 요청`}
             </button>
           )}
+          </div>
         </div>
       </div>
 
@@ -329,17 +333,15 @@ export default function SubscribePage({ onBack, userProfile }) {
                 <p className="subscribe-modal-desc">
                   {nextExam ? `${examLabel(nextExam)} 시험일까지` : '다음 시험일까지'} 전체 학습 무료로 이용하실 수 있어요.
                 </p>
-                <div className="subscribe-modal-field">
-                  <label className="subscribe-field-label" htmlFor="free-phone">연락처 (전화번호)</label>
-                  <input
-                    id="free-phone"
-                    type="tel"
-                    className="subscribe-input"
-                    placeholder="010-1234-5678"
-                    value={freePhone}
-                    onChange={(e) => setFreePhone(e.target.value)}
-                  />
-                </div>
+                <label className="subscribe-field-label" htmlFor="free-phone">연락처 (전화번호)</label>
+                <input
+                  id="free-phone"
+                  type="tel"
+                  className="subscribe-input"
+                  placeholder="010-1234-5678"
+                  value={freePhone}
+                  onChange={(e) => setFreePhone(e.target.value)}
+                />
                 <p className="subscribe-modal-notice">시험 합격 후 후기를 남겨주시면 커피 쿠폰을 보내드려요 ☕</p>
                 {freeError && <div className="subscribe-error">{freeError}</div>}
                 <div className="subscribe-modal-actions">
