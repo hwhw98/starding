@@ -89,7 +89,6 @@ function App() {
   const [showProfile, setShowProfile] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
-  const [codeCopied, setCodeCopied] = useState(false);
   const isResizing = useRef(false);
   const isResizingRight = useRef(false);
   const rpHeightDrag = useRef(null);
@@ -177,17 +176,6 @@ function App() {
     window.location.hash = '#admin';
   };
   const goStudy = () => { window.location.hash = ''; if (session) fetchProfile(session.user.id); };
-
-  const copyReferralCode = async () => {
-    if (!userProfile?.referral_code) return;
-    try {
-      await navigator.clipboard.writeText(userProfile.referral_code);
-      setCodeCopied(true);
-      setTimeout(() => setCodeCopied(false), 1500);
-    } catch {
-      // ignore
-    }
-  };
 
   const handleLogout = async () => {
     if (userProfile?.id) {
@@ -366,7 +354,6 @@ function App() {
   const pastCodingWrong = pastCodingProblems.filter(p => problemStates[p.id] === 'wrong').length;
 
   const depositPending = subReq && subReq.status === 'pending' && !isSubscribed;
-  const referralPending = subReq && subReq.referrer_code && !subReq.referral_paid;
 
   if (authLoading || (session && !studyLoaded)) {
     return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: 'var(--bg-base)', color: 'var(--text-muted)' }}>로딩중...</div>;
@@ -431,24 +418,12 @@ function App() {
             {depositPending && (
               <div className="profile-row"><span className="profile-label">입금 확인</span><span className="profile-value profile-pending">확인중</span></div>
             )}
-            {referralPending && (
-              <div className="profile-row"><span className="profile-label">추천 친구</span><span className="profile-value profile-pending">확인중</span></div>
-            )}
             <div className="profile-row"><span className="profile-label">가입일</span><span className="profile-value">{userProfile?.created_at ? new Date(userProfile.created_at).toLocaleDateString('ko-KR') : '-'}</span></div>
             <div className="profile-row"><span className="profile-label">구독 시작</span><span className="profile-value">{userProfile?.subscription_start ? new Date(userProfile.subscription_start).toLocaleDateString('ko-KR') : '미구독'}</span></div>
             <div className="profile-row"><span className="profile-label">구독 종료</span><span className="profile-value">{userProfile?.subscription_end ? new Date(userProfile.subscription_end).toLocaleDateString('ko-KR') : '-'}</span></div>
             <div className="profile-row"><span className="profile-label">구독 상태</span><span className={`profile-value ${userProfile?.subscription_end && new Date(userProfile.subscription_end) > new Date() ? 'profile-active' : 'profile-inactive'}`}>{userProfile?.subscription_end && new Date(userProfile.subscription_end) > new Date() ? '구독중' : '미구독'}</span></div>
             {userProfile?.coding_end && new Date(userProfile.coding_end) > new Date() && (
               <div className="profile-row"><span className="profile-label">코딩연습</span><span className="profile-value profile-active">{new Date(userProfile.coding_end).toLocaleDateString('ko-KR')}까지</span></div>
-            )}
-            {userProfile?.referral_code && (
-              <div className="profile-row">
-                <span className="profile-label">내 추천코드</span>
-                <span className="profile-value profile-referral-code">
-                  {userProfile.referral_code}
-                  <button className="profile-code-copy" onClick={copyReferralCode}>{codeCopied ? '복사됨' : '복사'}</button>
-                </span>
-              </div>
             )}
             <div className="profile-divider" />
             <a className="profile-action" href={CONTACT_KAKAO_URL} target="_blank" rel="noreferrer">

@@ -31,9 +31,6 @@ function examLabel(e) {
 }
 
 export default function SubscribePage({ onBack, userProfile }) {
-  const [savedReferrerCode, setSavedReferrerCode] = useState('');
-  const [paybackReceivedAt, setPaybackReceivedAt] = useState(null);
-  const [referrerCodeInput, setReferrerCodeInput] = useState('');
   const [depositorName, setDepositorName] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -69,23 +66,6 @@ export default function SubscribePage({ onBack, userProfile }) {
   }, []);
 
   useEffect(() => {
-    if (!userProfile?.id) return;
-    supabase.from('subscribe_requests')
-      .select('referrer_code')
-      .eq('user_id', userProfile.id)
-      .not('referrer_code', 'is', null)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .then(({ data }) => setSavedReferrerCode((data && data[0]?.referrer_code) || ''));
-
-    supabase.from('users')
-      .select('referred_payback_used_at')
-      .eq('id', userProfile.id)
-      .single()
-      .then(({ data }) => setPaybackReceivedAt(data?.referred_payback_used_at || null));
-  }, [userProfile?.id]);
-
-  useEffect(() => {
     supabase.from('subscribe_requests')
       .select('id', { count: 'exact', head: true })
       .eq('plan', 'free_first50')
@@ -109,15 +89,6 @@ export default function SubscribePage({ onBack, userProfile }) {
     period: nextExam ? `${examLabel(nextExam)} 시험일까지` : '',
     desc: '전체 이론·기출·코딩 학습 무제한',
   };
-
-  const referralLocked = !!savedReferrerCode;
-
-  const referralPoint = Math.round(PLAN_PRICE * 0.05);
-  const paybacks = [
-    { label: '추천인 코드 입력 (나 + 추천인 각각 5%)', amount: referralPoint, unit: 'p' },
-    { label: '시험 합격 & 리뷰 작성', amount: 1500, unit: '원' },
-  ];
-  const totalPayback = referralPoint * 2 + 1500;
 
   const copyAccount = async () => {
     try {
@@ -202,33 +173,20 @@ export default function SubscribePage({ onBack, userProfile }) {
 
     setSubmitting(true);
     setError('');
-    const referrerCode = referralLocked ? null : (referrerCodeInput.trim() || null);
 
     const { error: insertError } = await supabase.from('subscribe_requests').insert({
       user_id: userProfile?.id,
       name: userProfile?.name,
       email: userProfile?.email,
       plan: plan.id,
-      referrer_code: referrerCode,
       depositor_name: depositorName.trim(),
       status: 'pending',
     });
 
     setSubmitting(false);
     if (insertError) {
-      if (insertError.message?.includes('INVALID_REFERRAL_CODE')) {
-        setError('유효하지 않은 추천인 코드예요. 다시 확인해주세요.');
-      } else if (insertError.message?.includes('SELF_REFERRAL_BLOCKED')) {
-        setError('본인 코드는 추천인으로 등록할 수 없어요.');
-      } else if (insertError.message?.includes('MUTUAL_REFERRAL_BLOCKED')) {
-        setError('이미 서로를 추천한 관계라 등록할 수 없어요.');
-      } else {
-        setError('요청 등록에 실패했어요. 잠시 후 다시 시도해주세요.');
-      }
+      setError('요청 등록에 실패했어요. 잠시 후 다시 시도해주세요.');
       return;
-    }
-    if (referrerCode) {
-      setSavedReferrerCode(referrerCode);
     }
     setSubmitted(true);
   };
@@ -264,9 +222,7 @@ export default function SubscribePage({ onBack, userProfile }) {
             {nextExam ? `${examLabel(nextExam)} 시험일까지` : '다음 시험일까지'} 전체 이론·기출·코딩 학습을 무료로 이용하실 수 있어요.
           </p>
           <p className="subscribe-event-note">
-            {freeCount === null
-              ? '신청 현황 불러오는 중...'
-              : `지금까지 ${freeCount}/${FREE_EVENT_CAP}명 신청 · ${Math.max(0, FREE_EVENT_CAP - freeCount)}명 남음`}
+            선착순 마감 임박 · 지금 신청하지 않으면 놓칠 수 있어요
           </p>
           <button
             className="subscribe-submit-btn"
@@ -276,43 +232,6 @@ export default function SubscribePage({ onBack, userProfile }) {
           >
             {alreadyFree ? '이미 신청했어요' : (freeCount !== null && freeCount >= FREE_EVENT_CAP) ? '마감되었습니다' : '무료로 구독 신청하기'}
           </button>
-        </section>
-
-        <section className="subscribe-card subscribe-event-card">
-          <div className="subscribe-event-badge">EVENT</div>
-          <h3 className="subscribe-event-title">최대 <span>{totalPayback.toLocaleString()}원</span> 혜택!</h3>
-          <ul className="subscribe-payback-list">
-            {paybacks.map(p => (
-              <li key={p.label}>
-                <span className="pb-label">{p.label}</span>
-                <span className="pb-amount">+{p.amount.toLocaleString()}{p.unit}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="subscribe-event-note">
-            각 항목 1회만 지급
-          </p>
-          <label className="subscribe-field-label" htmlFor="referrer-code">
-            나를 추천한 사람의 코드 {referralLocked ? <span className="optional">(등록 완료)</span> : <span className="optional">(선택 · 1회만 입력)</span>}
-          </label>
-          <input
-            id="referrer-code"
-            type="text"
-            className="subscribe-input"
-            placeholder="추천인의 코드를 입력하세요 (예: AB3X9K)"
-            value={referralLocked ? savedReferrerCode : referrerCodeInput}
-            onChange={(e) => setReferrerCodeInput(e.target.value.toUpperCase())}
-            disabled={referralLocked}
-          />
-          {referralLocked && (
-            <p className="subscribe-note">
-              등록된 추천인 코드: <strong>{savedReferrerCode}</strong>
-              {' · '}
-              {paybackReceivedAt
-                ? `페이백 받은 날짜: ${new Date(paybackReceivedAt).toLocaleDateString('ko-KR')}`
-                : '페이백은 결제 확인 후 지급돼요.'}
-            </p>
-          )}
         </section>
 
         <div className="subscribe-main-col">

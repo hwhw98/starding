@@ -40,10 +40,6 @@ function examLabel(code) {
   return `${y}년 ${n}회`;
 }
 
-// 계좌이체 실결제가 기준 추천 포인트 (5%). 가격 바뀌면 SubscribePage.js와 같이 맞춰줘야 함.
-const REFERRAL_PAID_PRICE = 4500;
-const REFERRAL_POINT = Math.round(REFERRAL_PAID_PRICE * 0.05);
-
 function planLabel(plan) {
   if (plan === 'full_next') return '이용권(5,000)';
   if (plan === 'full_after') return '다다음시험(7,500) - 구버전';
@@ -439,22 +435,6 @@ function AdminPage({ onBack, userName, refetch }) {
                     }
                   } else {
                     payload = { ...data, subscription_end: null };
-                  }
-                }
-                if (tab === 'subscribe_requests' && data.referral_paid && !editRow.referral_paid && editRow.referrer_code) {
-                  // 추천인 코드 입력 시 구매액의 5%를 "추천받은 사람"과 "추천인" 양쪽에 포인트로 적립
-                  const { data: referred } = await supabase.from('users').select('points').eq('id', editRow.user_id).single();
-                  const { error: friendErr } = await supabase.from('users')
-                    .update({ referred_payback_used: true, points: (referred?.points || 0) + REFERRAL_POINT })
-                    .eq('id', editRow.user_id);
-                  if (friendErr) showMsg('추천받은 사람 포인트 지급 실패: ' + friendErr.message);
-
-                  const { data: referrer } = await supabase.from('users').select('id, points').eq('referral_code', editRow.referrer_code).single();
-                  if (referrer) {
-                    const { error: referrerErr } = await supabase.from('users')
-                      .update({ points: (referrer.points || 0) + REFERRAL_POINT })
-                      .eq('id', referrer.id);
-                    if (referrerErr) showMsg('추천인 포인트 지급 실패: ' + referrerErr.message);
                   }
                 }
                 const { error } = await supabase.from(tab).update(payload).eq('id', editRow.id);
@@ -1107,9 +1087,9 @@ function getColumns(tab) {
     coding_theory: ['id', 'language', 'title', 'display_order', 'is_active'],
     coding_quiz: ['id', 'coding_theory_id', 'unit_title', 'language', 'level', 'code', 'answer', 'explanation', 'is_active'],
     hist_coding_quiz: ['id', 'coding_theory_id', 'exam', 'language', 'instruction', 'code', 'answer', 'explanation', 'is_active'],
-    subscribe_requests: ['id', 'name', 'email', 'depositor_name', 'plan', 'referrer_code', 'status', 'referral_paid', 'created_at'],
+    subscribe_requests: ['id', 'name', 'email', 'depositor_name', 'plan', 'status', 'created_at'],
     exam_schedule: ['id', 'cert', 'exam_year', 'exam_round', 'exam_date', 'is_active'],
-    users: ['id', 'name', 'email', 'phone', 'is_admin', 'is_subscribed', 'points', 'referral_code', 'referred_payback_used', 'referred_payback_used_at', 'created_at'],
+    users: ['id', 'name', 'email', 'phone', 'is_admin', 'is_subscribed', 'created_at'],
   };
   return cols[tab] || [];
 }
@@ -1188,7 +1168,6 @@ function getEditFields(tab) {
     ],
     subscribe_requests: [
       { key: 'status', label: '상태', type: 'select', options: ['pending', 'confirmed'] },
-      { key: 'referral_paid', label: '페이백 완료', type: 'checkbox' },
     ],
     exam_schedule: [
       { key: 'cert', label: '자격증', type: 'select', options: ['정처기', '컴활', '한국사'] },
@@ -1202,8 +1181,6 @@ function getEditFields(tab) {
       { key: 'phone', label: '전화번호', type: 'text' },
       { key: 'is_admin', label: '관리자', type: 'checkbox' },
       { key: 'is_subscribed', label: '구독', type: 'checkbox' },
-      { key: 'points', label: '포인트', type: 'number' },
-      { key: 'referred_payback_used', label: '추천친구 페이백 받음', type: 'checkbox' },
     ],
   };
   return fields[tab] || [];
@@ -1273,7 +1250,7 @@ function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdi
             {cols.map(c => {
               const label = c === 'theory_id' ? '단원' : c === 'section_id' ? '소주제'
                 : c === 'coding_theory_id' ? '코딩이론' : c === 'exam' ? '시험회차'
-                : c === 'explanation' ? '해설' : c === 'referred_payback_used_at' ? '페이백 지급일' : c;
+                : c === 'explanation' ? '해설' : c;
               const resizable = RESIZABLE_COLS.includes(c);
               return (
                 <th key={c} style={resizable ? { width: colWidths[c] } : undefined}>
@@ -1301,14 +1278,13 @@ function TableView({ tab, rows, theoryList, sectionList, codingTheoryList, onEdi
                   <td key={c}
                     className={resizable ? 'td-resizable' : (c === 'code' || c === 'body' || c === 'explanation' ? 'td-wide' : '')}
                     style={resizable ? { width: colWidths[c], maxWidth: colWidths[c] } : undefined}>
-                    {c === 'is_active' || c === 'is_admin' || c === 'is_subscribed' || c === 'referral_paid' || c === 'referred_payback_used'
+                    {c === 'is_active' || c === 'is_admin' || c === 'is_subscribed'
                       ? (r[c] ? '✓' : '✗')
                       : c === 'plan' ? planLabel(r[c])
                       : c === 'theory_id' ? fkLabel(r[c], theoryList)
                       : c === 'section_id' ? fkLabel(r[c], sectionList)
                       : c === 'coding_theory_id' ? fkLabel(r[c], codingTheoryList)
                       : c === 'exam' ? examLabel(r[c])
-                      : c === 'referred_payback_used_at' ? (r[c] ? new Date(r[c]).toLocaleDateString('ko-KR') : '-')
                       : resizable ? (r[c] || '-')
                       : truncate(r[c], c === 'code' ? 90 : 40)}
                   </td>
@@ -1409,23 +1385,10 @@ function FormFields({ fields, data, setData, theoryList, sectionList, codingTheo
                 catch { setData({ ...data, [f.key]: e.target.value }); }
               }} />
           )}
-          {f.type === 'checkbox' && (() => {
-            // 추천친구 페이백은 한 번 체크되면 잠금 (중복 지급 방지) — 체크된 날짜만 표시
-            const locked = f.key === 'referred_payback_used' && !!data[f.key];
-            return (
-              <>
-                <input type="checkbox" checked={!!data[f.key]} disabled={locked}
-                  onChange={e => setData({ ...data, [f.key]: e.target.checked })} />
-                {locked && (
-                  <span className="field-hint" style={{ marginLeft: 8, display: 'inline' }}>
-                    {data.referred_payback_used_at
-                      ? `지급 완료 (${new Date(data.referred_payback_used_at).toLocaleString('ko-KR')}) — 수정 불가`
-                      : '지급 완료 — 수정 불가'}
-                  </span>
-                )}
-              </>
-            );
-          })()}
+          {f.type === 'checkbox' && (
+            <input type="checkbox" checked={!!data[f.key]}
+              onChange={e => setData({ ...data, [f.key]: e.target.checked })} />
+          )}
           {f.type === 'select' && (
             <select value={data[f.key] || ''} onChange={e => setData({ ...data, [f.key]: e.target.value })}>
               <option value="">선택</option>
