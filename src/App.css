@@ -122,7 +122,7 @@ body {
   body * {
     visibility: hidden !important;
   }
-  body::before {
+  body:not(.printing-allowed)::before {
     content: '인쇄 및 PDF 저장은 지원되지 않습니다.';
     visibility: visible;
     position: fixed;
@@ -132,6 +132,21 @@ body {
     font-size: 20px;
     color: #000;
     font-family: sans-serif;
+  }
+
+  /* 관리자 계정에서만 인쇄/PDF 저장 예외 허용 (구독자는 항상 차단됨) */
+  body.printing-allowed .dk-print-area,
+  body.printing-allowed .dk-print-area * {
+    visibility: visible !important;
+  }
+  body.printing-allowed .dk-print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+  }
+  body.printing-allowed .dk-pdf-btn {
+    display: none !important;
   }
 }
 
@@ -1319,6 +1334,21 @@ body {
 .dk-page-desc {
   font-size: 16px;
   color: var(--text-muted);
+}
+
+.dk-pdf-btn {
+  margin-top: 10px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.dk-pdf-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--accent-blue, var(--border));
 }
 
 .dk-random-btn {

@@ -1,9 +1,15 @@
 -- 공기업전공필기 / 공무원9급컴퓨터일반 신규 이론 카테고리 추가
 --
--- 관리자만 우선 확인 가능하도록 is_active=false 로 추가함.
---   - 학생용 화면(src/DataContext.js)은 theory.is_active=true 인 것만 조회 -> 구독자/일반 유저에게는 노출 안 됨
---   - 관리자 화면(src/pages/AdminPage.js)은 is_active 필터 없이 전체 조회 -> 관리자는 바로 확인/편집 가능
---   - 공개할 준비가 되면 UPDATE theory SET is_active = true WHERE id = '13'; 만 실행하면 됨
+-- *** 2026-07-28 이미 1회 실행 완료됨 (theory id=13, section 15개, content 88개 전부 DB에 존재) ***
+-- *** 이 파일을 다시 실행하면 theory_pkey 중복 에러 남 — 재실행 금지 ***
+-- *** is_active만 false로 들어가 있어서 아래 한 줄만 실행하면 됨:              ***
+-- ***   UPDATE theory SET is_active = true WHERE id = '13';                    ***
+--
+-- is_active=true 로 추가하되, 관리자 계정에서만 학습화면/검색에 노출되도록
+-- src/App.js 에서 코드 레벨로 필터링함 (ADMIN_ONLY_THEORY_IDS = new Set(['13'])).
+--   - userProfile.is_admin 이 아니면 이 유닛이 사이드바 목록/검색 결과에서 제외됨
+--   - 관리자 계정으로 로그인하면 일반 학습화면에도 그대로 노출됨
+--   - 전체 공개하고 싶으면 src/App.js 의 ADMIN_ONLY_THEORY_IDS 에서 '13' 제거하면 됨
 --
 -- 출처:
 --   운영체제론 / 데이터통신론 / 데이터베이스론 : hr-crypto.tistory.com (전산직 필기 정리노트, 텍스트, 박미진 컴퓨터일반 교재 기반)
@@ -12,7 +18,7 @@
 -- 기출키워드(hist_keywords)는 비워둠 — 사용자가 추후 직접 채울 예정.
 
 INSERT INTO theory (id, title, display_order, is_active) VALUES
-  ('13', '공기업전공필기 공무원9급컴퓨터일반', 13, false);
+  ('13', '공기업전공필기 공무원9급컴퓨터일반', 13, true);
 
 INSERT INTO theory_section (theory_id, title, display_order) VALUES
   ('13', '(1) 운영체제 - 프로세스와 동기화', 1),

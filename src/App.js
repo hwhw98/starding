@@ -19,6 +19,7 @@ import { EXAM_CHEATSHEET } from './config/examCheatSheet';
 import { CODING_CORE_TYPES, HIST_TYPE_MAP } from './config/codingCoreTypes';
 
 const CONTACT_KAKAO_URL = 'https://open.kakao.com/o/s2QljSBi';
+const ADMIN_ONLY_THEORY_IDS = new Set(['13']);
 
 const FEEDBACK_CATEGORY_LABELS = { coding: '코딩', theory: '이론', past: '오답/정리' };
 const FEEDBACK_SUBTAB_LABELS = {
@@ -268,6 +269,13 @@ function App() {
   const { isSubscribed, codingAccess, isTheoryUnitLocked, isSectionLocked, isContentLocked, isCodingUnitLocked, isQuizLocked, isWrongNotesLocked } = useSubscription(userProfile);
   useActivityTracking(userProfile?.id, session && !showAdmin ? `${category}_${subTab}` : null);
 
+  // 준비 중인 카테고리 — 관리자 계정에서만 학습화면/검색에 노출. 공개 시 이 Set에서 제거
+  const isAdminUser = !!userProfile?.is_admin;
+  const visibleTheoryData = (!theoryData || isAdminUser) ? theoryData : {
+    units: theoryData.units.filter(u => !ADMIN_ONLY_THEORY_IDS.has(u.id)),
+  };
+  const visibleUnitNames = (!theoryData || isAdminUser) ? unitNames : visibleTheoryData.units.map(u => `${u.id}. ${u.title}`);
+
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
@@ -476,8 +484,8 @@ function App() {
       </header>
       {searchOpen && (
         <ContentSearch
-          theoryData={theoryData}
-          unitNames={unitNames}
+          theoryData={visibleTheoryData}
+          unitNames={visibleUnitNames}
           codingTheory={codingTheory}
           codingData={codingData}
           onNavigate={goToSearchResult}
@@ -548,14 +556,14 @@ function App() {
                     <SubscribeLockOverlay message="출제빈도별 정렬은 구독자만 이용할 수 있습니다." onSubscribeClick={() => setShowSubscribe(true)} />
                   ) : (() => {
                     const freqOrder = [10,7,8,6,1,3,0,4,9,11,5,2];
-                    const indices = (theorySortBy === 'freq' && isSubscribed) ? freqOrder : unitNames.map((_, i) => i);
+                    const indices = (theorySortBy === 'freq' && isSubscribed) ? freqOrder : visibleUnitNames.map((_, i) => i);
                     return indices.map(idx => {
-                    const name = unitNames[idx];
+                    const name = visibleUnitNames[idx];
                     const unitNum = idx + 1;
                     const cnt = getUnitQuizCount(unitNum);
                     const tier = cnt >= 5 ? 'hot' : cnt >= 3 ? 'warm' : 'cool';
                     const isOpen = viewSectionIdx === idx;
-                    const unit = theoryData?.units?.[idx];
+                    const unit = visibleTheoryData?.units?.[idx];
                     return (
                       <div key={idx} className="toc-section">
                         <button
@@ -603,9 +611,9 @@ function App() {
                       <SubscribeLockOverlay message="출제빈도별 정렬은 구독자만 이용할 수 있습니다." onSubscribeClick={() => setShowSubscribe(true)} />
                     ) : (() => {
                       const freqOrder = [10,7,8,6,1,3,0,4,9,11,5,2];
-                      const indices = (theorySortBy === 'freq' && isSubscribed) ? freqOrder : unitNames.map((_, i) => i);
+                      const indices = (theorySortBy === 'freq' && isSubscribed) ? freqOrder : visibleUnitNames.map((_, i) => i);
                       return indices.map(si => {
-                      const name = unitNames[si];
+                      const name = visibleUnitNames[si];
                       const unitNum = si + 1;
                       const count = getUnitQuizCount(unitNum);
                       return (
@@ -843,6 +851,7 @@ function App() {
                 isContentLocked={isContentLocked}
                 isQuizLocked={isQuizLocked}
                 isWrongNotesLocked={isWrongNotesLocked}
+                isAdmin={isAdminUser}
                 onSubscribeClick={() => setShowSubscribe(true)}
               />
             )}

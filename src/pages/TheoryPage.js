@@ -401,7 +401,7 @@ function TheoryPreviewInfo() {
   );
 }
 
-function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates, onStateChange, userAnswers, saveUserAnswer, isSubscribed, isTheoryUnitLocked, isSectionLocked, isContentLocked, isQuizLocked, isWrongNotesLocked, starredProblems, unstarProblem, onSubscribeClick }) {
+function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates, onStateChange, userAnswers, saveUserAnswer, isSubscribed, isTheoryUnitLocked, isSectionLocked, isContentLocked, isQuizLocked, isWrongNotesLocked, starredProblems, unstarProblem, onSubscribeClick, isAdmin }) {
   const { theoryData, quizData, codingData, codingTheory, histCoding, unitNames, quizUnitMap, getQuizUnit, getQuizzesForUnit, getUnitQuizCount, getSectionQuizCount, conceptQuizBySection } = useData();
   const scrollTargetRef = useRef(null);
   const [isTheoryRandom, setIsTheoryRandom] = useState(false);
@@ -1152,11 +1152,27 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
     );
   }
 
+  const handlePrintPdf = () => {
+    const cleanup = () => {
+      document.body.classList.remove('printing-allowed');
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    document.body.classList.add('printing-allowed');
+    window.print();
+  };
+
   return (
-    <div className="dk-content-flow">
+    <div className={`dk-content-flow${isAdmin ? ' dk-print-area' : ''}`}>
       <div className="dk-page-header">
         <h1 className="dk-page-title">{unitNames[unitIdx]}</h1>
         <p className="dk-page-desc">{getUnitQuizCount(unitNum)}개 기출문제</p>
+        {isAdmin && unitId !== '13' && (
+          <button className="dk-pdf-btn" onClick={handlePrintPdf}>PDF로 저장 (1~12단원)</button>
+        )}
+        {isAdmin && unitId === '13' && (
+          <button className="dk-pdf-btn" onClick={handlePrintPdf}>PDF로 저장 (공기업전공)</button>
+        )}
       </div>
       {!isSubscribed && <TheoryPreviewInfo />}
       {unit.sections.map((sec, si) => {
