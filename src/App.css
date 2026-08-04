@@ -1633,6 +1633,35 @@ body {
 }
 .top-bar-subscribe:hover { background: var(--accent); color: #fff; }
 
+.guest-notice-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 10px 20px;
+  background: rgba(6, 182, 212, 0.12);
+  border-bottom: 1px solid rgba(6, 182, 212, 0.25);
+  color: var(--text-primary);
+  font-size: 13px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.guest-notice-bar strong { color: var(--accent); }
+.guest-notice-login-btn {
+  padding: 5px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 5px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.guest-notice-login-btn:hover { opacity: 0.85; }
+
 .dk-unit-count {
   font-size: 14px;
   font-weight: 600;
@@ -2969,6 +2998,11 @@ body {
     position: sticky;
     top: 0;
     z-index: 220;
+  }
+  .guest-notice-bar {
+    padding: 8px 12px;
+    font-size: 12px;
+    gap: 8px;
   }
   .top-bar-title {
     font-size: 16px;

@@ -10,6 +10,7 @@ import ContentSearch from './components/ContentSearch';
 import StudyGuideModal from './components/StudyGuideModal';
 import AdminPage from './pages/AdminPage';
 import LoginPage from './pages/LoginPage';
+import GuestCodingPage from './pages/GuestCodingPage';
 import SubscribePage from './pages/SubscribePage';
 import { supabase } from './config/supabaseClient';
 import { useStudySync } from './config/useStudySync';
@@ -75,6 +76,7 @@ function App() {
   const [userProfile, setUserProfile] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [showAdmin, setShowAdmin] = useState(false);
+  const [guestWantsLogin, setGuestWantsLogin] = useState(false);
   const [showSubscribe, setShowSubscribe] = useState(false);
   const [subReq, setSubReq] = useState(null);
   const [category, setCategory] = useState('coding');
@@ -224,6 +226,7 @@ function App() {
     await supabase.auth.signOut();
     setSession(null);
     setUserProfile(null);
+    setGuestWantsLogin(false);
     window.location.hash = '';
   };
 
@@ -405,7 +408,9 @@ function App() {
   }
 
   if (!session) {
-    return <LoginPage />;
+    return guestWantsLogin
+      ? <LoginPage />
+      : <GuestCodingPage onLoginClick={() => setGuestWantsLogin(true)} />;
   }
 
   if (showAdmin && userProfile?.is_admin) {
