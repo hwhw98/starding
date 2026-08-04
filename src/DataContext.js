@@ -26,6 +26,7 @@ export function DataProvider({ children }) {
       { data: codingRows },
       { data: histRows },
       { data: conceptRows },
+      { data: writtenExamRows },
     ] = await Promise.all([
       supabase.from('theory').select('*').eq('is_active', true).order('display_order'),
       supabase.from('theory_section').select('*').eq('is_active', true).order('theory_id').order('display_order'),
@@ -35,6 +36,7 @@ export function DataProvider({ children }) {
       supabase.from('coding_quiz').select('*').eq('is_active', true).order('unit_id').order('id'),
       supabase.from('hist_coding_quiz').select('*').eq('is_active', true).order('id'),
       supabase.from('concept_quiz').select('*').eq('is_active', true).order('id'),
+      supabase.from('written_exam_quiz').select('*').eq('is_active', true).order('exam').order('question_no'),
     ]);
 
     // theory.json 형식 재구성
@@ -190,6 +192,9 @@ export function DataProvider({ children }) {
         return { quiz_type: 'coding', question_id: parseInt(parts[2]) };
       } else if (parts[0] === 'hc') {
         return { quiz_type: 'hist_coding', question_id: histCodingDbMap[parseInt(parts[1])] || 0 };
+      } else if (parts[0] === 'we') {
+        const row = (writtenExamRows || []).find(r => r.exam === parts[1] && r.question_no === parseInt(parts[2]));
+        return row ? { quiz_type: 'written_exam', question_id: row.id } : null;
       }
       return null;
     }
@@ -204,6 +209,9 @@ export function DataProvider({ children }) {
       } else if (quiz_type === 'hist_coding') {
         const row = (histRows || []).find(r => r.id === question_id);
         return row ? `hc-${row.chapter_id}-1` : null;
+      } else if (quiz_type === 'written_exam') {
+        const row = (writtenExamRows || []).find(r => r.id === question_id);
+        return row ? `we-${row.exam}-${row.question_no}` : null;
       }
       return null;
     }
@@ -232,12 +240,36 @@ export function DataProvider({ children }) {
       });
     });
 
+    // written_exam_quiz.json 형식 재구성 (필기기출 전체회차 — theory_quiz와 완전 별개, exam 기준 그룹핑)
+    const writtenExamMap = {};
+    (writtenExamRows || []).forEach(row => {
+      if (!writtenExamMap[row.exam]) {
+        writtenExamMap[row.exam] = { exam: row.exam, examLabel: row.exam_label, questions: [] };
+      }
+      writtenExamMap[row.exam].questions.push({
+        id: row.id,
+        question_no: row.question_no,
+        subject: row.subject || '',
+        question: row.question,
+        question_type: row.question_type || 'multiple_choice',
+        choices: row.choices || null,
+        answer: row.answer || '',
+        explanation: row.explanation || '',
+        image: row.image || null,
+        keywords: row.keywords || [],
+      });
+    });
+    const writtenExamData = {
+      rounds: Object.values(writtenExamMap).sort((a, b) => a.exam.localeCompare(b.exam)),
+    };
+
     setData({
       theoryData,
       quizData,
       codingData,
       codingTheory,
       histCoding,
+      writtenExamData,
       unitNames,
       quizUnitMap,
       getUnitQuizCount,

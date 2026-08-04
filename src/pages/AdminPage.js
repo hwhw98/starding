@@ -12,6 +12,7 @@ const TABS = [
   { key: 'theory', label: '이론 단원' },
   { key: 'theory_section', label: '이론 섹션' },
   { key: 'theory_quiz', label: '이론 퀴즈' },
+  { key: 'written_exam_quiz', label: '필기기출' },
   { key: 'concept_quiz', label: '확인문제' },
   { key: 'coding_theory', label: '코딩 이론' },
   { key: 'coding_quiz', label: '코딩 퀴즈' },
@@ -260,6 +261,9 @@ function AdminPage({ onBack, userName, refetch }) {
     } else if (tab === 'hist_coding_quiz') {
       query = query.order('id');
       if (filterExam) query = query.eq('exam', filterExam);
+    } else if (tab === 'written_exam_quiz') {
+      query = query.order('exam').order('question_no');
+      if (filterExam) query = query.eq('exam', filterExam);
     } else if (tab === 'concept_quiz') {
       query = query.order('id');
       // concept_quiz엔 theory_id 컬럼이 없어서, 선택된 단원에 속한 section_id 목록으로 좁힘
@@ -318,7 +322,7 @@ function AdminPage({ onBack, userName, refetch }) {
   const isBlank = (v) => v === null || v === undefined || String(v).trim() === '';
   const blankFields = tab === 'hist_coding_quiz' ? ['instruction', 'code', 'answer', 'explanation'] : ['question', 'answer', 'explanation'];
   const blankScore = (r) => blankFields.reduce((n, k) => n + (isBlank(r[k]) ? 1 : 0), 0);
-  const displayRows = (tab === 'theory_quiz' || tab === 'hist_coding_quiz')
+  const displayRows = (tab === 'theory_quiz' || tab === 'hist_coding_quiz' || tab === 'written_exam_quiz')
     ? [...filtered].sort((a, b) => blankScore(b) - blankScore(a) || (a.id - b.id))
     : filtered;
 
@@ -371,7 +375,7 @@ function AdminPage({ onBack, userName, refetch }) {
               </select>
             )}
 
-            {(tab === 'theory_quiz' || tab === 'hist_coding_quiz') && (
+            {(tab === 'theory_quiz' || tab === 'hist_coding_quiz' || tab === 'written_exam_quiz') && (
               <select className="admin-filter" value={filterExam}
                 onChange={e => setFilterExam(e.target.value)}>
                 <option value="">전체 시험</option>
@@ -1084,6 +1088,7 @@ function getColumns(tab) {
     theory: ['id', 'title', 'display_order', 'is_active'],
     theory_section: ['id', 'theory_id', 'title', 'display_order', 'is_active'],
     theory_quiz: ['id', 'theory_id', 'section_id', 'exam', 'question', 'answer', 'explanation', 'is_active'],
+    written_exam_quiz: ['id', 'exam', 'exam_label', 'question_no', 'subject', 'question', 'answer', 'is_active'],
     concept_quiz: ['id', 'section_id', 'question', 'answer', 'explanation', 'is_active'],
     coding_theory: ['id', 'language', 'title', 'display_order', 'is_active'],
     coding_quiz: ['id', 'coding_theory_id', 'unit_title', 'language', 'level', 'code', 'answer', 'explanation', 'is_active'],
@@ -1130,6 +1135,18 @@ function getEditFields(tab) {
       { key: 'theory_id', label: '단원', type: 'theory_select' },
       { key: 'section_id', label: '소주제 (섹션)', type: 'section_select' },
       { key: 'exam', label: '시험회차', type: 'exam_select' },
+    ],
+    written_exam_quiz: [
+      { key: 'exam', label: '시험회차', type: 'exam_select' },
+      { key: 'exam_label', label: '회차 표시명 (예: 2022년 03월 05일(1회))', type: 'text' },
+      { key: 'question_no', label: '문제 번호 (1~100)', type: 'number' },
+      { key: 'subject', label: '과목 (예: 1과목 : 소프트웨어 설계)', type: 'text' },
+      { key: 'question', label: '문제', type: 'textarea' },
+      { key: 'image', label: '이미지', type: 'image_picker', folder: 'writtenExam' },
+      { key: 'choices', label: '선택지', type: 'choices_editor' },
+      { key: 'answer', label: '정답 (참고용)', type: 'textarea' },
+      { key: 'explanation', label: '해설', type: 'textarea' },
+      { key: 'keywords', label: '키워드 (JSON, 이론 키워드와 별개)', type: 'json' },
     ],
     concept_quiz: [
       { key: 'question', label: '문제', type: 'textarea' },
@@ -1761,7 +1778,7 @@ function SimpleForm({ tab, row, theoryList, sectionList, codingTheoryList, filte
   const initial = row ? { ...row } : {};
   if (isNew) {
     if (filterTheory && (tab === 'theory_section' || tab === 'theory_quiz' || tab === 'concept_quiz')) initial.theory_id = filterTheory;
-    if (filterExam && (tab === 'theory_quiz' || tab === 'hist_coding_quiz')) initial.exam = filterExam;
+    if (filterExam && (tab === 'theory_quiz' || tab === 'hist_coding_quiz' || tab === 'written_exam_quiz')) initial.exam = filterExam;
   }
 
   const [data, setData] = useState(initial);

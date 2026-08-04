@@ -3,6 +3,7 @@ import './App.css';
 import { useData } from './DataContext';
 import TheoryContent from './pages/TheoryPage';
 import CodingContent from './pages/CodingPage';
+import WrittenExamContent from './pages/WrittenExamPage';
 import CodeRunner from './components/CodeRunner';
 import MemoPanel from './components/MemoPanel';
 import SubscribeLockOverlay from './components/SubscribeLockOverlay';
@@ -69,7 +70,7 @@ function buildProblemLists(data) {
 
 function App() {
   const data = useData();
-  const { codingData, codingTheory, histCoding, unitNames, quizUnitMap, getUnitQuizCount, theoryData } = data;
+  const { codingData, codingTheory, histCoding, unitNames, quizUnitMap, getUnitQuizCount, theoryData, writtenExamData } = data;
   const { theoryProblemList, codingProblemList } = buildProblemLists(data);
 
   const [session, setSession] = useState(null);
@@ -81,6 +82,7 @@ function App() {
   const [subReq, setSubReq] = useState(null);
   const [category, setCategory] = useState('coding');
   const [subTab, setSubTab] = useState('learn');
+  const [selectedWrittenExam, setSelectedWrittenExam] = useState(null);
   const [sidebarWidth, setSidebarWidth] = useState(280);
   const [, setOpenSectionIdxes] = useState([0]);
   const [viewSectionIdx, setViewSectionIdx] = useState(0);
@@ -269,7 +271,7 @@ function App() {
   }, []);
 
   const { problemStates, userAnswers, updateState, saveUserAnswer, cycleState, starredProblems, unstarProblem, loaded: studyLoaded } = useStudySync(userProfile, data);
-  const { isSubscribed, codingAccess, isTheoryUnitLocked, isSectionLocked, isContentLocked, isCodingUnitLocked, isQuizLocked, isWrongNotesLocked } = useSubscription(userProfile);
+  const { isSubscribed, codingAccess, isTheoryUnitLocked, isSectionLocked, isContentLocked, isCodingUnitLocked, isQuizLocked, isWrongNotesLocked, isWrittenExamLocked } = useSubscription(userProfile);
   useActivityTracking(userProfile?.id, session && !showAdmin ? `${category}_${subTab}` : null);
 
   // 준비 중인 카테고리 — 관리자 계정에서만 학습화면/검색에 노출. 공개 시 이 Set에서 제거
@@ -505,13 +507,14 @@ function App() {
         <div className="sidebar-fixed-top">
           <div className="category-pill">
             {[
+              { key: 'written', label: '필기' },
               { key: 'coding', label: '코딩' },
               { key: 'theory', label: '이론' },
               { key: 'past', label: '오답/정리' },
             ].map(c => (
               <button key={c.key}
                 className={`cat-pill-btn ${category === c.key ? 'active' : ''}`}
-                onClick={() => { setCategory(c.key); setSubTab(c.key === 'past' ? 'wrong-concepts' : 'learn'); setOpenSectionIdxes(c.key === 'theory' ? [0] : []); setSelectedChapterId(null); setPanelMode(c.key === 'coding' ? 'code' : 'memo'); }}
+                onClick={() => { setCategory(c.key); setSubTab(c.key === 'past' ? 'wrong-concepts' : 'learn'); setOpenSectionIdxes(c.key === 'theory' ? [0] : []); setSelectedChapterId(null); setSelectedWrittenExam(null); setPanelMode(c.key === 'coding' ? 'code' : 'memo'); }}
               >{c.label}</button>
             ))}
           </div>
@@ -711,6 +714,30 @@ function App() {
             </>
           )}
 
+          {category === 'written' && (
+            <div className="toc-list">
+              {Object.entries(
+                (writtenExamData?.rounds || []).reduce((acc, r) => {
+                  const year = r.exam.split('_')[0];
+                  (acc[year] = acc[year] || []).push(r);
+                  return acc;
+                }, {})
+              ).sort((a, b) => b[0].localeCompare(a[0])).map(([year, rounds]) => (
+                <div key={year} className="toc-section">
+                  <div className="sidebar-label">{year}년</div>
+                  <div className="toc-subtopics">
+                    {rounds.map(r => (
+                      <button key={r.exam} className={`toc-subtopic ${selectedWrittenExam === r.exam ? 'active' : ''}`}
+                        onClick={() => { setSelectedWrittenExam(r.exam); if (window.innerWidth <= 900) setSidebarOpen(false); }}>
+                        <span className="toc-subtopic-label">{r.examLabel}{isWrittenExamLocked(r.exam) ? ' 🔒' : ''}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
           {category === 'past' && (
             <div className="toc-list">
               {subTab === 'cheatsheet' ? (
@@ -841,6 +868,18 @@ function App() {
       <div className="resize-handle" style={sidebarOpen ? {} : { display: 'none' }} onMouseDown={() => { isResizing.current = true; document.body.style.cursor = 'col-resize'; document.body.style.userSelect = 'none'; }} />
 
       <main className="main-area" ref={mainRef}>
+            {category === 'written' && (
+              <WrittenExamContent
+                selectedExam={selectedWrittenExam}
+                onSelectExam={setSelectedWrittenExam}
+                problemStates={problemStates}
+                onStateChange={updateState}
+                userAnswers={userAnswers}
+                saveUserAnswer={saveUserAnswer}
+                isWrittenExamLocked={isWrittenExamLocked}
+                onSubscribeClick={() => setShowSubscribe(true)}
+              />
+            )}
             {category === 'theory' && (
               <TheoryContent
                 mode={subTab}

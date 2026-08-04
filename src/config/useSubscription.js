@@ -63,5 +63,12 @@ export function useSubscription(userProfile) {
   // 오답노트도 구독자 전용
   const isWrongNotesLocked = !isSubscribed;
 
-  return { isSubscribed, isCodingMember, codingAccess, isTheoryUnitLocked, isSectionLocked, isContentLocked, isCodingUnitLocked, isQuizLocked, isWrongNotesLocked };
+  // 필기기출(전체회차): 이론 기출학습과는 별개 콘텐츠. 지정된 1개 회차만 무료, 나머지는 구독자 전용
+  const FREE_WRITTEN_EXAM = '2022_1';
+  const isWrittenExamLocked = useCallback((exam) => {
+    if (exam === FREE_WRITTEN_EXAM) return false;
+    return !isSubscribed;
+  }, [isSubscribed]);
+
+  return { isSubscribed, isCodingMember, codingAccess, isTheoryUnitLocked, isSectionLocked, isContentLocked, isCodingUnitLocked, isQuizLocked, isWrongNotesLocked, isWrittenExamLocked };
 }

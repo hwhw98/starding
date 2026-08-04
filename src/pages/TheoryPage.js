@@ -17,7 +17,7 @@ function loadBlankInputs(saved, count) {
 }
 
 
-function QuizCard({ question, number, stateId, problemStates, onStateChange, userAnswers, saveUserAnswer }) {
+export function QuizCard({ question, number, stateId, problemStates, onStateChange, userAnswers, saveUserAnswer, keywords = [] }) {
   //const { getQuizUnit } = useData();
   //const chId = parseInt(stateId.split('-')[1]);
   //const currentUnit = getQuizUnit(chId);
@@ -81,12 +81,12 @@ function QuizCard({ question, number, stateId, problemStates, onStateChange, use
     const renderInline = (s) => {
       const blankRe = /(\*\*[^*]+\*\*|\(\s{4,}\)|\(\s+[가나다라A-D①②③④⑤⑥1-9]\s+\))/g;
       const parts = s.split(blankRe);
-      return parts.map((p, i) => {
+      return parts.flatMap((p, i) => {
         if (p.startsWith('**') && p.endsWith('**'))
-          return <strong key={i}>{p.slice(2, -2)}</strong>;
+          return [<strong key={i}>{p.slice(2, -2)}</strong>];
         if (/^\(\s{4,}\)$/.test(p) || /^\(\s+[가나다라A-D①②③④⑤⑥1-9]\s+\)$/.test(p))
-          return <span key={i} className="dk-q-blank">{p}</span>;
-        return p;
+          return [<span key={i} className="dk-q-blank">{p}</span>];
+        return keywords.length > 0 ? highlightKeywords(p, keywords, `qk${i}`) : [p];
       });
     };
 
