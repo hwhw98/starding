@@ -1,10 +1,10 @@
 import React from 'react';
 import { useData } from '../DataContext';
 import { QuizCard } from './TheoryPage';
-import SubscribeLockOverlay from '../components/SubscribeLockOverlay';
 
 // 필기기출 전체회차(회차당 100문항) — 기존 "기출학습"(theory_quiz, 회차당 10~17문제 큐레이션)과는 완전 별개.
-function WrittenExamContent({ selectedExam, onSelectExam, problemStates, onStateChange, userAnswers, saveUserAnswer, isWrittenExamLocked, onSubscribeClick }) {
+// 구독 여부·로그인 여부와 무관하게 전체 공개.
+function WrittenExamContent({ selectedExam, onSelectExam, problemStates, onStateChange, userAnswers, saveUserAnswer }) {
   const { writtenExamData } = useData();
   const rounds = writtenExamData?.rounds || [];
 
@@ -19,16 +19,12 @@ function WrittenExamContent({ selectedExam, onSelectExam, problemStates, onState
           <p className="dk-page-desc">아직 등록된 회차가 없습니다.</p>
         ) : (
           <div className="dk-written-round-grid">
-            {rounds.map((r) => {
-              const locked = isWrittenExamLocked(r.exam);
-              return (
-                <button key={r.exam} className={`dk-written-round-card ${locked ? 'dk-written-round-locked' : ''}`}
-                  onClick={() => onSelectExam(r.exam)}>
-                  <span className="dk-written-round-label">{r.examLabel}</span>
-                  <span className="dk-written-round-count">{r.questions.length}문제{locked ? ' 🔒' : ''}</span>
-                </button>
-              );
-            })}
+            {rounds.map((r) => (
+              <button key={r.exam} className="dk-written-round-card" onClick={() => onSelectExam(r.exam)}>
+                <span className="dk-written-round-label">{r.examLabel}</span>
+                <span className="dk-written-round-count">{r.questions.length}문제</span>
+              </button>
+            ))}
           </div>
         )}
       </div>
@@ -37,18 +33,6 @@ function WrittenExamContent({ selectedExam, onSelectExam, problemStates, onState
 
   const round = rounds.find((r) => r.exam === selectedExam);
   if (!round) return null;
-
-  if (isWrittenExamLocked(round.exam)) {
-    return (
-      <div className="dk-content-flow">
-        <div className="dk-page-header">
-          <button className="dk-written-back-btn" onClick={() => onSelectExam(null)}>← 회차 목록</button>
-          <h1 className="dk-page-title">{round.examLabel}</h1>
-        </div>
-        <SubscribeLockOverlay message="필기 기출은 구독자만 이용할 수 있습니다." onSubscribeClick={onSubscribeClick} />
-      </div>
-    );
-  }
 
   const bySubject = [];
   round.questions.forEach((q) => {

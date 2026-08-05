@@ -11,7 +11,7 @@ import ContentSearch from './components/ContentSearch';
 import StudyGuideModal from './components/StudyGuideModal';
 import AdminPage from './pages/AdminPage';
 import LoginPage from './pages/LoginPage';
-import GuestCodingPage from './pages/GuestCodingPage';
+import GuestPage from './pages/GuestPage';
 import SubscribePage from './pages/SubscribePage';
 import { supabase } from './config/supabaseClient';
 import { useStudySync } from './config/useStudySync';
@@ -271,7 +271,7 @@ function App() {
   }, []);
 
   const { problemStates, userAnswers, updateState, saveUserAnswer, cycleState, starredProblems, unstarProblem, loaded: studyLoaded } = useStudySync(userProfile, data);
-  const { isSubscribed, codingAccess, isTheoryUnitLocked, isSectionLocked, isContentLocked, isCodingUnitLocked, isQuizLocked, isWrongNotesLocked, isWrittenExamLocked } = useSubscription(userProfile);
+  const { isSubscribed, codingAccess, isTheoryUnitLocked, isSectionLocked, isContentLocked, isCodingUnitLocked, isQuizLocked, isWrongNotesLocked } = useSubscription(userProfile);
   useActivityTracking(userProfile?.id, session && !showAdmin ? `${category}_${subTab}` : null);
 
   // 준비 중인 카테고리 — 관리자 계정에서만 학습화면/검색에 노출. 공개 시 이 Set에서 제거
@@ -412,7 +412,7 @@ function App() {
   if (!session) {
     return guestWantsLogin
       ? <LoginPage />
-      : <GuestCodingPage onLoginClick={() => setGuestWantsLogin(true)} />;
+      : <GuestPage onLoginClick={() => setGuestWantsLogin(true)} />;
   }
 
   if (showAdmin && userProfile?.is_admin) {
@@ -729,7 +729,7 @@ function App() {
                     {rounds.map(r => (
                       <button key={r.exam} className={`toc-subtopic ${selectedWrittenExam === r.exam ? 'active' : ''}`}
                         onClick={() => { setSelectedWrittenExam(r.exam); if (window.innerWidth <= 900) setSidebarOpen(false); }}>
-                        <span className="toc-subtopic-label">{r.examLabel}{isWrittenExamLocked(r.exam) ? ' 🔒' : ''}</span>
+                        <span className="toc-subtopic-label">{r.examLabel}</span>
                       </button>
                     ))}
                   </div>
@@ -876,8 +876,6 @@ function App() {
                 onStateChange={updateState}
                 userAnswers={userAnswers}
                 saveUserAnswer={saveUserAnswer}
-                isWrittenExamLocked={isWrittenExamLocked}
-                onSubscribeClick={() => setShowSubscribe(true)}
               />
             )}
             {category === 'theory' && (
