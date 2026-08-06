@@ -47,6 +47,7 @@ export function DataProvider({ children }) {
         sections: (sections || []).filter(s => s.theory_id === t.id).map(s => ({
           id: s.id,
           title: s.title,
+          sub_category: s.sub_category || null,
           contents: (contents || []).filter(c => c.section_id === s.id).map(c => ({
             heading: c.heading,
             body: c.body || '',

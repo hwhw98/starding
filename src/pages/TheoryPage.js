@@ -408,8 +408,10 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
   const [theoryRandomOrder, setTheoryRandomOrder] = useState([]);
   const [isCodingRandom, setIsCodingRandom] = useState(false);
   const [codingRandomOrder, setCodingRandomOrder] = useState([]);
+  const [unit13Tab, setUnit13Tab] = useState('major');
 
   useEffect(() => { setIsTheoryRandom(false); setIsCodingRandom(false); }, [mode]);
+  useEffect(() => { setUnit13Tab('major'); }, [openSectionIdx]);
 
   useEffect(() => {
     if (mode === 'learn' && selectedChapterId !== null) {
@@ -1162,6 +1164,11 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
     window.print();
   };
 
+  const isUnit13 = unitId === '13';
+  const displaySections = isUnit13
+    ? unit.sections.filter(sec => (sec.sub_category || 'major') === unit13Tab)
+    : unit.sections;
+
   return (
     <div className={`dk-content-flow${isAdmin ? ' dk-print-area' : ''}`}>
       <div className="dk-page-header">
@@ -1174,8 +1181,16 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
           <button className="dk-pdf-btn" onClick={handlePrintPdf}>PDF로 저장 (공기업전공)</button>
         )}
       </div>
+      {isUnit13 && (
+        <div className="sub-tabs-line">
+          <button className={`sub-tab-line ${unit13Tab === 'major' ? 'active' : ''}`}
+            onClick={() => setUnit13Tab('major')}>전공(컴퓨터일반)</button>
+          <button className={`sub-tab-line ${unit13Tab === 'ncs' ? 'active' : ''}`}
+            onClick={() => setUnit13Tab('ncs')}>NCS모듈형</button>
+        </div>
+      )}
       {!isSubscribed && <TheoryPreviewInfo />}
-      {unit.sections.map((sec, si) => {
+      {displaySections.map((sec, si) => {
         const secLocked = isSectionLocked && isSectionLocked(sec.id, si);
         if (secLocked) return null;
         return (

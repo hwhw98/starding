@@ -506,6 +506,7 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
   const [title, setTitle] = useState(section.title);
   const [theoryId, setTheoryId] = useState(section.theory_id);
   const [order, setOrder] = useState(section.display_order);
+  const [subCategory, setSubCategory] = useState(section.sub_category || '');
   const [contents, setContents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [openItems, setOpenItems] = useState(new Set());
@@ -518,7 +519,7 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
 
   const saveAll = async () => {
     const { error } = await supabase.from('theory_section')
-      .update({ title, theory_id: theoryId, display_order: order }).eq('id', section.id);
+      .update({ title, theory_id: theoryId, display_order: order, sub_category: subCategory || null }).eq('id', section.id);
     if (error) { showMsg('섹션 저장 실패: ' + error.message); return false; }
     let fail = 0;
     for (const item of contents) {
@@ -609,6 +610,16 @@ function SectionEditor({ section, showMsg, onClose, theoryList, refetch, allSect
             <label>순서</label>
             <input type="number" value={order} onChange={e => setOrder(parseInt(e.target.value) || 0)} />
           </div>
+          {theoryId === '13' && (
+            <div className="admin-field">
+              <label>탭 구분</label>
+              <select value={subCategory} onChange={e => setSubCategory(e.target.value)}>
+                <option value="">미지정</option>
+                <option value="major">전공(컴퓨터일반)</option>
+                <option value="ncs">NCS모듈형</option>
+              </select>
+            </div>
+          )}
           <button className="btn-save" onClick={saveAll}>전체 저장</button>
         </div>
 
@@ -1120,6 +1131,10 @@ function getEditFields(tab) {
       { key: 'theory_id', label: '소속 단원', type: 'theory_select' },
       { key: 'title', label: '섹션 제목', type: 'text' },
       { key: 'display_order', label: '순서', type: 'number' },
+      { key: 'sub_category', label: '13단원 탭 구분 (13단원에서만 사용)', type: 'select', options: [
+        { value: 'major', label: '전공(컴퓨터일반)' },
+        { value: 'ncs', label: 'NCS모듈형' },
+      ] },
     ],
     theory_quiz: [
       { key: 'question', label: '문제', type: 'textarea' },
