@@ -442,6 +442,7 @@ function App() {
           {gongiEnabled && (
             <button className={`top-bar-brand-switch ${category === 'gongi' ? 'active' : ''}`} onClick={() => setCategory('gongi')}>
               공기업<span className="top-bar-title-en">Certy</span>
+              <span className="top-bar-brand-badge">추가 예정</span>
             </button>
           )}
           {isSubscribed && category !== 'gongi' && (

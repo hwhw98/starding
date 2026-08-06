@@ -396,6 +396,15 @@ body {
   color: var(--accent);
   border-color: var(--accent);
 }
+.top-bar-brand-badge {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-faint);
+  background: var(--bg-active);
+  border-radius: 4px;
+  padding: 1px 5px;
+  white-space: nowrap;
+}
 
 .top-bar-title-en {
   color: var(--accent);
