@@ -82,6 +82,7 @@ function App() {
   const [subReq, setSubReq] = useState(null);
   const [category, setCategory] = useState('coding');
   const [subTab, setSubTab] = useState('learn');
+  const [gongiTab, setGongiTab] = useState('major');
   const [selectedWrittenExam, setSelectedWrittenExam] = useState(null);
   const [sidebarWidth, setSidebarWidth] = useState(280);
   const [, setOpenSectionIdxes] = useState([0]);
@@ -274,12 +275,15 @@ function App() {
   const { isSubscribed, codingAccess, isTheoryUnitLocked, isSectionLocked, isContentLocked, isCodingUnitLocked, isQuizLocked, isWrongNotesLocked } = useSubscription(userProfile);
   useActivityTracking(userProfile?.id, session && !showAdmin ? `${category}_${subTab}` : null);
 
-  // 준비 중인 카테고리 — 관리자 계정에서만 학습화면/검색에 노출. 공개 시 이 Set에서 제거
+  // 13단원(공기업전공)은 정처기Certy와 완전히 분리된 별도 제품(공기업Certy)로만 노출됨
   const isAdminUser = !!userProfile?.is_admin;
-  const visibleTheoryData = (!theoryData || isAdminUser) ? theoryData : {
+  const visibleTheoryData = !theoryData ? theoryData : {
     units: theoryData.units.filter(u => !ADMIN_ONLY_THEORY_IDS.has(u.id)),
   };
-  const visibleUnitNames = (!theoryData || isAdminUser) ? unitNames : visibleTheoryData.units.map(u => `${u.id}. ${u.title}`);
+  const visibleUnitNames = !theoryData ? unitNames : visibleTheoryData.units.map(u => `${u.id}. ${u.title}`);
+  // 공기업Certy — 관리자 계정에서만 노출. 공개 시 아래 isAdminUser 조건 제거
+  const unit13Idx = theoryData ? theoryData.units.findIndex(u => u.id === '13') : -1;
+  const gongiEnabled = isAdminUser && unit13Idx >= 0;
 
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
@@ -428,11 +432,19 @@ function App() {
       <header className="top-bar">
         <div className="top-bar-left">
           <button className="top-bar-icon-btn" onClick={() => setSidebarOpen(!sidebarOpen)} aria-label="목차 열기/닫기">☰</button>
-          <div className="top-bar-brand" role="button" tabIndex={0} onClick={scrollToTop} onKeyDown={(e) => { if (e.key === 'Enter') scrollToTop(); }} aria-label="맨 위로">
+          <div className="top-bar-brand" role="button" tabIndex={0}
+            onClick={() => { if (category === 'gongi') setCategory('coding'); else scrollToTop(); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') { if (category === 'gongi') setCategory('coding'); else scrollToTop(); } }}
+            aria-label="정처기Certy로 이동">
             <img className="top-bar-logo-img" src="/favicon.ico" alt="logo" />
             <span className="top-bar-title">정처기<span className="top-bar-title-en">Certy</span></span>
           </div>
-          {isSubscribed && (
+          {gongiEnabled && (
+            <button className={`top-bar-brand-switch ${category === 'gongi' ? 'active' : ''}`} onClick={() => setCategory('gongi')}>
+              공기업<span className="top-bar-title-en">Certy</span>
+            </button>
+          )}
+          {isSubscribed && category !== 'gongi' && (
             <button className="top-bar-search-btn" onClick={() => setSearchOpen(true)} aria-label="내용 검색">
               <svg viewBox="0 -960 960 960" width="19" height="19" fill="currentColor"><path d="M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z"/></svg>
             </button>
@@ -505,6 +517,7 @@ function App() {
         {sidebarOpen && (
         <>
         <div className="sidebar-fixed-top">
+          {category !== 'gongi' && (
           <div className="category-pill">
             {[
               { key: 'written', label: '필기' },
@@ -518,6 +531,16 @@ function App() {
               >{c.label}</button>
             ))}
           </div>
+          )}
+
+          {category === 'gongi' && (
+            <div className="sub-tabs-line">
+              <button className={`sub-tab-line ${gongiTab === 'major' ? 'active' : ''}`}
+                onClick={() => setGongiTab('major')}>전공(컴퓨터일반)</button>
+              <button className={`sub-tab-line ${gongiTab === 'ncs' ? 'active' : ''}`}
+                onClick={() => setGongiTab('ncs')}>NCS모듈형</button>
+            </div>
+          )}
 
           {category === 'theory' && (
               <div className="sub-tabs-line">
@@ -552,6 +575,18 @@ function App() {
         </div>
 
         <div className="sidebar-scroll">
+          {category === 'gongi' && (
+            <div className="toc-list">
+              {(theoryData?.units?.[unit13Idx]?.sections || [])
+                .filter(sec => (sec.sub_category || 'major') === gongiTab)
+                .map((sec, si) => (
+                  <button key={sec.id} className="toc-item"
+                    onClick={() => scrollTo(`theory-sec-${unit13Idx + 1}-${sec.id}`)}>
+                    <span className="toc-subtopic-label">{sec.title.replace(/^\(\d+\)\s*/, '')}</span>
+                  </button>
+                ))}
+            </div>
+          )}
           {category === 'theory' && (
             <>
               {subTab === 'learn' && (
@@ -868,6 +903,28 @@ function App() {
       <div className="resize-handle" style={sidebarOpen ? {} : { display: 'none' }} onMouseDown={() => { isResizing.current = true; document.body.style.cursor = 'col-resize'; document.body.style.userSelect = 'none'; }} />
 
       <main className="main-area" ref={mainRef}>
+            {category === 'gongi' && (
+              <TheoryContent
+                mode="learn"
+                selectedChapterId={null}
+                openSectionIdx={unit13Idx}
+                problemStates={problemStates}
+                onStateChange={updateState}
+                userAnswers={userAnswers}
+                saveUserAnswer={saveUserAnswer}
+                isSubscribed={true}
+                isTheoryUnitLocked={() => false}
+                isSectionLocked={() => false}
+                isContentLocked={() => false}
+                isQuizLocked={() => false}
+                isWrongNotesLocked={false}
+                isAdmin={isAdminUser}
+                unit13Tab={gongiTab}
+                onUnit13TabChange={setGongiTab}
+                hideUnit13TabBar
+                onSubscribeClick={() => setShowSubscribe(true)}
+              />
+            )}
             {category === 'written' && (
               <WrittenExamContent
                 selectedExam={selectedWrittenExam}

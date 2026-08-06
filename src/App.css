@@ -373,6 +373,30 @@ body {
   color: var(--text-primary);
   white-space: nowrap;
 }
+.top-bar-brand-switch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+}
+.top-bar-brand-switch:hover {
+  color: var(--text-secondary);
+}
+.top-bar-brand-switch.active {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
 .top-bar-title-en {
   color: var(--accent);
   margin-left: 1px;

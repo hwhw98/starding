@@ -401,17 +401,19 @@ function TheoryPreviewInfo() {
   );
 }
 
-function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates, onStateChange, userAnswers, saveUserAnswer, isSubscribed, isTheoryUnitLocked, isSectionLocked, isContentLocked, isQuizLocked, isWrongNotesLocked, starredProblems, unstarProblem, onSubscribeClick, isAdmin }) {
+function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates, onStateChange, userAnswers, saveUserAnswer, isSubscribed, isTheoryUnitLocked, isSectionLocked, isContentLocked, isQuizLocked, isWrongNotesLocked, starredProblems, unstarProblem, onSubscribeClick, isAdmin, unit13Tab: unit13TabProp, onUnit13TabChange, hideUnit13TabBar }) {
   const { theoryData, quizData, codingData, codingTheory, histCoding, unitNames, quizUnitMap, getQuizUnit, getQuizzesForUnit, getUnitQuizCount, getSectionQuizCount, conceptQuizBySection } = useData();
   const scrollTargetRef = useRef(null);
   const [isTheoryRandom, setIsTheoryRandom] = useState(false);
   const [theoryRandomOrder, setTheoryRandomOrder] = useState([]);
   const [isCodingRandom, setIsCodingRandom] = useState(false);
   const [codingRandomOrder, setCodingRandomOrder] = useState([]);
-  const [unit13Tab, setUnit13Tab] = useState('major');
+  const [unit13TabState, setUnit13TabState] = useState('major');
+  const unit13Tab = unit13TabProp !== undefined ? unit13TabProp : unit13TabState;
+  const setUnit13Tab = onUnit13TabChange || setUnit13TabState;
 
   useEffect(() => { setIsTheoryRandom(false); setIsCodingRandom(false); }, [mode]);
-  useEffect(() => { setUnit13Tab('major'); }, [openSectionIdx]);
+  useEffect(() => { if (unit13TabProp === undefined) setUnit13TabState('major'); }, [openSectionIdx, unit13TabProp]);
 
   useEffect(() => {
     if (mode === 'learn' && selectedChapterId !== null) {
@@ -1181,7 +1183,7 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
           <button className="dk-pdf-btn" onClick={handlePrintPdf}>PDF로 저장 (공기업전공)</button>
         )}
       </div>
-      {isUnit13 && (
+      {isUnit13 && !hideUnit13TabBar && (
         <div className="sub-tabs-line">
           <button className={`sub-tab-line ${unit13Tab === 'major' ? 'active' : ''}`}
             onClick={() => setUnit13Tab('major')}>전공(컴퓨터일반)</button>
