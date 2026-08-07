@@ -1422,6 +1422,16 @@ body {
   margin-left: 4px;
 }
 
+.dk-section-group-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  margin: 32px 0 12px;
+}
+.dk-section-group-title:first-child { margin-top: 0; }
+
 .dk-section {
   background: var(--bg-surface);
   border: 1px solid var(--border);

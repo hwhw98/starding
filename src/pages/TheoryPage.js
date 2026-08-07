@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useData } from '../DataContext';
 import { ProblemCard, CodeBlock, renderCodingTheory } from './CodingPage';
-import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, parseAnswerCheck, checkAnswerCheck, AnswerBlanks, autoCloseTags, INLINE_TAG_PATTERN, bogiLabel, choiceLabel } from '../utils/renderHelpers';
+import { highlightKeywords, parseMultiAnswer, checkMultiAnswer, parseAnswerCheck, checkAnswerCheck, AnswerBlanks, autoCloseTags, INLINE_TAG_PATTERN, bogiLabel, choiceLabel, splitSectionTitle } from '../utils/renderHelpers';
 import SubscribeLockOverlay from '../components/SubscribeLockOverlay';
 import { EXAM_CHEATSHEET } from '../config/examCheatSheet';
 import { CODING_CORE_TYPES, HIST_TYPE_MAP } from '../config/codingCoreTypes';
@@ -1195,11 +1195,15 @@ function TheoryContent({ mode, selectedChapterId, openSectionIdx, problemStates,
       {displaySections.map((sec, si) => {
         const secLocked = isSectionLocked && isSectionLocked(sec.id, si);
         if (secLocked) return null;
+        const { category: secCategory, subtitle: secSubtitle } = splitSectionTitle(sec.title);
+        const prevCategory = si > 0 ? splitSectionTitle(displaySections[si - 1].title).category : null;
+        const showGroupHeading = secCategory && secCategory !== prevCategory;
         return (
         <div key={si} id={`theory-sec-${unitNum}-${sec.id}`}>
+          {showGroupHeading && <h2 className="dk-section-group-title">{secCategory}</h2>}
           <div className="dk-section">
             <h3 className="dk-section-title">
-              {sec.title.replace(/^\(\d+\)\s*/, '')}
+              {secSubtitle}
               {getSectionQuizCount(sec.id) > 0 && (() => {
                 const cnt = getSectionQuizCount(sec.id);
                 const total = getUnitQuizCount(unitNum);

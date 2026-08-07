@@ -18,6 +18,7 @@ import { useStudySync } from './config/useStudySync';
 import { useSubscription } from './config/useSubscription';
 import { useActivityTracking } from './config/useActivityTracking';
 import { EXAM_CHEATSHEET } from './config/examCheatSheet';
+import { splitSectionTitle } from './utils/renderHelpers';
 import { CODING_CORE_TYPES, HIST_TYPE_MAP } from './config/codingCoreTypes';
 
 const CONTACT_KAKAO_URL = 'https://open.kakao.com/o/s2QljSBi';
@@ -578,14 +579,37 @@ function App() {
         <div className="sidebar-scroll">
           {category === 'gongi' && (
             <div className="toc-list">
-              {(theoryData?.units?.[unit13Idx]?.sections || [])
-                .filter(sec => (sec.sub_category || 'major') === gongiTab)
-                .map((sec, si) => (
-                  <button key={sec.id} className="toc-item"
-                    onClick={() => scrollTo(`theory-sec-${unit13Idx + 1}-${sec.id}`)}>
-                    <span className="toc-subtopic-label">{sec.title.replace(/^\(\d+\)\s*/, '')}</span>
-                  </button>
-                ))}
+              {(() => {
+                const secs = (theoryData?.units?.[unit13Idx]?.sections || [])
+                  .filter(sec => (sec.sub_category || 'major') === gongiTab);
+                const groups = [];
+                secs.forEach(sec => {
+                  const { category: cat, subtitle } = splitSectionTitle(sec.title);
+                  const last = groups[groups.length - 1];
+                  if (cat && last && last.category === cat) last.items.push({ sec, subtitle });
+                  else groups.push({ category: cat, items: [{ sec, subtitle }] });
+                });
+                return groups.map((g, gi) => g.category ? (
+                  <div key={gi} className="toc-section">
+                    <div className="sidebar-label">{g.category}</div>
+                    <div className="toc-subtopics">
+                      {g.items.map(({ sec, subtitle }) => (
+                        <button key={sec.id} className="toc-subtopic"
+                          onClick={() => scrollTo(`theory-sec-${unit13Idx + 1}-${sec.id}`)}>
+                          <span className="toc-subtopic-label">{subtitle}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  g.items.map(({ sec, subtitle }) => (
+                    <button key={sec.id} className="toc-item"
+                      onClick={() => scrollTo(`theory-sec-${unit13Idx + 1}-${sec.id}`)}>
+                      <span className="toc-subtopic-label">{subtitle}</span>
+                    </button>
+                  ))
+                ));
+              })()}
             </div>
           )}
           {category === 'theory' && (
@@ -934,6 +958,9 @@ function App() {
                 onStateChange={updateState}
                 userAnswers={userAnswers}
                 saveUserAnswer={saveUserAnswer}
+                isLoggedIn={!!session}
+                isSubscribed={isSubscribed}
+                onSubscribeClick={() => setShowSubscribe(true)}
               />
             )}
             {category === 'theory' && (

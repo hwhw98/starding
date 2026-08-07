@@ -154,6 +154,15 @@ export function bogiLabel(i, style = 'kr') {
 }
 
 // 객관식 선택지 번호(①②③...). 관리자 선택지 편집기/학습 화면 공용.
+// 13단원(공기업전공) "전공(컴퓨터일반)" 탭처럼 "(1) 운영체제 - 프로세스와 동기화" 형태인
+// 섹션 제목을 그룹 헤더(카테고리)와 세부제목으로 분리. " - "가 없는 일반 단원 제목은 category:null.
+export function splitSectionTitle(title) {
+  const stripped = (title || '').replace(/^\(\d+\)\s*/, '');
+  const idx = stripped.indexOf(' - ');
+  if (idx === -1) return { category: null, subtitle: stripped };
+  return { category: stripped.slice(0, idx), subtitle: stripped.slice(idx + 3) };
+}
+
 export const CIRCLE_NUMS = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
 export function choiceLabel(i) {
   return CIRCLE_NUMS[i] || String(i + 1);

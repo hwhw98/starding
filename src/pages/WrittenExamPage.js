@@ -3,17 +3,27 @@ import { useData } from '../DataContext';
 import { QuizCard } from './TheoryPage';
 
 // 필기기출 전체회차(회차당 100문항) — 기존 "기출학습"(theory_quiz, 회차당 10~17문제 큐레이션)과는 완전 별개.
-// 구독 여부·로그인 여부와 무관하게 전체 공개.
-function WrittenExamContent({ selectedExam, onSelectExam, problemStates, onStateChange, userAnswers, saveUserAnswer }) {
+// 열람 가능한 회차 수는 DB의 RLS 정책(recovery/tier_written_exam_quiz_access.sql)이 단계적으로 걸러서 내려준다 —
+// 비로그인 5회차 / 로그인·비구독 10회차 / 구독 전체. 여기서는 안내 문구만 사용자 상태에 맞춰 보여준다.
+function WrittenExamContent({ selectedExam, onSelectExam, problemStates, onStateChange, userAnswers, saveUserAnswer, isLoggedIn, isSubscribed, onSubscribeClick }) {
   const { writtenExamData } = useData();
   const rounds = writtenExamData?.rounds || [];
 
   if (!selectedExam) {
+    const tierNotice = isSubscribed
+      ? null
+      : isLoggedIn
+        ? <p className="dk-page-desc">2020년부터 최근 10회차까지 무료로 볼 수 있어요. 구독하면 전체 회차가 열려요.</p>
+        : <p className="dk-page-desc">로그인 없이는 2020년부터 5회차까지, 로그인하면 10회차까지 볼 수 있어요. 구독하면 전체 회차가 열려요.</p>;
     return (
       <div className="dk-content-flow">
         <div className="dk-page-header">
           <h1 className="dk-page-title">필기 기출</h1>
           <p className="dk-page-desc">정보처리기사 필기 기출문제를 회차 전체(100문항)로 풀어보세요</p>
+          {tierNotice}
+          {!isSubscribed && onSubscribeClick && (
+            <button className="dk-locked-subscribe-btn" onClick={onSubscribeClick}>{isLoggedIn ? '구독하고 전체 회차 보기' : '로그인하기'}</button>
+          )}
         </div>
         {rounds.length === 0 ? (
           <p className="dk-page-desc">아직 등록된 회차가 없습니다.</p>
