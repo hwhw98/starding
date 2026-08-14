@@ -30,7 +30,7 @@ function examLabel(e) {
   return new Date(e.exam_date).toLocaleDateString('ko-KR');
 }
 
-export default function SubscribePage({ onBack, userProfile }) {
+export default function SubscribePage({ onBack, onSubscribed, userProfile }) {
   const [depositorName, setDepositorName] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -325,7 +325,7 @@ export default function SubscribePage({ onBack, userProfile }) {
                   {nextExam ? `${examLabel(nextExam)} 시험일까지` : '다음 시험일까지'} 무료로 이용하실 수 있어요.
                 </p>
                 <p className="subscribe-modal-notice">시험 합격 후 후기를 남겨주시면 커피 쿠폰을 보내드릴게요 ☕</p>
-                <button className="subscribe-submit-btn" onClick={() => setShowFreeModal(false)}>확인</button>
+                <button className="subscribe-submit-btn" onClick={() => { setShowFreeModal(false); (onSubscribed || onBack)(); }}>확인</button>
               </>
             ) : (
               <>

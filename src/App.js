@@ -23,6 +23,9 @@ import { CODING_CORE_TYPES, HIST_TYPE_MAP } from './config/codingCoreTypes';
 
 const CONTACT_KAKAO_URL = 'https://open.kakao.com/o/s2QljSBi';
 const ADMIN_ONLY_THEORY_IDS = new Set(['13']);
+// 지금 어느 시험(필기/실기) 기간인지에 따라 바꿔주는 값 — 첫 화면 탭과 구독 완료 후 이동 위치가 둘 다 이 값을 따른다.
+// 실기 시험 기간으로 넘어가면 'coding'으로 바꾸면 둘 다 같이 바뀐다.
+const DEFAULT_CATEGORY = 'written';
 
 const FEEDBACK_CATEGORY_LABELS = { coding: '코딩', theory: '이론', past: '오답/정리' };
 const FEEDBACK_SUBTAB_LABELS = {
@@ -81,7 +84,7 @@ function App() {
   const [guestWantsLogin, setGuestWantsLogin] = useState(false);
   const [showSubscribe, setShowSubscribe] = useState(false);
   const [subReq, setSubReq] = useState(null);
-  const [category, setCategory] = useState('coding');
+  const [category, setCategory] = useState(DEFAULT_CATEGORY);
   const [subTab, setSubTab] = useState('learn');
   const [gongiTab, setGongiTab] = useState('major');
   const [selectedWrittenExam, setSelectedWrittenExam] = useState(null);
@@ -425,7 +428,12 @@ function App() {
   }
 
   if (showSubscribe) {
-    return <SubscribePage onBack={() => { setShowSubscribe(false); fetchSubReq(); }} userProfile={userProfile} />;
+    const closeSubscribe = () => { setShowSubscribe(false); fetchSubReq(); if (session) fetchProfile(session.user.id); };
+    return <SubscribePage
+      onBack={closeSubscribe}
+      onSubscribed={() => { closeSubscribe(); setCategory(DEFAULT_CATEGORY); }}
+      userProfile={userProfile}
+    />;
   }
 
   return (
