@@ -16,6 +16,23 @@ export function DataProvider({ children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Supabase/PostgREST는 명시적 range 없이 select하면 응답을 기본 max-rows(보통 1000행)로
+  // 잘라서 돌려준다 — written_exam_quiz가 1000행을 넘어서면서(현재 1800행) 뒤쪽 회차가
+  // 통째로 안 보이는 문제가 있었음. 여기서 1000행씩 range로 끊어 끝까지 모아온다.
+  async function fetchAllRows(queryFactory) {
+    const PAGE_SIZE = 1000;
+    let all = [];
+    let from = 0;
+    while (true) {
+      const { data, error } = await queryFactory().range(from, from + PAGE_SIZE - 1);
+      if (error) return { data: null, error };
+      all = all.concat(data || []);
+      if (!data || data.length < PAGE_SIZE) break;
+      from += PAGE_SIZE;
+    }
+    return { data: all };
+  }
+
   async function fetchAll() {
     const [
       { data: theories },
@@ -28,15 +45,15 @@ export function DataProvider({ children }) {
       { data: conceptRows },
       { data: writtenExamRows },
     ] = await Promise.all([
-      supabase.from('theory').select('*').eq('is_active', true).order('display_order'),
-      supabase.from('theory_section').select('*').eq('is_active', true).order('theory_id').order('display_order'),
-      supabase.from('theory_content').select('*').eq('is_active', true).order('section_id').order('display_order'),
-      supabase.from('theory_quiz').select('*').eq('is_active', true).order('id'),
-      supabase.from('coding_theory').select('*').eq('is_active', true).order('display_order'),
-      supabase.from('coding_quiz').select('*').eq('is_active', true).order('unit_id').order('id'),
-      supabase.from('hist_coding_quiz').select('*').eq('is_active', true).order('id'),
-      supabase.from('concept_quiz').select('*').eq('is_active', true).order('id'),
-      supabase.from('written_exam_quiz').select('*').eq('is_active', true).order('exam').order('question_no'),
+      fetchAllRows(() => supabase.from('theory').select('*').eq('is_active', true).order('display_order')),
+      fetchAllRows(() => supabase.from('theory_section').select('*').eq('is_active', true).order('theory_id').order('display_order')),
+      fetchAllRows(() => supabase.from('theory_content').select('*').eq('is_active', true).order('section_id').order('display_order')),
+      fetchAllRows(() => supabase.from('theory_quiz').select('*').eq('is_active', true).order('id')),
+      fetchAllRows(() => supabase.from('coding_theory').select('*').eq('is_active', true).order('display_order')),
+      fetchAllRows(() => supabase.from('coding_quiz').select('*').eq('is_active', true).order('unit_id').order('id')),
+      fetchAllRows(() => supabase.from('hist_coding_quiz').select('*').eq('is_active', true).order('id')),
+      fetchAllRows(() => supabase.from('concept_quiz').select('*').eq('is_active', true).order('id')),
+      fetchAllRows(() => supabase.from('written_exam_quiz').select('*').eq('is_active', true).order('exam').order('question_no')),
     ]);
 
     // theory.json 형식 재구성
