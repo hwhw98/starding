@@ -12,12 +12,6 @@ const BANK_TRANSFER_DISCOUNT = 500;
 const PLAN_PRICE = 5000;
 const FREE_EVENT_CAP = 50;
 
-// 시험일 당일까지는 접근 가능해야 하므로, 구독 종료일은 시험일 다음날로 잡음 (AdminPage.js와 동일 규칙)
-function dayAfter(dateStr) {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
-}
-
 const CopyIcon = () => (
   <svg viewBox="0 -960 960 960" width="18" height="18" fill="currentColor" aria-hidden="true">
     <path d="M360-240q-33 0-56.5-23.5T280-320v-480q0-33 23.5-56.5T360-880h360q33 0 56.5 23.5T800-800v480q0 33-23.5 56.5T720-240H360Zm0-80h360v-480H360v480ZM200-80q-33 0-56.5-23.5T120-160v-560h80v560h440v80H200Zm160-240v-480 480Z" />
@@ -114,47 +108,26 @@ export default function SubscribePage({ onBack, onSubscribed, userProfile }) {
     setFreeSubmitting(true);
     setFreeError('');
 
-    // 신청 직전 재확인 (동시 신청으로 인한 초과를 완전히 막진 못하지만 최대한 줄임)
-    const { count } = await supabase.from('subscribe_requests')
-      .select('id', { count: 'exact', head: true })
-      .eq('plan', 'free_first50');
-    if ((count ?? 0) >= FREE_EVENT_CAP) {
-      setFreeCount(count);
-      setFreeSubmitting(false);
-      setFreeError('선착순 50명 마감되었어요.');
-      return;
-    }
-
-    const { error: phoneError } = await supabase.from('users').update({ phone }).eq('id', userProfile.id);
-    if (phoneError) {
-      setFreeSubmitting(false);
-      setFreeError('신청에 실패했어요. 잠시 후 다시 시도해주세요.');
-      return;
-    }
-
-    const { error: reqError } = await supabase.from('subscribe_requests').insert({
-      user_id: userProfile.id,
-      name: userProfile.name,
-      email: userProfile.email,
-      plan: 'free_first50',
-      depositor_name: '무료이벤트',
-      status: 'confirmed',
-    });
-    if (reqError) {
-      setFreeSubmitting(false);
-      setFreeError('신청에 실패했어요. 잠시 후 다시 시도해주세요.');
-      return;
-    }
-
-    const { error: subError } = await supabase.from('users').update({
-      is_subscribed: true,
-      subscription_start: new Date().toISOString().slice(0, 10),
-      subscription_end: dayAfter(examDate),
-    }).eq('id', userProfile.id);
+    // 정원 체크·중복신청 체크·구독 활성화를 서버(DB 함수)에서 한 트랜잭션으로 원자 처리.
+    // (is_subscribed 등은 권한 컬럼이라 일반 로그인 사용자가 직접 update할 수 없고,
+    //  이 RPC 내부에서만 신뢰된 경로로 활성화된다 — recovery/fix_free_subscribe_privilege_trigger.sql)
+    const { data, error: rpcError } = await supabase.rpc('claim_free_subscription', { p_phone: phone });
 
     setFreeSubmitting(false);
-    if (subError) {
-      setFreeError('구독 활성화에 실패했어요. 관리자에게 문의해주세요.');
+    if (rpcError) {
+      setFreeError('신청에 실패했어요. 잠시 후 다시 시도해주세요.');
+      return;
+    }
+    if (!data?.success) {
+      if (data?.reason === 'cap') {
+        setFreeCount(FREE_EVENT_CAP);
+        setFreeError('선착순 50명 마감되었어요.');
+      } else if (data?.reason === 'already') {
+        setAlreadyFree(true);
+        setFreeError('이미 신청하셨어요.');
+      } else {
+        setFreeError('신청에 실패했어요. 잠시 후 다시 시도해주세요.');
+      }
       return;
     }
 
