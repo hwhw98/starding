@@ -4,6 +4,34 @@ import { supabase } from '../config/supabaseClient'; // 제공해주신 올바�
 export default function MemoPanel() {
   const [text, setText] = useState('');
   const [status, setStatus] = useState(''); // 저장 및 불러오기 상태 알림용
+  // 기존 메모가 있을 때, 덮어쓸지 기존 걸 불러올지 물어보는 모달용 대기 정보
+  const [pendingSave, setPendingSave] = useState(null); // { user, now } | null
+  // 이번 세션에서 한 번이라도 불러오기/저장을 해서 현재 DB 내용을 이미 확인했는지 —
+  // 확인한 적이 있으면 이후 저장부터는 덮어쓰기 확인 모달을 다시 띄우지 않는다.
+  const [hasSyncedOnce, setHasSyncedOnce] = useState(false);
+
+  const saveMemo = async (user, isUpdate, now) => {
+    setStatus('저장 중...');
+    try {
+      let error;
+      if (isUpdate) {
+        ({ error } = await supabase
+          .from('theory_memos')
+          .update({ content: text, updated_at: now })
+          .eq('user_id', user.id));
+      } else {
+        ({ error } = await supabase
+          .from('theory_memos')
+          .insert({ user_id: user.id, content: text, updated_at: now }));
+      }
+      if (error) throw error;
+      setHasSyncedOnce(true);
+      setStatus('저장되었습니다.');
+    } catch (error) {
+      console.error(error);
+      setStatus('저장 실패: ' + (error.message || error.code || '알 수 없는 오류'));
+    }
+  };
 
   // 1. [저장하기] 버튼 함수
   const handleSave = async () => {
@@ -24,33 +52,28 @@ export default function MemoPanel() {
         .maybeSingle();
       if (selErr) throw selErr;
 
-      if (existing) {
-        const confirmed = window.confirm('기존의 메모를 삭제하고 새 메모를 저장하시겠습니까?\n기존의 메모를 불러오시려면 "불러오기"로 가져오세요.');
-        if (!confirmed) {
-          setStatus('');
-          return;
-        }
+      if (existing && !hasSyncedOnce) {
+        setPendingSave({ user, now });
+        return;
       }
 
-      setStatus('저장 중...');
-
-      let error;
-      if (existing) {
-        ({ error } = await supabase
-          .from('theory_memos')
-          .update({ content: text, updated_at: now })
-          .eq('user_id', user.id));
-      } else {
-        ({ error } = await supabase
-          .from('theory_memos')
-          .insert({ user_id: user.id, content: text, updated_at: now }));
-      }
-      if (error) throw error;
-      setStatus('저장되었습니다.');
+      await saveMemo(user, !!existing, now);
     } catch (error) {
       console.error(error);
       setStatus('저장 실패: ' + (error.message || error.code || '알 수 없는 오류'));
     }
+  };
+
+  const confirmOverwrite = () => {
+    if (!pendingSave) return;
+    const { user, now } = pendingSave;
+    setPendingSave(null);
+    saveMemo(user, true, now);
+  };
+
+  const confirmLoadInstead = () => {
+    setPendingSave(null);
+    handleLoad();
   };
 
   // 2. [불러오기] 버튼 함수
@@ -72,6 +95,7 @@ export default function MemoPanel() {
 
       if (error) throw error;
 
+      setHasSyncedOnce(true);
       if (data) {
         setText(data.content || '');
         setStatus('성공적으로 불러왔습니다.');
@@ -151,6 +175,22 @@ export default function MemoPanel() {
           </span>
         )}
       </div>
+
+      {pendingSave && (
+        <div className="memo-conflict-overlay" onClick={() => setPendingSave(null)}>
+          <div className="memo-conflict-panel" onClick={(e) => e.stopPropagation()}>
+            <p className="memo-conflict-text">이미 저장된 메모가 있습니다. 어떻게 할까요?</p>
+            <div className="memo-conflict-actions">
+              <button className="memo-conflict-btn memo-conflict-btn-primary" onClick={confirmOverwrite}>
+                새 메모 저장
+              </button>
+              <button className="memo-conflict-btn memo-conflict-btn-secondary" onClick={confirmLoadInstead}>
+                기존 메모 불러오기
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
