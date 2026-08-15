@@ -42,7 +42,7 @@ const codingGroups = [
 ];
 
 function buildProblemLists(data) {
-  const { quizData, codingData, histCoding, unitNames, quizUnitMap } = data;
+  const { quizData, codingData, histCoding, unitNames, quizUnitMap, writtenExamData } = data;
 
   const theoryProblemList = [];
   unitNames.forEach((_, ui) => {
@@ -69,13 +69,20 @@ function buildProblemLists(data) {
     });
   });
 
-  return { theoryProblemList, codingProblemList };
+  const writtenProblemList = [];
+  (writtenExamData?.rounds || []).forEach(r => {
+    r.questions.forEach(q => {
+      writtenProblemList.push({ id: `we-${r.exam}-${q.question_no}`, exam: r.exam, qNo: q.question_no });
+    });
+  });
+
+  return { theoryProblemList, codingProblemList, writtenProblemList };
 }
 
 function App() {
   const data = useData();
   const { codingData, codingTheory, histCoding, unitNames, quizUnitMap, getUnitQuizCount, theoryData, writtenExamData } = data;
-  const { theoryProblemList, codingProblemList } = buildProblemLists(data);
+  const { theoryProblemList, codingProblemList, writtenProblemList } = buildProblemLists(data);
 
   const [session, setSession] = useState(null);
   const [userProfile, setUserProfile] = useState(null);
@@ -369,6 +376,7 @@ function App() {
   const currentUnitLabel = (() => {
     if (category === 'theory') return subTab === 'quiz' ? (theoryQuizCat !== 'all' ? unitNames[theoryQuizCat - 1] : '이론 기출') : (viewSectionIdx != null ? unitNames[viewSectionIdx] : '이론 전체');
     if (category === 'coding') return subTab === 'hist' ? '코딩 기출' : (openCodingGroup || '코딩 전체');
+    if (category === 'written') return selectedWrittenExam ? (writtenExamData?.rounds || []).find(r => r.exam === selectedWrittenExam)?.examLabel || '필기 기출' : '필기 기출';
     return '오답';
   })();
 
@@ -396,6 +404,7 @@ function App() {
         return ids.has(uid);
       });
     }
+    if (category === 'written') return selectedWrittenExam ? writtenProblemList.filter(p => p.exam === selectedWrittenExam) : [];
     return [...theoryProblemList, ...codingProblemList].filter(p => starredProblems.has(p.id));
   })();
 
@@ -448,12 +457,6 @@ function App() {
             <img className="top-bar-logo-img" src="/favicon.ico" alt="logo" />
             <span className="top-bar-title">정처기<span className="top-bar-title-en">Certy</span></span>
           </div>
-          {gongiEnabled && (
-            <button className={`top-bar-brand-switch ${category === 'gongi' ? 'active' : ''}`} onClick={() => setCategory('gongi')}>
-              공기업<span className="top-bar-title-en">Certy</span>
-              <span className="top-bar-brand-badge">추가 예정</span>
-            </button>
-          )}
           {isSubscribed && category !== 'gongi' && (
             <button className="top-bar-search-btn" onClick={() => setSearchOpen(true)} aria-label="내용 검색">
               <svg viewBox="0 -960 960 960" width="19" height="19" fill="currentColor"><path d="M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z"/></svg>
@@ -1093,6 +1096,10 @@ function App() {
                   groups = [{ problems: fp.filter(p => ids.has(parseInt(p.id.split('-')[1]))), label: `${group.label} 문제` }];
                 }
               } else { groups = [{ problems: fp, label: '기출 문제' }]; }
+            } else if (category === 'written') {
+              if (!selectedWrittenExam) return null;
+              const round = (writtenExamData?.rounds || []).find(r => r.exam === selectedWrittenExam);
+              groups = [{ problems: writtenProblemList.filter(p => p.exam === selectedWrittenExam), label: round ? round.examLabel : '필기 오답 현황' }];
             } else if (category === 'past') {
               if (subTab === 'cheatsheet') {
                 return null;
@@ -1162,6 +1169,12 @@ function App() {
               </>
             );
           })()}
+          {gongiEnabled && (
+            <button className={`rp-gongi-switch ${category === 'gongi' ? 'active' : ''}`} onClick={() => setCategory('gongi')}>
+              공기업<span className="top-bar-title-en">Certy</span>
+              <span className="top-bar-brand-badge">추가 예정</span>
+            </button>
+          )}
         </aside>
       </div>
     </div>

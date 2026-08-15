@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useData } from '../DataContext';
 import { QuizCard } from './TheoryPage';
 
@@ -8,6 +8,10 @@ import { QuizCard } from './TheoryPage';
 function WrittenExamContent({ selectedExam, onSelectExam, problemStates, onStateChange, userAnswers, saveUserAnswer, isLoggedIn, isSubscribed, onSubscribeClick }) {
   const { writtenExamData } = useData();
   const rounds = writtenExamData?.rounds || [];
+  // gradeSignal은 회차별로 스코프해서, 다른 회차로 넘어갔을 때 이전 회차에서 누른
+  // "전체 채점" 신호가 새로 마운트되는 카드에 그대로 적용되는 것을 방지한다.
+  const [gradeSignal, setGradeSignal] = useState(0);
+  const [gradeSignalExam, setGradeSignalExam] = useState(null);
 
   if (!selectedExam) {
     const tierNotice = isSubscribed
@@ -57,6 +61,10 @@ function WrittenExamContent({ selectedExam, onSelectExam, problemStates, onState
         <button className="dk-written-back-btn" onClick={() => onSelectExam(null)}>← 회차 목록</button>
         <h1 className="dk-page-title">{round.examLabel}</h1>
         <p className="dk-page-desc">{round.questions.length}문제</p>
+        <button className="dk-grade-all-btn"
+          onClick={() => { setGradeSignal((s) => s + 1); setGradeSignalExam(round.exam); }}>
+          전체 채점
+        </button>
       </div>
       {bySubject.map((grp, gi) => (
         <section key={gi} className="dk-section">
@@ -67,7 +75,8 @@ function WrittenExamContent({ selectedExam, onSelectExam, problemStates, onState
                 stateId={`we-${round.exam}-${q.question_no}`}
                 problemStates={problemStates} onStateChange={onStateChange}
                 userAnswers={userAnswers} saveUserAnswer={saveUserAnswer}
-                keywords={q.keywords} />
+                keywords={q.keywords}
+                gradeSignal={gradeSignalExam === round.exam ? gradeSignal : 0} />
             ))}
           </div>
         </section>

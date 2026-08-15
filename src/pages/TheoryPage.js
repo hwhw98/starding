@@ -17,7 +17,7 @@ function loadBlankInputs(saved, count) {
 }
 
 
-export function QuizCard({ question, number, stateId, problemStates, onStateChange, userAnswers, saveUserAnswer, keywords = [] }) {
+export function QuizCard({ question, number, stateId, problemStates, onStateChange, userAnswers, saveUserAnswer, keywords = [], gradeSignal }) {
   //const { getQuizUnit } = useData();
   //const chId = parseInt(stateId.split('-')[1]);
   //const currentUnit = getQuizUnit(chId);
@@ -143,10 +143,16 @@ export function QuizCard({ question, number, stateId, problemStates, onStateChan
 
   const multiWords = parseMultiAnswer(question.answer);
 
-  const handleCheck = () => {
-    if (isCorrect !== null) { setIsCorrect(null); return; }
+  // treatEmptyAsWrong: 일괄채점(전체 채점) 시 무응답 문항도 오답으로 집계하기 위함.
+  // 개별 확인 버튼 클릭 시에는 기존처럼 무응답이면 채점하지 않는다.
+  const gradeNow = (treatEmptyAsWrong) => {
     if (isMC) {
-      if (selectedChoices.size === 0) return;
+      if (selectedChoices.size === 0) {
+        if (!treatEmptyAsWrong) return;
+        setIsCorrect(false);
+        onStateChange(stateId, 'wrong');
+        return;
+      }
       const correctSet = new Set(question.choices.map((c, i) => i).filter(i => question.choices[i].correct));
       const correct = selectedChoices.size === correctSet.size && [...selectedChoices].every(i => correctSet.has(i));
       setIsCorrect(correct);
@@ -177,6 +183,16 @@ export function QuizCard({ question, number, stateId, problemStates, onStateChan
     setIsCorrect(correct);
     onStateChange(stateId, correct ? 'correct' : 'wrong');
   };
+
+  const handleCheck = () => {
+    if (isCorrect !== null) { setIsCorrect(null); return; }
+    gradeNow(false);
+  };
+
+  useEffect(() => {
+    if (gradeSignal) gradeNow(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gradeSignal]);
 
   const currentState = problemStates[stateId] || 'none';
 

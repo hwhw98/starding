@@ -396,6 +396,31 @@ body {
   color: var(--accent);
   border-color: var(--accent);
 }
+.rp-gongi-switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: auto 10px 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+  flex-shrink: 0;
+}
+.rp-gongi-switch:hover {
+  color: var(--text-secondary);
+}
+.rp-gongi-switch.active {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
 .top-bar-brand-badge {
   font-size: 10px;
   font-weight: 600;
@@ -1697,6 +1722,20 @@ body {
   font-weight: 600;
   cursor: pointer;
   padding: 0 0 8px;
+}
+.dk-grade-all-btn {
+  margin-top: 10px;
+  padding: 8px 18px;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dk-grade-all-btn:hover {
+  opacity: 0.9;
 }
 .dk-problem-locked {
   opacity: 0.5;
