@@ -7,8 +7,6 @@ export default function MemoPanel() {
 
   // 1. [저장하기] 버튼 함수
   const handleSave = async () => {
-    setStatus('저장 중...');
-
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
@@ -25,6 +23,16 @@ export default function MemoPanel() {
         .limit(1)
         .maybeSingle();
       if (selErr) throw selErr;
+
+      if (existing) {
+        const confirmed = window.confirm('기존의 메모를 삭제하고 새 메모를 저장하시겠습니까?\n기존의 메모를 불러오시려면 "불러오기"로 가져오세요.');
+        if (!confirmed) {
+          setStatus('');
+          return;
+        }
+      }
+
+      setStatus('저장 중...');
 
       let error;
       if (existing) {
