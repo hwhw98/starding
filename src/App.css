@@ -886,6 +886,19 @@ body {
 }
 .toc-sort-btn:hover { color: var(--text-secondary); }
 .toc-sort-btn:disabled { opacity: 0.35; cursor: not-allowed; color: var(--text-dim); }
+.toc-sort-icon-btn {
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: var(--transition);
+}
+.toc-sort-icon-btn:hover { color: var(--text-secondary); border-color: var(--accent-blue, var(--border)); }
 .toc-sort-btn.active {
   background: var(--accent-soft);
   color: var(--accent);
@@ -1707,26 +1720,6 @@ body {
   padding: 20px; text-align: center;
   color: var(--text-dim); font-size: 14px;
   border: 1px dashed var(--border); border-radius: 8px;
-}
-.dk-sort-row {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 12px;
-}
-.dk-sort-toggle-btn {
-  padding: 6px 14px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background: var(--bg-surface);
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: var(--transition);
-}
-.dk-sort-toggle-btn:hover {
-  color: var(--text-primary);
-  border-color: var(--accent-blue, var(--border));
 }
 .dk-written-round-grid {
   display: grid;

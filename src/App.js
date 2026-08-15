@@ -95,6 +95,7 @@ function App() {
   const [subTab, setSubTab] = useState('learn');
   const [gongiTab, setGongiTab] = useState('major');
   const [selectedWrittenExam, setSelectedWrittenExam] = useState(null);
+  const [roundSortAsc, setRoundSortAsc] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(280);
   const [, setOpenSectionIdxes] = useState([0]);
   const [viewSectionIdx, setViewSectionIdx] = useState(0);
@@ -811,25 +812,38 @@ function App() {
 
           {category === 'written' && (
             <div className="toc-list">
-              {Object.entries(
-                (writtenExamData?.rounds || []).reduce((acc, r) => {
+              <div className="toc-sort-bar" style={{ justifyContent: 'flex-end' }}>
+                <button className="toc-sort-icon-btn" onClick={() => setRoundSortAsc(a => !a)}
+                  aria-label={roundSortAsc ? '오름차순으로 정렬됨' : '내림차순으로 정렬됨'}
+                  title={roundSortAsc ? '오름차순' : '내림차순'}>
+                  {roundSortAsc ? '↑' : '↓'}
+                </button>
+              </div>
+              {(() => {
+                const ordered = roundSortAsc
+                  ? (writtenExamData?.rounds || [])
+                  : [...(writtenExamData?.rounds || [])].reverse();
+                const groups = [];
+                ordered.forEach(r => {
                   const year = r.exam.split('_')[0];
-                  (acc[year] = acc[year] || []).push(r);
-                  return acc;
-                }, {})
-              ).sort((a, b) => b[0].localeCompare(a[0])).map(([year, rounds]) => (
-                <div key={year} className="toc-section">
-                  <div className="sidebar-label">{year}년</div>
-                  <div className="toc-subtopics">
-                    {rounds.map(r => (
-                      <button key={r.exam} className={`toc-subtopic ${selectedWrittenExam === r.exam ? 'active' : ''}`}
-                        onClick={() => { setSelectedWrittenExam(r.exam); if (window.innerWidth <= 900) setSidebarOpen(false); }}>
-                        <span className="toc-subtopic-label">{r.examLabel}</span>
-                      </button>
-                    ))}
+                  const last = groups[groups.length - 1];
+                  if (last && last.year === year) last.rounds.push(r);
+                  else groups.push({ year, rounds: [r] });
+                });
+                return groups.map(g => (
+                  <div key={g.year} className="toc-section">
+                    <div className="sidebar-label">{g.year}년</div>
+                    <div className="toc-subtopics">
+                      {g.rounds.map(r => (
+                        <button key={r.exam} className={`toc-subtopic ${selectedWrittenExam === r.exam ? 'active' : ''}`}
+                          onClick={() => { setSelectedWrittenExam(r.exam); if (window.innerWidth <= 900) setSidebarOpen(false); }}>
+                          <span className="toc-subtopic-label">{r.examLabel}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
+                ));
+              })()}
             </div>
           )}
 
@@ -1024,6 +1038,7 @@ function App() {
                 userAnswers={userAnswers}
                 saveUserAnswer={saveUserAnswer}
                 resetProblems={resetProblems}
+                roundSortAsc={roundSortAsc}
                 isLoggedIn={!!session}
                 isSubscribed={isSubscribed}
                 onSubscribeClick={() => setShowSubscribe(true)}

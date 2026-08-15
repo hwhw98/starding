@@ -6,7 +6,7 @@ import SubscribeLockOverlay from '../components/SubscribeLockOverlay';
 // 필기기출 전체회차(회차당 100문항) — 기존 "기출학습"(theory_quiz, 회차당 10~17문제 큐레이션)과는 완전 별개.
 // 열람 가능한 회차 수는 DB의 RLS 정책(recovery/tier_written_exam_quiz_access.sql)이 단계적으로 걸러서 내려준다 —
 // 비로그인 5회차 / 로그인·비구독 10회차 / 구독 전체. 여기서는 안내 문구만 사용자 상태에 맞춰 보여준다.
-function WrittenExamContent({ selectedExam, onSelectExam, problemStates, onStateChange, userAnswers, saveUserAnswer, resetProblems, isLoggedIn, isSubscribed, onSubscribeClick }) {
+function WrittenExamContent({ selectedExam, onSelectExam, problemStates, onStateChange, userAnswers, saveUserAnswer, resetProblems, roundSortAsc, isLoggedIn, isSubscribed, onSubscribeClick }) {
   const { writtenExamData } = useData();
   const rounds = writtenExamData?.rounds || [];
   // gradeSignal/resetSignal은 회차별로 스코프해서, 다른 회차로 넘어갔을 때 이전 회차에서 누른
@@ -15,8 +15,6 @@ function WrittenExamContent({ selectedExam, onSelectExam, problemStates, onState
   const [gradeSignalExam, setGradeSignalExam] = useState(null);
   const [resetSignal, setResetSignal] = useState(0);
   const [resetSignalExam, setResetSignalExam] = useState(null);
-  // 회차 목록 정렬 방향 — 기본은 내림차순(최신 회차 먼저). rounds 자체는 DataContext에서 오름차순으로 내려온다.
-  const [roundSortAsc, setRoundSortAsc] = useState(false);
 
   if (!selectedExam) {
     const tierNotice = isSubscribed
@@ -24,6 +22,7 @@ function WrittenExamContent({ selectedExam, onSelectExam, problemStates, onState
       : isLoggedIn
         ? <p className="dk-page-desc">2020년부터 최근 10회차까지 무료로 볼 수 있어요. 구독하면 전체 회차가 열려요.</p>
         : <p className="dk-page-desc">로그인 없이는 2020년부터 5회차까지, 로그인하면 10회차까지 볼 수 있어요. 구독하면 전체 회차가 열려요.</p>;
+    // 정렬 방향(오름/내림)은 왼쪽 사이드바의 토글로 제어 — rounds 자체는 DataContext에서 오름차순으로 내려온다.
     const displayRounds = roundSortAsc ? rounds : [...rounds].reverse();
     return (
       <div className="dk-content-flow">
@@ -38,21 +37,14 @@ function WrittenExamContent({ selectedExam, onSelectExam, problemStates, onState
         {rounds.length === 0 ? (
           <p className="dk-page-desc">아직 등록된 회차가 없습니다.</p>
         ) : (
-          <>
-            <div className="dk-sort-row">
-              <button className="dk-sort-toggle-btn" onClick={() => setRoundSortAsc((a) => !a)}>
-                {roundSortAsc ? '오름차순 ▲' : '내림차순 ▼'}
+          <div className="dk-written-round-grid">
+            {displayRounds.map((r) => (
+              <button key={r.exam} className="dk-written-round-card" onClick={() => onSelectExam(r.exam)}>
+                <span className="dk-written-round-label">{r.examLabel}</span>
+                <span className="dk-written-round-count">{r.questions.length}문제</span>
               </button>
-            </div>
-            <div className="dk-written-round-grid">
-              {displayRounds.map((r) => (
-                <button key={r.exam} className="dk-written-round-card" onClick={() => onSelectExam(r.exam)}>
-                  <span className="dk-written-round-label">{r.examLabel}</span>
-                  <span className="dk-written-round-count">{r.questions.length}문제</span>
-                </button>
-              ))}
-            </div>
-          </>
+            ))}
+          </div>
         )}
       </div>
     );
