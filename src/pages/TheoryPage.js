@@ -326,6 +326,9 @@ export function QuizCard({ question, number, stateId, problemStates, onStateChan
 
 // SQL 응용(08) 섹션에 넣은 연습문제 48개(id 773~820, 연속) — 자동채점 없이 정답만 보여주는 방식으로 표시
 const SQL_CONCEPT_QUIZ_IDS = { has: (id) => (id >= 773 && id <= 820) || (id >= 825 && id <= 828) };
+// 공기업Certy 전공(컴퓨터일반) 단원(132~146)에 넣은 연습문제 86개(id 900~985) — 정답이 딱 떨어지는
+// 단답형이 아니라 서술형 설명이라 자동채점 없이 정답 버튼으로 설명을 확인하는 방식으로 표시
+const GONGI_MAJOR_CONCEPT_QUIZ_IDS = { has: (id) => id >= 900 && id <= 985 };
 
 function ConceptCard({ concept, number, problemStates, onStateChange, userAnswers, saveUserAnswer }) {
   const stateId = `cq-${concept.id}`;
@@ -333,7 +336,7 @@ function ConceptCard({ concept, number, problemStates, onStateChange, userAnswer
   const [isCorrect, setIsCorrect] = useState(null);
   const [showAnswer, setShowAnswer] = useState(false);
   const currentState = problemStates?.[stateId];
-  const noCheckButton = SQL_CONCEPT_QUIZ_IDS.has(concept.id);
+  const noCheckButton = SQL_CONCEPT_QUIZ_IDS.has(concept.id) || GONGI_MAJOR_CONCEPT_QUIZ_IDS.has(concept.id);
 
   const multiWords = parseMultiAnswer(concept.answer);
   const answerCheck = parseAnswerCheck(concept);
