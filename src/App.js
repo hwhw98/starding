@@ -812,7 +812,7 @@ function App() {
 
           {category === 'written' && (
             <div className="toc-list">
-              <div className="toc-sort-bar" style={{ justifyContent: 'flex-end' }}>
+              <div className="toc-sort-bar">
                 <button className="toc-sort-icon-btn" onClick={() => setRoundSortAsc(a => !a)}
                   aria-label={roundSortAsc ? '오름차순으로 정렬됨' : '내림차순으로 정렬됨'}
                   title={roundSortAsc ? '오름차순' : '내림차순'}>
