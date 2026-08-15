@@ -556,7 +556,7 @@ function App() {
               >{t.label}</button>
             ))}
           </div>
-          <div className="category-pill category-subpill">
+          <div className={`category-pill category-subpill ${examTrack === 'practical' ? 'category-subpill-right' : ''}`}>
             {(examTrack === 'written'
               ? [{ key: 'written', label: '기출' }, { key: 'writtenWrong', label: '오답' }]
               : [{ key: 'coding', label: '코딩' }, { key: 'theory', label: '이론' }, { key: 'past', label: '오답/정리' }]

@@ -767,6 +767,9 @@ body {
   padding: 0;
   gap: 6px;
 }
+.category-subpill-right {
+  justify-content: flex-end;
+}
 .category-subpill .cat-pill-btn {
   flex: none;
   padding: 4px 12px;
@@ -1704,6 +1707,26 @@ body {
   padding: 20px; text-align: center;
   color: var(--text-dim); font-size: 14px;
   border: 1px dashed var(--border); border-radius: 8px;
+}
+.dk-sort-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+.dk-sort-toggle-btn {
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.dk-sort-toggle-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--accent-blue, var(--border));
 }
 .dk-written-round-grid {
   display: grid;
