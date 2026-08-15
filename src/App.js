@@ -3,7 +3,7 @@ import './App.css';
 import { useData } from './DataContext';
 import TheoryContent from './pages/TheoryPage';
 import CodingContent from './pages/CodingPage';
-import WrittenExamContent from './pages/WrittenExamPage';
+import WrittenExamContent, { WrittenWrongContent } from './pages/WrittenExamPage';
 import CodeRunner from './components/CodeRunner';
 import MemoPanel from './components/MemoPanel';
 import SubscribeLockOverlay from './components/SubscribeLockOverlay';
@@ -282,7 +282,7 @@ function App() {
     return () => { window.removeEventListener('mousemove', onMouseMove); window.removeEventListener('mouseup', onMouseUp); };
   }, []);
 
-  const { problemStates, userAnswers, updateState, saveUserAnswer, cycleState, starredProblems, unstarProblem, loaded: studyLoaded } = useStudySync(userProfile, data);
+  const { problemStates, userAnswers, updateState, saveUserAnswer, cycleState, starredProblems, unstarProblem, resetProblems, loaded: studyLoaded } = useStudySync(userProfile, data);
   const { isSubscribed, codingAccess, isTheoryUnitLocked, isSectionLocked, isContentLocked, isCodingUnitLocked, isQuizLocked, isWrongNotesLocked } = useSubscription(userProfile);
   useActivityTracking(userProfile?.id, session && !showAdmin ? `${category}_${subTab}` : null);
 
@@ -377,6 +377,7 @@ function App() {
     if (category === 'theory') return subTab === 'quiz' ? (theoryQuizCat !== 'all' ? unitNames[theoryQuizCat - 1] : '이론 기출') : (viewSectionIdx != null ? unitNames[viewSectionIdx] : '이론 전체');
     if (category === 'coding') return subTab === 'hist' ? '코딩 기출' : (openCodingGroup || '코딩 전체');
     if (category === 'written') return selectedWrittenExam ? (writtenExamData?.rounds || []).find(r => r.exam === selectedWrittenExam)?.examLabel || '필기 기출' : '필기 기출';
+    if (category === 'writtenWrong') return '필기 오답';
     return '오답';
   })();
 
@@ -405,6 +406,7 @@ function App() {
       });
     }
     if (category === 'written') return selectedWrittenExam ? writtenProblemList.filter(p => p.exam === selectedWrittenExam) : [];
+    if (category === 'writtenWrong') return writtenProblemList.filter(p => starredProblems.has(p.id));
     return [...theoryProblemList, ...codingProblemList].filter(p => starredProblems.has(p.id));
   })();
 
@@ -444,6 +446,17 @@ function App() {
       userProfile={userProfile}
     />;
   }
+
+  // 상단 대분류: 필기(기출/오답) / 실기(코딩/이론/오답정리) 두 트랙으로 묶어서 보여준다.
+  const examTrack = (category === 'written' || category === 'writtenWrong') ? 'written' : 'practical';
+  const selectCategory = (key) => {
+    setCategory(key);
+    setSubTab(key === 'past' ? 'wrong-concepts' : 'learn');
+    setOpenSectionIdxes(key === 'theory' ? [0] : []);
+    setSelectedChapterId(null);
+    setSelectedWrittenExam(null);
+    setPanelMode(key === 'coding' ? 'code' : 'memo');
+  };
 
   return (
     <div className="app-layout">
@@ -531,19 +544,30 @@ function App() {
         <>
         <div className="sidebar-fixed-top">
           {category !== 'gongi' && (
+          <>
           <div className="category-pill">
             {[
               { key: 'written', label: '필기' },
-              { key: 'coding', label: '코딩' },
-              { key: 'theory', label: '이론' },
-              { key: 'past', label: '오답/정리' },
-            ].map(c => (
+              { key: 'practical', label: '실기' },
+            ].map(t => (
+              <button key={t.key}
+                className={`cat-pill-btn ${examTrack === t.key ? 'active' : ''}`}
+                onClick={() => selectCategory(t.key === 'written' ? 'written' : 'coding')}
+              >{t.label}</button>
+            ))}
+          </div>
+          <div className="category-pill category-subpill">
+            {(examTrack === 'written'
+              ? [{ key: 'written', label: '기출' }, { key: 'writtenWrong', label: '오답' }]
+              : [{ key: 'coding', label: '코딩' }, { key: 'theory', label: '이론' }, { key: 'past', label: '오답/정리' }]
+            ).map(c => (
               <button key={c.key}
                 className={`cat-pill-btn ${category === c.key ? 'active' : ''}`}
-                onClick={() => { setCategory(c.key); setSubTab(c.key === 'past' ? 'wrong-concepts' : 'learn'); setOpenSectionIdxes(c.key === 'theory' ? [0] : []); setSelectedChapterId(null); setSelectedWrittenExam(null); setPanelMode(c.key === 'coding' ? 'code' : 'memo'); }}
+                onClick={() => selectCategory(c.key)}
               >{c.label}</button>
             ))}
           </div>
+          </>
           )}
 
           {category === 'gongi' && (
@@ -809,6 +833,36 @@ function App() {
             </div>
           )}
 
+          {category === 'writtenWrong' && (
+            <div className="toc-list">
+              {isWrongNotesLocked ? (
+                <div className="toc-lock-hint">오답노트는 구독자만 이용할 수 있습니다</div>
+              ) : (() => {
+                const rounds = (writtenExamData?.rounds || []).filter(r =>
+                  r.questions.some(q => starredProblems.has(`we-${r.exam}-${q.question_no}`)));
+                if (rounds.length === 0) return <div className="toc-lock-hint">아직 오답으로 표시된 필기 문제가 없어요</div>;
+                return (
+                  <div className="toc-section">
+                    <div className="sidebar-label">회차</div>
+                    <div className="toc-subtopics">
+                      {[...rounds].reverse().map(r => {
+                        const cnt = r.questions.filter(q => starredProblems.has(`we-${r.exam}-${q.question_no}`)).length;
+                        return (
+                          <button key={r.exam} className="toc-subtopic"
+                            onClick={() => scrollTo(`written-wrong-${r.exam}`)}
+                            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <span className="toc-subtopic-label">{r.examLabel}</span>
+                            <span className="toc-quiz-count tqc-cool">{cnt}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+
           {category === 'past' && (
             <div className="toc-list">
               {subTab === 'cheatsheet' ? (
@@ -969,8 +1023,21 @@ function App() {
                 onStateChange={updateState}
                 userAnswers={userAnswers}
                 saveUserAnswer={saveUserAnswer}
+                resetProblems={resetProblems}
                 isLoggedIn={!!session}
                 isSubscribed={isSubscribed}
+                onSubscribeClick={() => setShowSubscribe(true)}
+              />
+            )}
+            {category === 'writtenWrong' && (
+              <WrittenWrongContent
+                problemStates={problemStates}
+                onStateChange={updateState}
+                userAnswers={userAnswers}
+                saveUserAnswer={saveUserAnswer}
+                starredProblems={starredProblems}
+                unstarProblem={unstarProblem}
+                isWrongNotesLocked={isWrongNotesLocked}
                 onSubscribeClick={() => setShowSubscribe(true)}
               />
             )}
@@ -1100,6 +1167,9 @@ function App() {
               if (!selectedWrittenExam) return null;
               const round = (writtenExamData?.rounds || []).find(r => r.exam === selectedWrittenExam);
               groups = [{ problems: writtenProblemList.filter(p => p.exam === selectedWrittenExam), label: round ? round.examLabel : '필기 오답 현황' }];
+            } else if (category === 'writtenWrong') {
+              const fp = isWrongNotesLocked ? [] : writtenProblemList.filter(p => starredProblems.has(p.id));
+              groups = [{ problems: fp, label: '필기 오답 현황' }];
             } else if (category === 'past') {
               if (subTab === 'cheatsheet') {
                 return null;
@@ -1143,7 +1213,7 @@ function App() {
                       <div className="rp-status-section">
                         <div className="sidebar-label">
                           {label}
-                          <span className="status-summary">{category === 'past' ? `${problems.length}개` : `${fc}/${problems.length}`}</span>
+                          <span className="status-summary">{(category === 'past' || category === 'writtenWrong') ? `${problems.length}개` : `${fc}/${problems.length}`}</span>
                         </div>
                         <div className="status-grid">
                           {problems.map((p, idx) => {

@@ -1,17 +1,20 @@
 import React, { useState } from 'react';
 import { useData } from '../DataContext';
 import { QuizCard } from './TheoryPage';
+import SubscribeLockOverlay from '../components/SubscribeLockOverlay';
 
 // 필기기출 전체회차(회차당 100문항) — 기존 "기출학습"(theory_quiz, 회차당 10~17문제 큐레이션)과는 완전 별개.
 // 열람 가능한 회차 수는 DB의 RLS 정책(recovery/tier_written_exam_quiz_access.sql)이 단계적으로 걸러서 내려준다 —
 // 비로그인 5회차 / 로그인·비구독 10회차 / 구독 전체. 여기서는 안내 문구만 사용자 상태에 맞춰 보여준다.
-function WrittenExamContent({ selectedExam, onSelectExam, problemStates, onStateChange, userAnswers, saveUserAnswer, isLoggedIn, isSubscribed, onSubscribeClick }) {
+function WrittenExamContent({ selectedExam, onSelectExam, problemStates, onStateChange, userAnswers, saveUserAnswer, resetProblems, isLoggedIn, isSubscribed, onSubscribeClick }) {
   const { writtenExamData } = useData();
   const rounds = writtenExamData?.rounds || [];
-  // gradeSignal은 회차별로 스코프해서, 다른 회차로 넘어갔을 때 이전 회차에서 누른
-  // "전체 채점" 신호가 새로 마운트되는 카드에 그대로 적용되는 것을 방지한다.
+  // gradeSignal/resetSignal은 회차별로 스코프해서, 다른 회차로 넘어갔을 때 이전 회차에서 누른
+  // "전체 채점"/"초기화" 신호가 새로 마운트되는 카드에 그대로 적용되는 것을 방지한다.
   const [gradeSignal, setGradeSignal] = useState(0);
   const [gradeSignalExam, setGradeSignalExam] = useState(null);
+  const [resetSignal, setResetSignal] = useState(0);
+  const [resetSignalExam, setResetSignalExam] = useState(null);
 
   if (!selectedExam) {
     const tierNotice = isSubscribed
@@ -65,6 +68,16 @@ function WrittenExamContent({ selectedExam, onSelectExam, problemStates, onState
           onClick={() => { setGradeSignal((s) => s + 1); setGradeSignalExam(round.exam); }}>
           전체 채점
         </button>
+        <button className="dk-reset-all-btn"
+          onClick={() => {
+            if (!window.confirm('이 회차의 답안과 채점 결과를 모두 초기화할까요?')) return;
+            const ids = round.questions.map((q) => `we-${round.exam}-${q.question_no}`);
+            if (resetProblems) resetProblems(ids);
+            setResetSignal((s) => s + 1);
+            setResetSignalExam(round.exam);
+          }}>
+          초기화
+        </button>
       </div>
       {bySubject.map((grp, gi) => (
         <section key={gi} className="dk-section">
@@ -76,8 +89,81 @@ function WrittenExamContent({ selectedExam, onSelectExam, problemStates, onState
                 problemStates={problemStates} onStateChange={onStateChange}
                 userAnswers={userAnswers} saveUserAnswer={saveUserAnswer}
                 keywords={q.keywords}
-                gradeSignal={gradeSignalExam === round.exam ? gradeSignal : 0} />
+                gradeSignal={gradeSignalExam === round.exam ? gradeSignal : 0}
+                resetSignal={resetSignalExam === round.exam ? resetSignal : 0} />
             ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+// 필기 오답 — 실기(코딩/이론)의 "오답/정리 > 기출학습"과 동일하게 별표(wrong_notes)로 표시된
+// 문제만 모아 보여준다. 채점(개별 확인/전체 채점)에서 오답 처리된 문제가 자동으로 여기 쌓인다.
+export function WrittenWrongContent({ problemStates, onStateChange, userAnswers, saveUserAnswer, starredProblems, unstarProblem, isWrongNotesLocked, onSubscribeClick }) {
+  const { writtenExamData } = useData();
+  const rounds = writtenExamData?.rounds || [];
+
+  if (isWrongNotesLocked) {
+    return (
+      <div className="dk-content-flow">
+        <div className="dk-page-header">
+          <h1 className="dk-page-title">필기 오답</h1>
+          <p className="dk-page-desc">오답 문제 모음</p>
+        </div>
+        <SubscribeLockOverlay message="오답노트는 구독자만 이용할 수 있습니다." onSubscribeClick={onSubscribeClick} />
+      </div>
+    );
+  }
+
+  const groups = [];
+  [...rounds].reverse().forEach((r) => {
+    const items = r.questions.filter((q) => starredProblems.has(`we-${r.exam}-${q.question_no}`));
+    if (items.length > 0) groups.push({ exam: r.exam, examLabel: r.examLabel, items });
+  });
+  const total = groups.reduce((sum, g) => sum + g.items.length, 0);
+
+  if (total === 0) {
+    return (
+      <div className="dk-content-flow">
+        <div className="dk-page-header">
+          <h1 className="dk-page-title">필기 오답</h1>
+          <p className="dk-page-desc">오답으로 표시된 문제가 없습니다</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="dk-content-flow">
+      <div className="dk-page-header">
+        <h1 className="dk-page-title">필기 오답</h1>
+        <p className="dk-page-desc">{total}문제</p>
+      </div>
+      {groups.map((g) => (
+        <section key={g.exam} id={`written-wrong-${g.exam}`} className="dk-quiz-inline">
+          <h4 className="dk-quiz-inline-title" style={{ color: 'var(--accent-amber)' }}>
+            <span className="dk-cat-dot" style={{ background: 'var(--accent-amber)' }}></span>
+            {g.examLabel}
+            <span className="dk-unit-count">{g.items.length}</span>
+          </h4>
+          <div className="dk-quiz-grid">
+            {g.items.map((q, idx) => {
+              const stateId = `we-${g.exam}-${q.question_no}`;
+              return (
+                <div key={stateId} className="dk-quiz-card-wrapper">
+                  <QuizCard question={q} number={idx + 1}
+                    stateId={stateId}
+                    problemStates={problemStates} onStateChange={onStateChange}
+                    userAnswers={userAnswers} saveUserAnswer={saveUserAnswer}
+                    keywords={q.keywords} />
+                  {unstarProblem && (
+                    <button className="dk-btn-unstar" onClick={() => unstarProblem(stateId)}>★ 오답 해제</button>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </section>
       ))}

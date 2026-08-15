@@ -762,6 +762,29 @@ body {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
+.category-subpill {
+  background: transparent;
+  padding: 0;
+  gap: 6px;
+}
+.category-subpill .cat-pill-btn {
+  flex: none;
+  padding: 4px 12px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--text-faint);
+}
+.category-subpill .cat-pill-btn:hover {
+  color: var(--text-secondary);
+}
+.category-subpill .cat-pill-btn.active {
+  background: var(--bg-active);
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: none;
+}
+
 /* Sub-tabs: 밑줄 스타일 */
 .sub-tabs-line {
   display: flex;
@@ -1736,6 +1759,22 @@ body {
 }
 .dk-grade-all-btn:hover {
   opacity: 0.9;
+}
+.dk-reset-all-btn {
+  margin-top: 10px;
+  margin-left: 8px;
+  padding: 8px 18px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dk-reset-all-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--accent-blue, var(--border));
 }
 .dk-problem-locked {
   opacity: 0.5;

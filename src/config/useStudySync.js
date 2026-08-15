@@ -144,6 +144,46 @@ export function useStudySync(userProfile, data) {
     }, { onConflict: 'user_id,course_type' });
   }
 
+  // 여러 stateId를 한 번에 "안 푼 상태"로 되돌린다 — 로컬 상태/localStorage뿐 아니라
+  // solve_hist·wrong_notes DB 기록도 지워서, 새로고침해도 이전 채점 결과가 되살아나지 않게 한다.
+  const resetProblems = useCallback(async (stateIds) => {
+    if (!stateIds || stateIds.length === 0) return;
+
+    setProblemStates(prev => {
+      const next = { ...prev };
+      stateIds.forEach(id => { delete next[id]; });
+      localStorage.setItem('problemStates', JSON.stringify(next));
+      return next;
+    });
+    setUserAnswers(prev => {
+      const next = { ...prev };
+      stateIds.forEach(id => { delete next[id]; });
+      localStorage.setItem('userAnswers', JSON.stringify(next));
+      return next;
+    });
+    setStarredProblems(prev => {
+      const next = new Set(prev);
+      stateIds.forEach(id => next.delete(id));
+      return next;
+    });
+
+    if (!userId) return;
+
+    const idsByType = {};
+    stateIds.forEach(id => {
+      const parsed = parseStateId(id);
+      if (!parsed || !parsed.question_id) return;
+      (idsByType[parsed.quiz_type] = idsByType[parsed.quiz_type] || []).push(parsed.question_id);
+    });
+
+    await Promise.all(Object.entries(idsByType).flatMap(([quizType, ids]) => [
+      supabase.from('solve_hist').delete()
+        .eq('user_id', userId).eq('quiz_type', quizType).in('question_id', ids),
+      supabase.from('wrong_notes').delete()
+        .eq('user_id', userId).eq('quiz_type', quizType).in('question_id', ids),
+    ]));
+  }, [userId, parseStateId]);
+
   const unstarProblem = useCallback((stateId) => {
     setStarredProblems(prev => {
       const next = new Set(prev);
@@ -160,5 +200,5 @@ export function useStudySync(userProfile, data) {
       .then(() => {});
   }, [userId, parseStateId]);
 
-  return { problemStates, userAnswers, updateState, saveUserAnswer, cycleState, starredProblems, unstarProblem, loaded };
+  return { problemStates, userAnswers, updateState, saveUserAnswer, cycleState, starredProblems, unstarProblem, resetProblems, loaded };
 }

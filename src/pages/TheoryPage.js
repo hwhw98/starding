@@ -17,7 +17,7 @@ function loadBlankInputs(saved, count) {
 }
 
 
-export function QuizCard({ question, number, stateId, problemStates, onStateChange, userAnswers, saveUserAnswer, keywords = [], gradeSignal }) {
+export function QuizCard({ question, number, stateId, problemStates, onStateChange, userAnswers, saveUserAnswer, keywords = [], gradeSignal, resetSignal }) {
   //const { getQuizUnit } = useData();
   //const chId = parseInt(stateId.split('-')[1]);
   //const currentUnit = getQuizUnit(chId);
@@ -193,6 +193,18 @@ export function QuizCard({ question, number, stateId, problemStates, onStateChan
     if (gradeSignal) gradeNow(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gradeSignal]);
+
+  // 부모(회차 화면)의 "초기화" 버튼 신호 — 입력·채점 결과를 이 카드도 화면상 즉시 비운다.
+  // 실제 저장된 solve_hist/wrong_notes 삭제는 부모가 resetProblems()로 별도 처리한다.
+  useEffect(() => {
+    if (!resetSignal) return;
+    setUserAnswer('');
+    setSelectedChoices(new Set());
+    setBlankInputs(isMultiBlank ? Array(answerCheck.blanks.length).fill('') : []);
+    setIsCorrect(null);
+    setShowAnswer(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetSignal]);
 
   const currentState = problemStates[stateId] || 'none';
 
