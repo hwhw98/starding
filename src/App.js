@@ -9,6 +9,7 @@ import MemoPanel from './components/MemoPanel';
 import SubscribeLockOverlay from './components/SubscribeLockOverlay';
 import ContentSearch from './components/ContentSearch';
 import StudyGuideModal from './components/StudyGuideModal';
+import GongiCramContent from './pages/GongiCramPage';
 import AdminPage from './pages/AdminPage';
 import LoginPage from './pages/LoginPage';
 import GuestPage from './pages/GuestPage';
@@ -577,6 +578,8 @@ function App() {
                 onClick={() => setGongiTab('major')}>전공(컴퓨터일반)</button>
               <button className={`sub-tab-line ${gongiTab === 'ncs' ? 'active' : ''}`}
                 onClick={() => setGongiTab('ncs')}>NCS모듈형</button>
+              <button className={`sub-tab-line ${gongiTab === 'cheatsheet' ? 'active' : ''}`}
+                onClick={() => setGongiTab('cheatsheet')}>벼락치기</button>
             </div>
           )}
 
@@ -613,7 +616,7 @@ function App() {
         </div>
 
         <div className="sidebar-scroll">
-          {category === 'gongi' && (
+          {category === 'gongi' && gongiTab !== 'cheatsheet' && (
             <div className="toc-list">
               {(() => {
                 const secs = (theoryData?.units?.[unit13Idx]?.sections || [])
@@ -1007,7 +1010,10 @@ function App() {
       <div className="resize-handle" style={sidebarOpen ? {} : { display: 'none' }} onMouseDown={() => { isResizing.current = true; document.body.style.cursor = 'col-resize'; document.body.style.userSelect = 'none'; }} />
 
       <main className="main-area" ref={mainRef}>
-            {category === 'gongi' && (
+            {category === 'gongi' && gongiTab === 'cheatsheet' && (
+              <GongiCramContent />
+            )}
+            {category === 'gongi' && gongiTab !== 'cheatsheet' && (
               <TheoryContent
                 mode="learn"
                 selectedChapterId={null}
