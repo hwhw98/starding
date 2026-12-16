@@ -11,6 +11,8 @@ mark[data-context]{outline-offset:2px}mark.saved-word{background:#ffe1a1!importa
 
 /* Sentence-by-sentence Korean translation */
 .translation{border-top:1px solid #d9e2e6}.translation summary{font-size:15px;color:#145a63;font-weight:700;padding:12px 0}.translation-pair{padding:13px 0;border-bottom:1px solid #e7edef}.translation-pair:last-child{border-bottom:0;padding-bottom:5px}.translation-pair .en{font-size:18px;line-height:1.75;margin:0 0 6px;overflow-wrap:break-word}.translation-ko{font-size:16px;line-height:1.8;color:#354c5e;word-break:keep-all;overflow-wrap:break-word;margin:0}.ko-highlight{display:inline;padding:1px 2px;color:#006c64;background:#e5f5ef;font-weight:700;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}.plain .ko-highlight{color:inherit;background:none;font-weight:inherit}.translation .en mark:focus-visible{outline:2px solid #147a72}@media(max-width:550px){.translation-pair .en{font-size:17px}.translation-ko{font-size:15px}}
+
+.review-transfer{margin-top:14px;padding-top:5px}.review-transfer summary{font-weight:700}.review-transfer .transfer-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.review-transfer button{white-space:normal}.review-transfer textarea{width:100%;min-height:110px;resize:vertical;border:1px solid #c4d3d8;background:#f8fafb;border-radius:8px;color:#17364e;padding:10px;font:13px/1.5 ui-monospace,monospace;box-sizing:border-box;overflow-wrap:anywhere}.review-transfer input[type=file]{display:block;width:100%;max-width:100%;font-size:13px;padding:8px 0;border:0}.review-transfer label{font-size:14px;color:#354c5e;font-weight:600;display:block;margin-top:10px}.transfer-status{font-size:14px;margin-top:8px;color:#087166;font-weight:600}.transfer-status.error{color:#a84616}.review-transfer .transfer-primary{background:#087166;color:white;border-color:#087166;font-weight:700}
 </style>
 <header><a href="/" style="display:block;color:#087166;text-decoration:none;font-weight:bold;margin-bottom:12px">← 올서티 홈</a><small>TOEIC READING &nbsp; / &nbsp; 14 DAYS</small><h1>14일 토익 리딩 노트</h1>
 <p>하루 두 번, 네 편씩 읽어 보세요. 청록색은 본문에 처음 나온 학습 단어예요. 색이 없는 학습 단어도 누르면 뜻을 확인할 수 있어요. 기억나지 않는 단어는 팝업에서 문장과 함께 저장하고 복습 메뉴에서 모아 보세요.</p>
@@ -24,8 +26,14 @@ Object.assign(extraGloss,{monument:"기념물, 기념비",repeated:"반복된",r
 const $=id=>document.getElementById(id), labels={경:'경제',정:'정치와 정책',주:'주거',업:'업무',일:'일상'}, pad=i=>String(i+1).padStart(2,'0');
 let day=0,done={},idx={},rev={},pageMode='day',reviewFilter='all',reviewMode='word',reviewShowMeans=false,contexts=[],activeContext=null,activeWord=null;
 const REVIEW_KEY='reading14review_v1';
-let reviewItems=[],reviewStorageOK=true,savedKeys=new Set();
-function loadReview(){try{let a=JSON.parse(localStorage.getItem(REVIEW_KEY)||'[]');reviewItems=Array.isArray(a)?a.filter(x=>x&&typeof x.word==='string'&&typeof x.sentence==='string'&&Number.isInteger(x.d)&&x.d>=0&&x.d<days.length):[];reviewStorageOK=true}catch{reviewItems=[];reviewStorageOK=false}}
+let reviewItems=[],reviewStorageOK=true,savedKeys=new Set(),transferMessage='',transferError=false,transferOpen=false;
+function readStoredReview(){
+  const a=JSON.parse(localStorage.getItem(REVIEW_KEY)||'[]');
+  if(!Array.isArray(a))throw Error('Invalid review data');
+  return a.filter(x=>x&&typeof x.word==='string'&&typeof x.sentence==='string'&&Number.isInteger(x.d)&&x.d>=0&&x.d<days.length&&(x.kind==='group'||(x.kind==='passage'&&Number.isInteger(x.p)&&x.p>=0&&x.p<days[x.d].length)));
+}
+function loadReview(){try{reviewItems=readStoredReview();reviewStorageOK=true}catch{reviewStorageOK=false}}
+function syncBeforeMutation(){try{let stored=readStoredReview();if(reviewStorageOK)reviewItems=stored;else{let items=new Map(stored.map(x=>[itemKey(x),x]));for(let x of reviewItems)items.set(itemKey(x),x);reviewItems=[...items.values()]}}catch{reviewStorageOK=false}}
 try{done=JSON.parse(localStorage.getItem('reading14v2')||'{}')}catch{}
 const words=s=>s.toLowerCase().match(/[a-z]+(?:-[a-z]+)*/g)||[];
 days.forEach((d,i)=>{d.forEach((a,j)=>{for(let w of new Set(words(a[3])))if(Object.hasOwn(v,w))(idx[w]??=[]).push([i,j])});$('sel').add(new Option('DAY '+pad(i),i))});
@@ -87,13 +95,70 @@ function showWord(w,c=null){
   activeWord=w;activeContext=c&&c.sentence?c:null;
   let p=$('pop'), saved=activeContext&&reviewItems.some(x=>itemKey(x)===reviewKey(w,activeContext));
   p.innerHTML='<button class="pop-close" onclick="$(\'pop\').hidden=true">닫기</button>'+gloss(w)
-    +(activeContext?'<div class="pop-sentence"><div class="pop-source">'+esc(sourceLabel(activeContext))+'</div><div class="en" lang="en">'+highlightSentence(activeContext.sentence,[w])+'</div></div><div class="pop-actions"><button id="reviewSave" class="save-btn'+(saved?' is-saved':'')+'" onclick="toggleReviewSave()">'+(saved?'✓ 복습 저장됨 (취소)':'＋ 단어와 문장 복습에 저장')+'</button><button onclick="showReview()">복습 모아보기</button></div><div class="review-status" id="popupReviewStatus" role="status"></div>':'')
+    +(activeContext?'<div class="pop-sentence"><div class="pop-source">'+esc(sourceLabel(activeContext))+'</div><div class="en" lang="en">'+highlightSentence(activeContext.sentence,[w])+'</div></div><div class="pop-actions"><button id="reviewSave" class="save-btn'+(saved?' is-saved':'')+'" onclick="saveCurrentReview()">'+(saved?'✓ 복습 저장됨':'＋ 단어와 문장 복습에 저장')+'</button>'+(saved?'<button class="review-remove" onclick="removeCurrentReview()">저장 취소</button>':'')+'<button onclick="showReview()">복습 모아보기</button></div><div class="review-status" id="popupReviewStatus" role="status">'+(saved?(reviewStorageOK?'복습 노트에 저장된 단어와 문장이에요.':'현재 화면에만 저장됐어요. 브라우저 저장을 확인해 주세요.'):'')+'</div>':'')
     +'<div class="review-links">'+links(w)+'</div>';
   p.hidden=false;
 }
 function highlightSentence(s,targets){let out='',at=0;for(const m of s.matchAll(/[a-z]+(?:-[a-z]+)*/gi)){out+=esc(s.slice(at,m.index));out+=targets.includes(m[0].toLowerCase())?'<mark class="saved-word">'+esc(m[0])+'</mark>':esc(m[0]);at=m.index+m[0].length}return out+esc(s.slice(at))}
-function persistReview(){savedKeys=new Set(reviewItems.map(itemKey));try{localStorage.setItem(REVIEW_KEY,JSON.stringify(reviewItems));reviewStorageOK=true}catch{reviewStorageOK=false}return reviewStorageOK}
+function persistReview(){savedKeys=new Set(reviewItems.map(itemKey));try{const json=JSON.stringify(reviewItems);localStorage.setItem(REVIEW_KEY,json);if(localStorage.getItem(REVIEW_KEY)!==json)throw Error('Storage verification failed');reviewStorageOK=true}catch{reviewStorageOK=false}return reviewStorageOK}
 function reviewWords(a){return new Set(a.map(x=>x.word)).size}
+const BACKUP_FORMAT='allcerty-toeic-review';
+const MAX_BACKUP_SIZE=5*1024*1024;
+function backupData(){
+  syncBeforeMutation();
+  return JSON.stringify({format:BACKUP_FORMAT,version:1,exportedAt:new Date().toISOString(),items:reviewItems},null,2);
+}
+function transferStatus(message,error=false){
+  transferMessage=message;transferError=error;
+  const status=$('transferStatus');if(status){status.textContent=message;status.classList.toggle('error',error)}
+}
+async function copyReviewBackup(){
+  try{
+    const txt=backupData(),field=$('reviewBackupText');field.value=txt;
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      try{await navigator.clipboard.writeText(txt);transferStatus('복습 데이터가 복사됐어요. 다른 기기에서 가져오기 칸에 붙여넣으세요.');return}catch{}
+    }
+    field.focus();field.select();transferStatus('복습 데이터를 아래 칸에 표시했어요. 전체 선택 후 복사해 주세요.');
+  }catch{transferStatus('복습 데이터를 읽지 못했어요. 다시 시도해 주세요.',true)}
+}
+function downloadReviewBackup(){
+  try{
+    const blob=new Blob([backupData()],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='allcerty-toeic-review-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    transferStatus('내보내기 파일을 만들었어요. 옮길 기기에서 파일을 선택해 가져오세요.');
+  }catch{transferStatus('파일을 만들지 못했어요. 복습 데이터 복사를 사용해 주세요.',true)}
+}
+function parseReviewBackup(raw){
+  if(typeof raw!=='string'||!raw.trim())throw Error('가져올 복습 데이터를 붙여넣거나 파일을 선택해 주세요.');
+  if(raw.length>MAX_BACKUP_SIZE)throw Error('백업 데이터가 너무 커요. 5MB 이하 파일을 사용해 주세요.');
+  let parsed;try{parsed=JSON.parse(raw.trim().replace(/^\uFEFF/,''))}catch{throw Error('복습 백업 데이터 형식이 올바르지 않아요. 내보내기한 JSON 파일이나 복사한 전체 데이터를 사용해 주세요.')}
+  let arr=Array.isArray(parsed)?parsed:(parsed&&parsed.format===BACKUP_FORMAT&&parsed.version===1?parsed.items:null);
+  if(!Array.isArray(arr)||arr.length>20000)throw Error('올서티 토익 복습 백업 파일인지 확인해 주세요.');
+  return arr.map((x)=>{
+    if(!x||typeof x.word!=='string'||!/^[a-z]+(?:-[a-z]+)*$/i.test(x.word)||x.word.length>100||!Number.isInteger(x.d)||x.d<0||x.d>=days.length||typeof x.sentence!=='string'||!x.sentence.trim()||x.sentence.length>3000||!(x.kind==='group'||(x.kind==='passage'&&Number.isInteger(x.p)&&x.p>=0&&x.p<days[x.d].length)))throw Error('백업에 유효하지 않은 단어나 문장이 있어요. 기존 복습 목록은 변경하지 않았어요.');
+    return {word:x.word.toLowerCase(),d:x.d,p:x.kind==='group'?null:x.p,kind:x.kind,sentence:x.sentence.trim(),createdAt:Number.isFinite(x.createdAt)&&x.createdAt>0?x.createdAt:Date.now()};
+  });
+}
+function importReviewBackup(raw){
+  let incoming;try{incoming=parseReviewBackup(raw)}catch(e){transferStatus(e.message,true);return false}
+  syncBeforeMutation();
+  const prior=reviewItems.length,merged=new Map(reviewItems.map(x=>[itemKey(x),x]));
+  for(const x of incoming)if(!merged.has(itemKey(x)))merged.set(itemKey(x),x);
+  reviewItems=[...merged.values()];const added=reviewItems.length-prior,duplicates=incoming.length-added;
+  persistReview();reviewFilter='all';transferOpen=true;
+  transferMessage=reviewStorageOK?'가져오기 완료: '+added+'개 추가, '+duplicates+'개 중복 건너뜀. 현재 '+reviewWords(reviewItems)+'단어 / '+reviewItems.length+'개 저장 항목.':'복습 목록에 '+added+'개를 추가했지만 브라우저에 저장하지 못했어요. 페이지를 닫기 전에 다시 백업해 주세요.';
+  transferError=!reviewStorageOK;renderReview();return true;
+}
+function importReviewText(){importReviewBackup($('reviewBackupText').value)}
+async function importReviewFile(input){
+  const file=input.files&&input.files[0];if(!file)return;
+  if(file.size>MAX_BACKUP_SIZE){transferStatus('5MB 이하의 복습 백업 파일을 선택해 주세요.',true);input.value='';return}
+  try{let raw=await file.text();importReviewBackup(raw)}catch{transferStatus('파일을 읽지 못했어요. JSON 백업 파일을 다시 선택해 주세요.',true)}
+  input.value='';
+}
+function reviewTransferUI(){
+  return '<details class="review-transfer"'+(transferOpen?' open':'')+' ontoggle="transferOpen=this.open"><summary>복습 목록 옮기기 / 백업</summary><p class="sub">같은 브라우저에서는 자동 저장돼요. 다른 기기에서는 내보낸 파일이나 복사한 데이터를 가져오면 됩니다. 기존 복습 목록은 유지하며 중복은 건너뛰어요.</p><div class="transfer-actions"><button onclick="downloadReviewBackup()">백업 파일 내보내기</button><button onclick="copyReviewBackup()">복습 데이터 복사</button></div><label for="reviewBackupFile">백업 파일 가져오기</label><input id="reviewBackupFile" type="file" accept=".json,application/json" onchange="importReviewFile(this)"><label for="reviewBackupText">복사한 복습 데이터 붙여넣기</label><textarea id="reviewBackupText" placeholder="다른 기기에서 복사한 데이터를 여기에 붙여넣으세요." spellcheck="false"></textarea><div class="transfer-actions"><button class="transfer-primary" onclick="importReviewText()">붙여넣은 데이터 가져오기</button></div><p id="transferStatus" class="transfer-status'+(transferError?' error':'')+'" role="status">'+esc(transferMessage)+'</p></details>';
+}
 function updateReviewNav(){let count=reviewWords(reviewItems);$('reviewNav').textContent='복습 ('+count+')';$('reviewNav').classList.toggle('on',pageMode==='review');let opt=$('sel').querySelector('option[value="review"]');if(opt)opt.textContent='복습 ('+count+' 단어)'}
 function refreshSavedMarks(){
   let saved=new Set(reviewItems.map(itemKey));
@@ -101,17 +166,28 @@ function refreshSavedMarks(){
     let c=contexts[+el.dataset.context];if(c)el.classList.toggle('saved-word',saved.has(reviewKey(el.dataset.word,c)));
   });
 }
-function toggleReviewSave(){
-  if(!activeContext||!activeWord)return;
-  let key=reviewKey(activeWord,activeContext),ix=reviewItems.findIndex(x=>itemKey(x)===key);
-  if(ix>=0)reviewItems.splice(ix,1);else reviewItems.push({word:activeWord,...activeContext,createdAt:Date.now()});
+function updateAfterReviewChange(message){
   persistReview();
-  if(pageMode==='review')renderReview();else{updateReviewNav();refreshSavedMarks()}
+  if(pageMode==='review'){reviewFilter='all';renderReview()}else{updateReviewNav();refreshSavedMarks()}
   showWord(activeWord,activeContext);
-  $('popupReviewStatus').textContent=reviewStorageOK?(ix>=0?'복습 목록에서 삭제했어요.':'단어와 문장을 저장했어요.'):'브라우저 저장이 차단되어 이번 접속에서만 유지돼요.';
+  $('popupReviewStatus').textContent=reviewStorageOK?message+' 현재 '+reviewWords(reviewItems)+'단어 / '+reviewItems.length+'개 예문이 저장되어 있어요.':'브라우저에 저장하지 못했어요. 현재 화면에만 남아 있으니 페이지를 닫기 전에 저장 권한을 확인해 주세요.';
+}
+function saveCurrentReview(){
+  if(!activeContext||!activeWord)return;
+  syncBeforeMutation();
+  let key=reviewKey(activeWord,activeContext),exists=reviewItems.some(x=>itemKey(x)===key);
+  if(!exists)reviewItems.push({word:activeWord,...activeContext,createdAt:Date.now()});
+  updateAfterReviewChange(exists?'이미 저장된 단어와 문장이에요.':'단어와 문장을 저장했어요.');
+}
+function removeCurrentReview(){
+  if(!activeContext||!activeWord)return;
+  syncBeforeMutation();
+  let key=reviewKey(activeWord,activeContext);
+  reviewItems=reviewItems.filter(x=>itemKey(x)!==key);
+  updateAfterReviewChange('복습 목록에서 삭제했어요.');
 }
 function reviewRemove(el){
-  let key=el.dataset.key;reviewItems=reviewItems.filter(x=>itemKey(x)!==key);persistReview();$('pop').hidden=true;renderReview();
+  let key=el.dataset.key;syncBeforeMutation();reviewItems=reviewItems.filter(x=>itemKey(x)!==key);persistReview();$('pop').hidden=true;renderReview();
 }
 function reviewJump(d,p,kind){go(d,kind==='passage'?p:null);if(kind!=='passage')$('confusionGroup')?.scrollIntoView()}
 function reviewSource(c){return '<div class="review-source"><span class="pop-source">'+esc(sourceLabel(c))+'</span><button onclick="reviewJump('+c.d+','+(c.p??'null')+',\''+c.kind+'\')">원문 보기</button></div>'}
@@ -121,15 +197,15 @@ function reviewSentence(c,targets){return '<div class="en" lang="en"><p>'+render
 function setReviewFilter(v){reviewFilter=v;$('pop').hidden=true;renderReview()}
 function setReviewMode(v){reviewMode=v;$('pop').hidden=true;renderReview()}
 function toggleReviewMeanings(){reviewShowMeans=!reviewShowMeans;document.querySelectorAll('.review-meaning').forEach(x=>x.open=reviewShowMeans);$('reviewMeaningToggle').textContent=reviewShowMeans?'뜻 모두 가리기':'뜻 모두 보기'}
-function showReview(){pageMode='review';$('pop').hidden=true;$('sel').value='review';renderReview();window.scrollTo(0,0)}
+function showReview(){if(reviewStorageOK)loadReview();savedKeys=new Set(reviewItems.map(itemKey));pageMode='review';reviewFilter='all';$('pop').hidden=true;$('sel').value='review';renderReview();window.scrollTo(0,0)}
 function renderReview(){
   contexts=[];
   let all=reviewItems.slice().sort((a,b)=>a.d-b.d||((a.p??99)-(b.p??99))||a.createdAt-b.createdAt);
   let filtered=all.filter(x=>reviewFilter==='all'||x.d===+reviewFilter);
   let groupsMap=new Map();
   for(let x of filtered){let k=reviewMode==='word'?x.word:sentenceKey(x);if(!groupsMap.has(k))groupsMap.set(k,[]);groupsMap.get(k).push(x)}
-  let h='<section class="review-head"><div class="review-top"><div><h2>나의 복습 노트</h2><p class="review-stats">전체 '+reviewWords(all)+'단어 / '+new Set(all.map(sentenceKey)).size+'문장</p></div><button onclick="go(day)">Day '+pad(day)+' 돌아가기</button></div><div class="review-toolbar"><select aria-label="저장한 Day 선택" onchange="setReviewFilter(this.value)"><option value="all"'+(reviewFilter==='all'?' selected':'')+'>전체 Day</option>'+days.map((_,i)=>'<option value="'+i+'"'+(reviewFilter===String(i)?' selected':'')+'>Day '+pad(i)+' ('+reviewWords(all.filter(x=>x.d===i))+')</option>').join('')+'</select><button class="'+(reviewMode==='word'?'on':'')+'" onclick="setReviewMode(\'word\')">단어별</button><button class="'+(reviewMode==='sentence'?'on':'')+'" onclick="setReviewMode(\'sentence\')">문장별</button><button id="reviewMeaningToggle" onclick="toggleReviewMeanings()">'+(reviewShowMeans?'뜻 모두 가리기':'뜻 모두 보기')+'</button></div><p class="sub">선택한 범위: '+reviewWords(filtered)+'단어 / '+new Set(filtered.map(sentenceKey)).size+'문장. '+(reviewStorageOK?'같은 브라우저에 자동 저장돼요.':'브라우저 저장이 차단되어 이번 접속에서만 유지돼요.')+'</p></section>';
-  if(!filtered.length){h+='<section class="review-empty"><h3>저장한 복습 항목이 없어요.</h3><p>지문에서 기억나지 않는 단어를 누르고 단어와 문장을 복습에 저장해 보세요.</p><button onclick="go('+ (reviewFilter==='all'?day:+reviewFilter) +')">지문으로 돌아가기</button></section>'}
+  let h='<section class="review-head"><div class="review-top"><div><h2>나의 복습 노트</h2><p class="review-stats">전체 '+reviewWords(all)+'단어 / '+new Set(all.map(sentenceKey)).size+'문장 / '+all.length+'개 저장 항목</p></div><button onclick="go(day)">Day '+pad(day)+' 돌아가기</button></div><div class="review-toolbar"><select aria-label="저장한 Day 선택" onchange="setReviewFilter(this.value)"><option value="all"'+(reviewFilter==='all'?' selected':'')+'>전체 Day</option>'+days.map((_,i)=>'<option value="'+i+'"'+(reviewFilter===String(i)?' selected':'')+'>Day '+pad(i)+' ('+reviewWords(all.filter(x=>x.d===i))+')</option>').join('')+'</select><button class="'+(reviewMode==='word'?'on':'')+'" onclick="setReviewMode(\'word\')">단어별</button><button class="'+(reviewMode==='sentence'?'on':'')+'" onclick="setReviewMode(\'sentence\')">문장별</button><button id="reviewMeaningToggle" onclick="toggleReviewMeanings()">'+(reviewShowMeans?'뜻 모두 가리기':'뜻 모두 보기')+'</button></div><p class="sub">선택한 범위: '+reviewWords(filtered)+'단어 / '+new Set(filtered.map(sentenceKey)).size+'문장. '+(reviewStorageOK?'같은 브라우저에 자동 저장돼요.':'브라우저 저장이 차단되어 이번 접속에서만 유지돼요.')+'</p>'+reviewTransferUI()+'</section>';
+  if(!filtered.length){h+='<section class="review-empty"><h3>'+(all.length?'이 Day에는 저장한 항목이 없어요.':'저장한 복습 항목이 없어요.')+'</h3>'+(all.length?'<p>전체 Day에 '+reviewWords(all)+'단어가 저장되어 있어요.</p><button onclick="setReviewFilter(\'all\')">전체 저장 항목 보기</button>':'<p>지문에서 기억나지 않는 단어를 누르고 단어와 문장을 복습에 저장해 보세요.</p>')+'<button onclick="go('+ (reviewFilter==='all'?day:+reviewFilter) +')">지문으로 돌아가기</button></section>'}
   else for(let a of groupsMap.values()){
     let first=a[0];
     if(reviewMode==='word'){
