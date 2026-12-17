@@ -166,7 +166,7 @@
       iframe.contentWindow?.postMessage({channel:CHANNEL,type:'request',method:'identity'},location.origin);
     }
     iframe.addEventListener('load',requestIdentity);
-    iframe.src='/?toeicReviewBridge=1';document.body.appendChild(iframe);
+    iframe.src='/toeic-review-bridge.html?v=2';document.body.appendChild(iframe);
     setTimeout(()=>{if(!connected)controller.connectionError()},12000);
     window.addEventListener('storage',e=>controller.storageChanged(e.key));
     window.addEventListener('online',()=>{requestIdentity();requestLater()});

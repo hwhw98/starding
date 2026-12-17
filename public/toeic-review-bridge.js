@@ -1,4 +1,7 @@
-import { supabase } from './config/supabaseClient';
+// Public client key only. Account access is enforced by database RLS.
+const supabase = window.supabase.createClient("https://rudjuoczjqadasgzogzk.supabase.co", "sb_publishable_EOIgmtPmvtEvTtgiiufqPQ_LNGN6oUT", {
+ auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:false }
+});
 
 const TABLE = 'toeic_review_items';
 const CHANNEL = 'allcerty-toeic-review-v1';
@@ -57,7 +60,7 @@ async function applyItems(userId, ops) {
     if (error) throw error;
   }
 }
-export function startToeicReviewBridge() {
+function startToeicReviewBridge() {
   if (window.parent === window || !document.referrer) return;
   const ref = new URL(document.referrer);
   if (ref.origin !== window.location.origin || ref.pathname !== '/toeic.html') return;
@@ -89,3 +92,5 @@ export function startToeicReviewBridge() {
   });
   readSession().then(publish).catch(() => send({type:'connection-error'}));
 }
+
+startToeicReviewBridge();
