@@ -13,7 +13,7 @@ async function hashKey(item) {
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,'0')).join('');
 }
 function validItem(x) {
-  return x && typeof x.word === 'string' && /^[a-z]+(?:-[a-z]+)*$/.test(x.word) &&
+  return x && typeof x.word === 'string' && /^[a-z]+(?:[ '-][a-z]+)*$/.test(x.word) &&
     x.word.length <= 100 && Number.isInteger(x.d) && x.d >= 0 && x.d < 14 &&
     (x.kind === 'group' && x.p == null || x.kind === 'passage' &&
       Number.isInteger(x.p) && x.p >= 0 && x.p < 8) &&
