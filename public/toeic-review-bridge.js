@@ -1,3 +1,5 @@
+(function(){
+'use strict';
 // Public client key only. Account access is enforced by database RLS.
 const supabase = window.supabase.createClient("https://rudjuoczjqadasgzogzk.supabase.co", "sb_publishable_EOIgmtPmvtEvTtgiiufqPQ_LNGN6oUT", {
  auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:false }
@@ -94,3 +96,5 @@ function startToeicReviewBridge() {
 }
 
 startToeicReviewBridge();
+
+})();
