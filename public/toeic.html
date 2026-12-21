@@ -16,6 +16,8 @@ mark[data-context]{outline-offset:2px}mark.saved-word{background:#ffe1a1!importa
 .sync-strip{max-width:840px;margin:0 auto;padding:10px 15px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:#536877;font-size:13px}.sync-strip a{color:#087166;font-weight:700}.sync-strip button{font-size:12px;padding:4px 9px}.sync-strip[data-state="synced"]{color:#087166}.sync-strip[data-state="error"],.sync-strip[data-state="unavailable"]{color:#93470c}@media print{.sync-strip{display:none}}
 mark.phrase{border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone;text-decoration:underline;text-decoration-color:#71b7a9;text-underline-offset:3px;text-decoration-thickness:1px}.phrase-note mark{display:inline-block;font-weight:700}.related-expressions{margin:9px 0 0;display:flex;align-items:center;gap:5px;flex-wrap:wrap}.related-expressions button{float:none;padding:4px 8px;font-size:13px}.plain mark.phrase{text-decoration:none}
 .grammar-nav.on{background:#ffe2a8}.grammar-tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.grammar-tools button{flex:0 1 auto}.grammar-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:10px}.grammar-card{background:#f6f9f9;border:1px solid #d9e2e6;border-radius:10px;padding:13px;scroll-margin-top:115px;overflow-wrap:anywhere}.grammar-card .en{font-size:17px;margin:10px 0 5px}.grammar-card .en mark{cursor:default}.grammar-card .word{padding:0;background:none}.grammar-card details{margin-top:8px}.grammar-card .sub{margin:4px 0}.grammar-card .grammar-word{display:inline-block;font:700 18px/1.4 Georgia,serif;cursor:pointer;text-align:left;padding:6px 10px}.grammar-priority{color:#93470c;font-size:12px;font-weight:700;margin-left:5px}.grammar-filter{width:min(100%,340px)}.grammar-source a{color:#087166}
+
+.grammar-progress{margin:14px 0 16px;padding:13px 14px;border:1px solid #d9e2e6;background:#f3faf7;border-radius:10px}.grammar-progress-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;color:#087166}.grammar-progress-head strong{font-size:23px;font-variant-numeric:tabular-nums}.grammar-progress progress{width:100%;height:10px;display:block;accent-color:#087166}.grammar-complete{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:700;color:#536877;margin-top:8px;cursor:pointer}.grammar-complete input{width:18px;height:18px;margin:0;accent-color:#087166}.grammar-card.is-complete{border-color:#8bc8ae;background:#f0faf4}.grammar-category-progress{font-size:13px;color:#087166;font-weight:700;margin-left:8px;white-space:nowrap}
 </style>
 <header><a href="/" style="display:block;color:#087166;text-decoration:none;font-weight:bold;margin-bottom:12px">← 올서티 홈</a><small>TOEIC READING</small><h1>토익 리딩 노트</h1>
 <p>하루 두 번, 네 편씩 읽어 보세요. 청록색은 본문에 처음 나온 학습 단어예요. 색이 없는 학습 단어도 누르면 뜻을 확인할 수 있어요. 밑줄 친 숙어와 복합 표현은 한 번에 선택돼요. 기억나지 않는 단어는 팝업에서 문장과 함께 저장하고 복습 메뉴에서 모아 보세요.</p>
@@ -49,6 +51,29 @@ for(const x of grammarItems){
 // Reuse the existing group storage format so old backups and Supabase validation remain compatible.
 function isGrammarContext(c){return !!c&&c.kind==='group'&&c.d===0&&grammarSentences.has(c.sentence)}
 let grammarCategory='all',grammarQuery='',grammarHide=false;
+const GRAMMAR_DONE_KEY='allcerty_toeic_grammar_done_v1';
+function readGrammarDone(){
+  try{const value=JSON.parse(localStorage.getItem(GRAMMAR_DONE_KEY)||'[]');return new Set(Array.isArray(value)?value.filter(w=>grammarWords.has(w)):[])}catch{return new Set()}
+}
+let grammarDone=readGrammarDone();
+function grammarPercent(done,total){return total?Number((100*done/total).toFixed(1)):0}
+function grammarCategoryProgress(i){const rows=grammarItems.filter(x=>x.category===i),n=rows.filter(x=>grammarDone.has(x.word)).length;return n+' / '+rows.length+' 완료 ('+grammarPercent(n,rows.length)+'%)'}
+function updateGrammarProgress(){
+  const total=grammarItems.length,n=grammarDone.size;
+  const label=$('grammarProgressLabel'),pct=$('grammarPercent'),bar=$('grammarProgressBar');
+  if(label)label.textContent=n+' / '+total+'개 완료';
+  if(pct)pct.textContent=grammarPercent(n,total)+'%';
+  if(bar){bar.max=total;bar.value=n}
+  document.querySelectorAll('[data-grammar-progress]').forEach(el=>el.textContent=grammarCategoryProgress(+el.dataset.grammarProgress));
+  document.querySelectorAll('input[data-grammar-done]').forEach(el=>{el.checked=grammarDone.has(el.dataset.grammarDone);el.closest('.grammar-card')?.classList.toggle('is-complete',el.checked)});
+}
+function setGrammarDone(el){
+  const word=el.dataset.grammarDone;if(!grammarWords.has(word))return;
+  if(el.checked)grammarDone.add(word);else grammarDone.delete(word);
+  try{localStorage.setItem(GRAMMAR_DONE_KEY,JSON.stringify([...grammarDone]))}catch{const notice=$('grammarProgressNotice');if(notice)notice.textContent='저장이 제한되어 현재 화면에만 유지돼요.'}
+  updateGrammarProgress();
+}
+window.addEventListener('storage',e=>{if(e.key===GRAMMAR_DONE_KEY){grammarDone=readGrammarDone();if(pageMode==='grammar')updateGrammarProgress()}});
 const grammarTips=[
 '연결부사는 앞뒤 문장의 의미 관계를 보여 줘요. 두 독립절을 연결할 때는 마침표나 세미콜론이 필요해요. however는 역접, otherwise는 조건의 대안, specifically는 구체화, in fact는 사실의 강조예요.',
 '복합전치사 뒤에는 보통 명사, 대명사, 동명사가 와요. on behalf of는 대리, in compensation for는 보상, in preference to는 선호를 나타내요.',
@@ -66,7 +91,7 @@ function setGrammarCategory(v){grammarCategory=v;$('pop').hidden=true;renderGram
 function setGrammarQuery(v){grammarQuery=v;renderGrammarCards()}
 function toggleGrammarMeanings(){grammarHide=!grammarHide;renderGrammarCards();$('grammarMeaningToggle').textContent=grammarHide?'뜻과 해석 보기':'뜻과 해석 가리기'}
 function renderGrammar(){
-  $('content').innerHTML='<section><h2>빈출 문법 표현</h2><p class="sub">토익 RC Part 5, 6 핵심 표현 '+grammarItems.length+'개. 표현을 누르면 예문과 함께 복습 목록에 저장할 수 있어요.</p><div class="grammar-tools"><button id="grammarMeaningToggle" onclick="toggleGrammarMeanings()">'+(grammarHide?'뜻과 해석 보기':'뜻과 해석 가리기')+'</button><button onclick="showReview()">복습 모아보기</button></div><input class="grammar-filter" id="grammarSearch" type="search" placeholder="영어 표현 또는 한국어 뜻 검색" aria-label="표현 검색" oninput="setGrammarQuery(this.value)"><div id="grammarCategories" class="grammar-tools"></div><p id="grammarCount" class="sub" role="status"></p></section><div id="grammarResults"></div><section class="grammar-source"><small>참고 자료</small><p class="sub">토익 RC 공개 강의 및 교재의 문법 유형을 참고했으며, 예문과 해석은 학습용으로 새로 구성했어요.</p><p class="sub"><a href="https://free.ybmclass.com/free/toeic/free/down/2021_12_RC.pdf#page=2" target="_blank" rel="noopener">YBM 토익 RC 대비특강</a> / <a href="https://static.ebs.co.kr/images/public/lectures/2024/10/23/22/60477894/2d4c1391-19b7-45bc-a1a4-0fdff7eb0f66.pdf#page=4" target="_blank" rel="noopener">EBS Part 5 문법 자료</a></p></section>';
+  $('content').innerHTML='<section><h2>빈출 문법 표현</h2><p class="sub">토익 RC Part 5, 6 핵심 표현 '+grammarItems.length+'개. 표현을 누르면 예문과 함께 복습 목록에 저장할 수 있어요.</p><div class="grammar-progress"><div class="grammar-progress-head" role="status" aria-live="polite"><span id="grammarProgressLabel"></span><strong id="grammarPercent"></strong></div><progress id="grammarProgressBar" max="'+grammarItems.length+'" value="0" aria-label="전체 문법 표현 학습 진행률"></progress><p id="grammarProgressNotice" class="sub" style="margin:8px 0 0">완료한 표현에 체크하면 진행률이 이 기기에 저장돼요.</p></div><div class="grammar-tools"><button id="grammarMeaningToggle" onclick="toggleGrammarMeanings()">'+(grammarHide?'뜻과 해석 보기':'뜻과 해석 가리기')+'</button><button onclick="showReview()">복습 모아보기</button></div><input class="grammar-filter" id="grammarSearch" type="search" placeholder="영어 표현 또는 한국어 뜻 검색" aria-label="표현 검색" oninput="setGrammarQuery(this.value)"><div id="grammarCategories" class="grammar-tools"></div><p id="grammarCount" class="sub" role="status"></p></section><div id="grammarResults"></div><section class="grammar-source"><small>참고 자료</small><p class="sub">토익 RC 공개 강의 및 교재의 문법 유형을 참고했으며, 예문과 해석은 학습용으로 새로 구성했어요.</p><p class="sub"><a href="https://free.ybmclass.com/free/toeic/free/down/2021_12_RC.pdf#page=2" target="_blank" rel="noopener">YBM 토익 RC 대비특강</a> / <a href="https://static.ebs.co.kr/images/public/lectures/2024/10/23/22/60477894/2d4c1391-19b7-45bc-a1a4-0fdff7eb0f66.pdf#page=4" target="_blank" rel="noopener">EBS Part 5 문법 자료</a></p></section>';
   $('grammarSearch').value=grammarQuery;renderGrammarCards();updateReviewNav();count();
 }
 function renderGrammarCards(){
@@ -79,12 +104,12 @@ function renderGrammarCards(){
   let output='';
   grammarSections.forEach((section,i)=>{
     const rows=visible.filter(x=>x.category===i);if(!rows.length)return;
-    output+='<section><h3>'+esc(section.title)+' ('+rows.length+')</h3><p class="sub">'+esc(grammarTips[i])+'</p><div class="grammar-list">'+rows.map(x=>{
+    output+='<section><h3>'+esc(section.title)+' ('+rows.length+')<span class="grammar-category-progress" data-grammar-progress="'+i+'">'+grammarCategoryProgress(i)+'</span></h3><p class="sub">'+esc(grammarTips[i])+'</p><div class="grammar-list">'+rows.map(x=>{
       const ctx={d:0,p:null,kind:'group',sentence:x.sentence},ci=contexts.push(ctx)-1,saved=savedKeys.has(reviewKey(x.word,ctx));
-      return '<div class="grammar-card" id="grammar-'+grammarSentences.get(x.sentence)+'"><button class="grammar-word'+(saved?' on':'')+'" data-context="'+ci+'" data-word="'+esc(x.word)+'" onclick="openContext(this)">'+esc(x.word)+'</button>'+(grammarPriority.has(x.word)?'<span class="grammar-priority">오답 우선</span>':'')+'<p class="en" lang="en">'+highlightSentence(x.sentence,[x.word])+'</p>'+(grammarHide?'<details><summary>뜻과 해석 확인</summary><div class="word">'+esc(x.meaning)+'</div><p class="sub">'+esc(x.translation)+'</p></details>':'<div class="word">'+esc(x.meaning)+'</div><p class="sub">'+esc(x.translation)+'</p>')+'<button type="button" data-context="'+ci+'" data-word="'+esc(x.word)+'" onclick="saveGrammar(this)">'+(saved?'✓ 복습 저장됨':'+ 복습 저장')+'</button></div>';
+      return '<div class="grammar-card'+(grammarDone.has(x.word)?' is-complete':'')+'" id="grammar-'+grammarSentences.get(x.sentence)+'"><button class="grammar-word'+(saved?' on':'')+'" data-context="'+ci+'" data-word="'+esc(x.word)+'" onclick="openContext(this)">'+esc(x.word)+'</button>'+(grammarPriority.has(x.word)?'<span class="grammar-priority">오답 우선</span>':'')+'<p class="en" lang="en">'+highlightSentence(x.sentence,[x.word])+'</p>'+(grammarHide?'<details><summary>뜻과 해석 확인</summary><div class="word">'+esc(x.meaning)+'</div><p class="sub">'+esc(x.translation)+'</p></details>':'<div class="word">'+esc(x.meaning)+'</div><p class="sub">'+esc(x.translation)+'</p>')+'<button type="button" data-context="'+ci+'" data-word="'+esc(x.word)+'" onclick="saveGrammar(this)">'+(saved?'✓ 복습 저장됨':'+ 복습 저장')+'</button><label class="grammar-complete"><input type="checkbox" data-grammar-done="'+esc(x.word)+'" '+(grammarDone.has(x.word)?'checked':'')+' onchange="setGrammarDone(this)">학습 완료</label></div>';
     }).join('')+'</div></section>';
   });
-  $('grammarResults').innerHTML=output||'<section>일치하는 표현이 없어요.</section>';
+  $('grammarResults').innerHTML=output||'<section>일치하는 표현이 없어요.</section>';updateGrammarProgress();
 }
 function saveGrammar(el){
   const c=contexts[+el.dataset.context],w=el.dataset.word;if(!c||!w)return;
